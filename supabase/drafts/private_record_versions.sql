@@ -63,7 +63,27 @@ begin
 end$$;
 revoke all on function cc_private.capture_record_version() from public,anon,authenticated;
 create trigger cc_capture_private_record_version before update or delete on public.cc_records for each row execute function cc_private.capture_record_version();
-create function cc_private.immutable_record_version() returns trigger language plpgsql set search_path='' as $$begin raise exception 'Stored prior record versions cannot be edited or deleted directly';end$$;
+create table cc_private.note_erasure_scope (
+ transaction_id bigint primary key,
+ owner_id uuid not null,
+ record_id uuid not null
+);
+revoke all on cc_private.note_erasure_scope from public, anon, authenticated;
+
+create function cc_private.immutable_record_version()
+returns trigger language plpgsql set search_path='' as $$
+begin
+ if tg_op = 'DELETE' and old.item_type = 'note' and exists (
+   select 1 from cc_private.note_erasure_scope scope
+   where scope.transaction_id = pg_catalog.txid_current()
+     and scope.owner_id = old.owner_id and scope.record_id = old.record_id
+ ) then
+  return old;
+ end if;
+ raise exception 'Stored prior record versions cannot be edited or deleted directly';
+end;
+$$;
+
 revoke all on function cc_private.immutable_record_version() from public,anon,authenticated;
 create trigger cc_immutable_private_record_version before update or delete on cc_private.record_versions for each row execute function cc_private.immutable_record_version();
 -- Security-invoker RPCs use the same source-dependent RLS as direct ledger reads.
@@ -146,6 +166,11 @@ do $install$declare expected text;policy_hash text;begin
  and not pg_catalog.has_schema_privilege('authenticated','cc_private','CREATE')
  and not pg_catalog.has_schema_privilege('anon','cc_private','CREATE')
  and not pg_catalog.has_table_privilege('anon','cc_private.record_versions','SELECT,INSERT,UPDATE,DELETE')
+ and (select scope.relowner=ledger.relowner
+      from pg_class scope cross join pg_class ledger
+      where scope.oid='cc_private.note_erasure_scope'::regclass and ledger.oid='cc_private.record_versions'::regclass)
+ and not exists(select 1 from pg_roles where rolname in ('authenticated','anon')
+      and pg_catalog.has_table_privilege(oid,'cc_private.note_erasure_scope','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER'))
  and pg_catalog.has_table_privilege('authenticated','cc_private.record_versions','SELECT')
  and not pg_catalog.has_table_privilege('authenticated','cc_private.record_versions','INSERT,UPDATE,DELETE')
  and not exists(select 1 from(values %s) e(signature,hash,definer,auth_execute,volatility) left join pg_proc p on p.oid=to_regprocedure(e.signature) where p.oid is null or md5(p.prosrc)<>e.hash or p.proowner<>(select relowner from pg_class where oid='cc_private.record_versions'::regclass) or p.prosecdef is distinct from e.definer::boolean or p.provolatile::text<>e.volatility or pg_catalog.has_function_privilege('authenticated',p.oid,'EXECUTE') is distinct from e.auth_execute::boolean or pg_catalog.has_function_privilege('anon',p.oid,'EXECUTE') or p.proconfig is distinct from array['search_path=""']::text[])

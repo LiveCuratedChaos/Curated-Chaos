@@ -336,8 +336,19 @@ test('fictional erasure commits note and history together and restores both on f
  assert.deepEqual(await counts(unrelated),{sources:1,versions:1});
  assert.deepEqual((await db.query('select count(*)::int as count from cc_private.note_erasure_scope')).rows,[{count:0}]);
  await actor(db,ownerId,sessionId);
+ const ready=async()=>(await db.query('select public.cc_private_record_versions_ready() as ready')).rows[0].ready;
+ assert.equal(await ready(),true);
  await assert.rejects(db.query('select cc_private.erase_reviewed_fictional_note($1,$2,$3,$4,$5)',
   [ownerId,unrelated,'recently-deleted',1,'0'.repeat(64)]),/permission denied/);
+ await administrator(db);
+ await db.exec('begin');
+ try{
+  await db.exec('grant insert on cc_private.note_erasure_scope to authenticated');
+  await actor(db,ownerId,sessionId);
+  assert.equal(await ready(),false);
+ }finally{
+  await db.exec('rollback');
+ }
  await administrator(db);
 
  await assert.rejects(db.query('delete from cc_private.record_versions where record_id=$1',[unrelated]),/cannot be edited or deleted/);
