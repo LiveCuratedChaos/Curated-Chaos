@@ -200,3 +200,32 @@ test('deleting an expired source retains its contents in protected history and r
  assert.equal(retained.length,1);
  assert.deepEqual(retained[0].snapshot.payload,payload);
 });
+
+test('bounded cleanup pass advances past referenced notes and preserves committed history on retry',async t=>{
+ const db=await createIsolatedDevelopmentDatabase();
+ t.after(()=>db.close());
+ await db.exec(await draft('private_record_restore_window'));
+ await db.exec(await draft('private_record_versions'));
+ await db.exec(await draft('private_record_retention_cleanup'));
+ const ids=Array.from({length:4},randomUUID).sort();
+ for(const [index,id] of ids.entries()){
+  await db.query(`insert into public.cc_records
+   (id,owner_id,visibility,section,item_type,origin,payload,deleted_at)
+   values ($1,$2,'private','Personal Life','note','PRIVATE_COOKIE_NOTE_CREATE',$3,
+           clock_timestamp()-$4::integer*interval '1 day')`,
+   [id,index===2?identities.b:identities.a,JSON.stringify({fictional:true,title:'Fictional batch note'}),index===3?1:91]);
+ }
+ await db.query(`insert into public.cc_records(owner_id,visibility,section,item_type,payload)
+  values ($1,'private','Personal Life','preferences',$2)`,
+  [identities.a,JSON.stringify({favoriteItems:{items:[{type:'note',id:ids[0]}]}})]);
+ const batch=async (after=null,limit=1)=>(await db.query(
+  'select * from cc_private.cleanup_expired_private_note_batch($1,$2,$3)',[identities.a,limit,after]
+ )).rows[0];
+ await assert.rejects(batch(null,51),/batch limit/);
+ assert.deepEqual(await batch(),{examined:1,removed:0,last_examined:ids[0]});
+ assert.deepEqual(await batch(ids[0]),{examined:1,removed:1,last_examined:ids[1]});
+ assert.deepEqual(await batch(ids[0]),{examined:0,removed:0,last_examined:null});
+ assert.deepEqual((await db.query('select id from public.cc_records where id=any($1::uuid[]) order by id',[ids])).rows,
+  [ids[0],ids[2],ids[3]].map(id=>({id})));
+ assert.deepEqual((await db.query("select record_id from cc_private.record_versions where operation='DELETE'")).rows,[{record_id:ids[1]}]);
+});
