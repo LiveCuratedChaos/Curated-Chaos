@@ -3,7 +3,7 @@ begin;
 
 create function cc_private.private_note_erasure_inventory(
   expected_owner uuid, expected_record uuid
-) returns table(source_state text, retained_versions bigint, has_references boolean)
+) returns table(source_state text, retained_versions bigint, blocked_by_references boolean)
 language sql stable
 set search_path = ''
 as $$
