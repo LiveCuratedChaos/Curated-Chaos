@@ -23,3 +23,5 @@ A fictional PostgreSQL transaction confirmed that deleting an expired note curre
 ### Approved history retention rule
 
 Sam confirmed that automatic 90-day cleanup retains saved versions until the user explicitly requests permanent deletion. The embedded SQL rehearsal now also commits cleanup of the fictional source and verifies that its protected snapshot remains. All four restore-window database checks passed. The live cleanup worker, dependency handling and the explicit reauthenticated erasure path (including requests for sources already cleaned up) remain open.
+
+The uninstalled retention SQL draft now provides a bounded, invoker-only cleanup operation for one fictional owner-private note. It requires the exact owner, record, version and removal timestamp, an expired recovery window, and the enabled capture trigger. The four embedded database tests passed, including denied authenticated execution, stale version rejection, disabled capture rejection, rollback, preserved history after commit and harmless retry. Dependency validation, broader record coverage and worker integration remain release prerequisites.
