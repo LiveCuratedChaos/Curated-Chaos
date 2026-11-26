@@ -1,0 +1,13 @@
+# R12 restore and history verification
+
+The isolated browser checkpoint builds on `7ce15b6`. The 116 focused cloud checks passed on that base. After the browser fixes, 36 focused Mac checks passed. After the final project test adjustment, 20 focused recovery checks passed.
+
+| Step | Verified evidence |
+| --- | --- |
+| 2. Restore a deleted record | Mac desktop and mobile Chromium passed exact note restore in the initial run and exact project restore after the final test adjustment. Focused tests cover stale and expired restore denial and selected School recovery. |
+| 3. Browse saved versions | Mac desktop and mobile Chromium passed read-only School and project history in the initial run and read-only task and note history after the fixes. |
+| 4. Restore selected fields | Mac desktop and mobile Chromium passed note-body and task-description restore while preserving later titles. The earlier physical iPhone Calendar location/details pass still applies to that preview. |
+
+All 14 cases in the original browser matrix have passing observations across the initial run and focused retests. Mac browser results were reported by the owner. The final two passes cover project removal cancellation and exact restored contents on desktop and mobile Chromium.
+
+The intended release candidate still needs verification. General Undo and the retention cleanup and permanent deletion gates remain separate R12 work.
