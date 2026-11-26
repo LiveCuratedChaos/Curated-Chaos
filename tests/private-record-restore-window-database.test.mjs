@@ -283,7 +283,7 @@ test('fictional erasure commits note and history together and restores both on f
  const {createPrivateNoteErasureReview}=await import('../server/private-note-erasure-review.mjs');
  const db=await createIsolatedDevelopmentDatabase();
  t.after(()=>db.close());
- for(const name of ['private_record_restore_window','private_record_versions','private_note_erasure_inventory']){
+ for(const name of ['private_record_restore_window','private_record_versions','private_note_erasure_inventory','private_note_erasure']){
   await db.exec(await draft(name));
  }
  const ownerId=identities.a,sessionId=identities.sa,id=randomUUID(),unrelated=randomUUID();
@@ -308,18 +308,12 @@ test('fictional erasure commits note and history together and restores both on f
   erase:async request=>{
    await db.exec('begin');
    try{
-    const [check]=(await db.query('select cc_private.check_private_note_erasure_review($1,$2,$3,$4,$5) as allowed',
+    const [check]=(await db.query('select cc_private.erase_reviewed_fictional_note($1,$2,$3,$4,$5) as allowed',
      [request.ownerId,request.recordId,request.sourceState,request.retainedVersions,request.revisionDigest])).rows;
     if(!check.allowed){
      await db.exec('rollback');
      return false;
     }
-    await db.query('delete from public.cc_records where id=$1 and owner_id=$2',[request.recordId,request.ownerId]);
-    // This capability exists only in the embedded test harness. A release
-    // eraser needs a scoped ledger exception with the immutability guard intact.
-    await db.exec('alter table cc_private.record_versions disable trigger cc_immutable_private_record_version');
-    await db.query('delete from cc_private.record_versions where record_id=$1 and owner_id=$2',[request.recordId,request.ownerId]);
-    await db.exec('alter table cc_private.record_versions enable trigger cc_immutable_private_record_version');
     if(failDuringErase)throw Error('Fictional transaction interruption');
     await db.exec('commit');
     return true;
@@ -340,5 +334,11 @@ test('fictional erasure commits note and history together and restores both on f
  assert.equal(await approve(),true);
  assert.deepEqual(await counts(id),{sources:0,versions:0});
  assert.deepEqual(await counts(unrelated),{sources:1,versions:1});
+ assert.deepEqual((await db.query('select count(*)::int as count from cc_private.note_erasure_scope')).rows,[{count:0}]);
+ await actor(db,ownerId,sessionId);
+ await assert.rejects(db.query('select cc_private.erase_reviewed_fictional_note($1,$2,$3,$4,$5)',
+  [ownerId,unrelated,'recently-deleted',1,'0'.repeat(64)]),/permission denied/);
+ await administrator(db);
+
  await assert.rejects(db.query('delete from cc_private.record_versions where record_id=$1',[unrelated]),/cannot be edited or deleted/);
 });
