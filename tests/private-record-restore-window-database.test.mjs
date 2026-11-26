@@ -155,4 +155,19 @@ test('deleting an expired source retains its contents in protected history and r
  }
  assert.deepEqual((await source()).rows,before);
  assert.deepEqual((await history()).rows,[]);
+ await db.exec('begin');
+ try{
+  const removed=await db.query(`delete from public.cc_records
+   where id=$1 and owner_id=$2 and deleted_at is not null
+   and not cc_private.within_record_restore_window(deleted_at,clock_timestamp()) returning id`,[id,identities.a]);
+  assert.deepEqual(removed.rows,[{id}]);
+  await db.exec('commit');
+ }catch(error){
+  await db.exec('rollback');
+  throw error;
+ }
+ assert.deepEqual((await source()).rows,[]);
+ const retained=(await history()).rows;
+ assert.equal(retained.length,1);
+ assert.deepEqual(retained[0].snapshot.payload,payload);
 });

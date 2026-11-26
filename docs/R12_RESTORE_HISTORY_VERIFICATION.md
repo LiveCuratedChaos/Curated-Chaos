@@ -19,3 +19,7 @@ The reviewed removal Undo and version-recovery suites passed with the operation-
 Step 5 remains open for general reviewed Undo beyond the supported removal workflows. Step 6 still needs transactional cleanup, permanent-deletion reauthentication and explicit handling of linked data and version history. Step 7 requires a designated release candidate and acceptance on that candidate.
 
 A fictional PostgreSQL transaction confirmed that deleting an expired note currently creates a protected DELETE version containing the full original payload. Rollback restored the exact source and removed the transaction's history entry. All four restore-window database checks passed. The current DELETE path therefore cannot serve as permanent erasure. Release acceptance needs a decision on which history and linked data retention cleanup may retain, and a separately reviewed permanent-erasure path for the protected ledger. The rehearsal used only an embedded database.
+
+### Approved history retention rule
+
+Sam confirmed that automatic 90-day cleanup retains saved versions until the user explicitly requests permanent deletion. The embedded SQL rehearsal now also commits cleanup of the fictional source and verifies that its protected snapshot remains. All four restore-window database checks passed. The live cleanup worker, dependency handling and the explicit reauthenticated erasure path (including requests for sources already cleaned up) remain open.
