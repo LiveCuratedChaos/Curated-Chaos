@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {createPrivateRecordRecovery,privateRecoveryState,PRIVATE_RECOVERY_DAYS} from '../server/private-record-recovery.mjs';
+import {createPrivateRecordRecovery,privateRecoveryState,previewPrivateRecoveryRetention,PRIVATE_RECOVERY_DAYS} from '../server/private-record-recovery.mjs';
 const owner='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',other='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 function setup(t,type='note'){
  const s={clock:Date.parse('2026-11-09T12:00:00Z'),writes:0,row:{id,owner_id:owner,household_id:null,visibility:'private',item_type:type,section:{note:'Personal Life',task:'Work',event:'Calendar'}[type],version:1,deleted_at:null,payload:{fictional:true,title:'Fictional recovery item',body:'Private body must never be read',subtasks:[{title:'Preserve',done:true}],extension:{preserve:true}}}},sparse=()=>privateRecoveryState(s.row,owner),api={getPrivateRecordState:async()=>[sparse()],listPrivateDeletedRecords:async()=>s.row.deleted_at?[sparse()]:[],setPrivateRecordDeletedAt:async(_token,record,_owner,deletedAt)=>{s.writes++;if(record.version!==s.row.version||(record.deleted_at===null?s.row.deleted_at!==null:Date.parse(record.deleted_at)!==Date.parse(s.row.deleted_at)))return[];s.row.deleted_at=deletedAt;s.row.version++;return[sparse()];}},actor={ownerId:owner,accessToken:'fictional-token'},service=createPrivateRecordRecovery({api,now:()=>s.clock});
@@ -58,4 +58,29 @@ test('shorter widget selections expire during preflight or before the final writ
   assert.equal(x.service.hasAction('ctx',original),true);
   assert.equal(x.s.writes,0);
  }
+});
+
+test('retention rehearsal uses the actual recovery deadline and excludes other scopes',t=>{
+ const {s}=setup(t);
+ const cutoff=s.clock-90*86400000;
+ const at=ms=>new Date(ms).toISOString();
+ const expired={...s.row,deleted_at:at(cutoff-1)};
+ const rows=[
+  expired,
+  {...expired,item_type:'project',origin:'PRIVATE_COOKIE_PROJECT',payload:{...expired.payload,schemaVersion:1}},
+  {...expired,deleted_at:at(cutoff)},
+  {...expired,deleted_at:at(cutoff+1)},
+  {...expired,deleted_at:at(s.clock+1)},
+  {...expired,deleted_at:null},
+  {...expired,item_type:'school_academic_recovery'},
+  {...expired,owner_id:other},
+  {...expired,visibility:'household',household_id:other},
+ ].map((row,index)=>({...row,id:`0000000${index+1}-bbbb-4bbb-8bbb-bbbbbbbbbbbb`}));
+ const before=structuredClone(rows);
+ assert.deepEqual(previewPrivateRecoveryRetention({rows,ownerId:owner,asOf:s.clock}),{
+  retentionDays:90,cutoff:at(cutoff),eligibleCount:2,
+ });
+ assert.deepEqual(rows,before);
+ assert.throws(()=>previewPrivateRecoveryRetention({rows:[rows[0],rows[0]],ownerId:owner,asOf:s.clock}),/Duplicate/);
+ assert.throws(()=>previewPrivateRecoveryRetention({rows:[{...rows[0],deleted_at:'invalid'}],ownerId:owner,asOf:s.clock}),/Invalid removal/);
 });

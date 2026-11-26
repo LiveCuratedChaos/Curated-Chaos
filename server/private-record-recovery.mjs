@@ -12,6 +12,24 @@ export function privateRecoveryState(row,ownerId,{allowProjects=false}={}){
  if(row.deleted_at!==null)stamp(row.deleted_at);
  return{id:row.id,owner_id:row.owner_id,household_id:null,visibility:'private',section:row.section,item_type:row.item_type,version:row.version,deleted_at:row.deleted_at,...(row.item_type==='project'?{origin:row.origin}:{}),payload:{fictional:true,title:row.payload.title,...(row.item_type==='project'?{schemaVersion:1}:{})}};
 }
+// Read-only rehearsal over a supplied fictional inventory.
+export function previewPrivateRecoveryRetention({rows,ownerId,asOf}){
+ if(!uuid(ownerId)||!Array.isArray(rows)||!Number.isSafeInteger(asOf)||
+    !Number.isFinite(new Date(asOf).getTime())||!Number.isFinite(new Date(asOf-PRIVATE_RECOVERY_WINDOW_MS).getTime())){
+  throw Error('Valid retention inventory required.');
+ }
+ let eligibleCount=0;
+ const seen=new Set();
+ for(const row of rows){
+  if(row?.owner_id!==ownerId||!['task','note','event','project'].includes(row.item_type)||
+     row.visibility!=='private'||row.household_id!==null||row.payload?.fictional!==true)continue;
+  const record=privateRecoveryState(row,ownerId,{allowProjects:true});
+  if(seen.has(record.id.toLowerCase()))throw Error('Duplicate retention record.');
+  seen.add(record.id.toLowerCase());
+  if(record.deleted_at!==null&&privateRecoveryDeadline(record.deleted_at)<=asOf)eligibleCount++;
+ }
+ return{retentionDays:PRIVATE_RECOVERY_DAYS,cutoff:new Date(asOf-PRIVATE_RECOVERY_WINDOW_MS).toISOString(),eligibleCount};
+}
 export function createPrivateRecordRecovery({api,now=Date.now,allowWidgetViews=false,allowProjects=false}){
  if(typeof allowProjects!=='boolean')throw Error('Explicit project recovery scope required.');
  if(typeof now!=='function'||['getPrivateRecordState','setPrivateRecordDeletedAt','listPrivateDeletedRecords'].some(key=>typeof api?.[key]!=='function'))throw Error('Explicit sparse recovery API required.');

@@ -11,3 +11,9 @@ The isolated browser checkpoint builds on `7ce15b6`. The 116 focused cloud check
 All 14 cases in the original browser matrix have passing observations across the initial run and focused retests. Mac browser results were reported by the owner. The final two passes cover project removal cancellation and exact restored contents on desktop and mobile Chromium.
 
 The intended release candidate still needs verification. General Undo and the retention cleanup and permanent deletion gates remain separate R12 work.
+
+## Undo and retention follow-up
+
+The reviewed removal Undo and version-recovery suites passed with the operation-receipt contract and database restore-window tests. The new owner-private retention rehearsal uses the same exclusive deadline as ordinary restore and reports aggregate counts for fictional tasks, notes, events and projects. It excludes academic recovery snapshots, active records and records still within the recovery window. Duplicate identities and invalid timestamps in scope stop the rehearsal. All 35 focused checks passed.
+
+Step 5 remains open for general reviewed Undo beyond the supported removal workflows. Step 6 still needs transactional cleanup, permanent-deletion reauthentication and explicit handling of linked data and version history. Step 7 requires a designated release candidate and acceptance on that candidate.
