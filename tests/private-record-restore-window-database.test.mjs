@@ -123,3 +123,36 @@ test('confirmed removal and its explicit Undo preserve exact payloads, source id
  assert.deepEqual(await row(expired.id),expired);
  assert.deepEqual(await versions(expired.id),[]);
 });
+
+test('deleting an expired source retains its contents in protected history and rollback restores the source',async t=>{
+ const db=await createIsolatedDevelopmentDatabase();
+ t.after(()=>db.close());
+ await db.exec(await draft('private_record_restore_window'));
+ await db.exec(await draft('private_record_versions'));
+ const id=randomUUID();
+ const payload={fictional:true,title:'Fictional expired note',body:'Fictional retained text'};
+ await db.query(`insert into public.cc_records
+  (id,owner_id,visibility,section,item_type,origin,payload,deleted_at)
+  values ($1,$2,'private','Personal Life','note','PRIVATE_COOKIE_NOTE_CREATE',$3,clock_timestamp()-interval '91 days')`,
+  [id,identities.a,JSON.stringify(payload)]);
+ const source=()=>db.query('select to_jsonb(r) as row from public.cc_records r where id=$1',[id]);
+ const history=()=>db.query('select operation,snapshot from cc_private.record_versions where record_id=$1',[id]);
+ const before=(await source()).rows;
+ assert.equal(before.length,1);
+ await db.exec('begin');
+ try{
+  const removed=await db.query(`delete from public.cc_records
+   where id=$1 and owner_id=$2 and deleted_at is not null
+   and not cc_private.within_record_restore_window(deleted_at,clock_timestamp()) returning id`,[id,identities.a]);
+  assert.deepEqual(removed.rows,[{id}]);
+  assert.deepEqual((await source()).rows,[]);
+  const versions=(await history()).rows;
+  assert.equal(versions.length,1);
+  assert.equal(versions[0].operation,'DELETE');
+  assert.deepEqual(versions[0].snapshot.payload,payload);
+ }finally{
+  await db.exec('rollback');
+ }
+ assert.deepEqual((await source()).rows,before);
+ assert.deepEqual((await history()).rows,[]);
+});
