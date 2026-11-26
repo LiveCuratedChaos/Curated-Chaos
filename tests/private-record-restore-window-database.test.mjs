@@ -151,6 +151,28 @@ test('deleting an expired source retains its contents in protected history and r
  await db.exec('alter table public.cc_records disable trigger cc_capture_private_record_version');
  assert.equal(await cleanup(),false);
  await db.exec('alter table public.cc_records enable trigger cc_capture_private_record_version');
+ const referenceId=randomUUID();
+ for(const [type,reference] of [
+  ['project',{noteIds:[id]}],
+  ['preferences',{favoriteItems:{items:[{type:'note',id}]}}],
+ ]){
+  await db.exec('begin');
+  try{
+   // Simulate a legacy reference that predates current link validation.
+   await db.exec('alter table public.cc_records disable trigger user');
+   await db.query(`insert into public.cc_records
+    (id,owner_id,visibility,section,item_type,origin,payload)
+    values ($1,$2,'private','Work',$3,'PRIVATE_COOKIE_PROJECT',$4)`,
+    [referenceId,identities.a,type,JSON.stringify(reference)]);
+   await db.exec('alter table public.cc_records enable trigger user');
+   assert.equal(await cleanup(),false);
+   assert.deepEqual((await source()).rows,before);
+   assert.deepEqual((await history()).rows,[]);
+  }finally{
+   await db.exec('rollback');
+  }
+ }
+
  await db.exec('begin');
  try{
   assert.equal(await cleanup(),true);
