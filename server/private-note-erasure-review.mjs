@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto';
 
 const reviewLifetime = 5 * 60_000;
+const reauthenticationLifetime = 60_000;
 
 // The trusted adapter supplies authenticated identities and reauthentication.
 // Its erase operation must compare the reviewed digest and dependencies under lock.
@@ -44,8 +45,16 @@ export function createPrivateNoteErasureReview({inventory, reauthenticate, erase
         offer.id !== reviewId || offer.ownerId !== ownerId || offer.expiresAt <= now()) return false;
     offer.claimed = true;
     try {
-      const verified = await reauthenticate({ownerId, sessionId, reviewId, proof});
-      if (verified !== true || reviews.get(sessionId) !== offer || offer.expiresAt <= now()) return false;
+      const binding = Object.freeze({ownerId, sessionId, reviewId, action:'private_note_erasure'});
+      const startedAt = now();
+      const verified = await reauthenticate(binding, proof);
+      const time = now();
+      if (!verified || Object.keys(binding).some(key => verified[key] !== binding[key]) ||
+          !['passkey', 'authenticator'].includes(verified.method) ||
+          !Number.isSafeInteger(verified.verifiedAt) || verified.verifiedAt < startedAt ||
+          verified.verifiedAt > time || !Number.isSafeInteger(verified.expiresAt) ||
+          verified.expiresAt <= time || verified.expiresAt > verified.verifiedAt + reauthenticationLifetime ||
+          reviews.get(sessionId) !== offer || offer.expiresAt <= time) return false;
       return await erase({ownerId, sessionId, recordId: offer.recordId, ...offer.expected}) === true;
     } finally {
       if (reviews.get(sessionId) === offer) clear(sessionId);
