@@ -283,15 +283,15 @@ test('fictional erasure commits note and history together and restores both on f
  const {createPrivateNoteErasureReview}=await import('../server/private-note-erasure-review.mjs');
  const db=await createIsolatedDevelopmentDatabase();
  t.after(()=>db.close());
- for(const name of ['private_record_restore_window','private_record_versions','private_note_erasure_inventory','private_note_erasure']){
+ for(const name of ['private_record_restore_window','private_record_versions','private_note_erasure_inventory','private_note_erasure','private_record_retention_cleanup']){
   await db.exec(await draft(name));
  }
- const ownerId=identities.a,sessionId=identities.sa,id=randomUUID(),unrelated=randomUUID();
+ const ownerId=identities.a,sessionId=identities.sa,id=randomUUID(),unrelated=randomUUID(),expired=randomUUID();
  const payload=JSON.stringify({fictional:true,title:'Fictional erasure drill'});
- for(const record of [id,unrelated]){
+ for(const record of [id,unrelated,expired]){
   await db.query(`insert into public.cc_records(id,owner_id,visibility,section,item_type,origin,payload)
     values($1,$2,'private','Personal Life','note','PRIVATE_COOKIE_NOTE_CREATE',$3)`,[record,ownerId,payload]);
-  await db.query('update public.cc_records set deleted_at=clock_timestamp() where id=$1',[record]);
+  await db.query("update public.cc_records set deleted_at=clock_timestamp()-$2::int*interval '1 day' where id=$1",[record,record===expired?91:0]);
  }
  const counts=async record=>(await db.query(`select
     (select count(*)::int from public.cc_records where id=$1) as sources,
@@ -308,8 +308,8 @@ test('fictional erasure commits note and history together and restores both on f
   erase:async request=>{
    await db.exec('begin');
    try{
-    const [check]=(await db.query('select cc_private.erase_reviewed_fictional_note($1,$2,$3,$4,$5) as allowed',
-     [request.ownerId,request.recordId,request.sourceState,request.retainedVersions,request.revisionDigest])).rows;
+    const [check]=(await db.query('select cc_private.erase_reviewed_fictional_note($1,$2,$3,$4,$5,$6) as allowed',
+     [request.ownerId,request.sessionId,request.recordId,request.sourceState,request.retainedVersions,request.revisionDigest])).rows;
     if(!check.allowed){
      await db.exec('rollback');
      return false;
@@ -324,9 +324,9 @@ test('fictional erasure commits note and history together and restores both on f
   },
  });
  const identity={ownerId,sessionId};
- async function approve(){
-  const review=await service.prepare(identity,id);
-  return service.approve(identity,{reviewId:review.reviewId,confirmed:true,proof:'fictional-proof'});
+ async function approve(record=id,requester=identity){
+  const review=await service.prepare(requester,record);
+  return service.approve(requester,{reviewId:review.reviewId,confirmed:true,proof:'fictional-proof'});
  }
  await assert.rejects(approve(),/Fictional transaction interruption/);
  assert.deepEqual(await counts(id),{sources:1,versions:1});
@@ -335,11 +335,20 @@ test('fictional erasure commits note and history together and restores both on f
  assert.deepEqual(await counts(id),{sources:0,versions:0});
  assert.deepEqual(await counts(unrelated),{sources:1,versions:1});
  assert.deepEqual((await db.query('select count(*)::int as count from cc_private.note_erasure_scope')).rows,[{count:0}]);
+ assert.equal(await approve(unrelated,{ownerId,sessionId:identities.sb}),false);
+ assert.deepEqual(await counts(unrelated),{sources:1,versions:1});
+ assert.equal((await db.query(
+  'select cc_private.cleanup_expired_private_note($1,$2,2,(select deleted_at from public.cc_records where id=$2)) as removed',
+  [ownerId,expired]
+ )).rows[0].removed,true);
+ assert.deepEqual(await counts(expired),{sources:0,versions:2});
+ assert.equal(await approve(expired),true);
+ assert.deepEqual(await counts(expired),{sources:0,versions:0});
  await actor(db,ownerId,sessionId);
  const ready=async()=>(await db.query('select public.cc_private_record_versions_ready() as ready')).rows[0].ready;
  assert.equal(await ready(),true);
- await assert.rejects(db.query('select cc_private.erase_reviewed_fictional_note($1,$2,$3,$4,$5)',
-  [ownerId,unrelated,'recently-deleted',1,'0'.repeat(64)]),/permission denied/);
+ await assert.rejects(db.query('select cc_private.erase_reviewed_fictional_note($1,$2,$3,$4,$5,$6)',
+  [ownerId,sessionId,unrelated,'recently-deleted',1,'0'.repeat(64)]),/permission denied/);
  await administrator(db);
  await db.exec('begin');
  try{
@@ -352,4 +361,7 @@ test('fictional erasure commits note and history together and restores both on f
  await administrator(db);
 
  await assert.rejects(db.query('delete from cc_private.record_versions where record_id=$1',[unrelated]),/cannot be edited or deleted/);
+ await db.query('delete from auth.sessions where id=$1',[sessionId]);
+ assert.equal(await approve(unrelated),false);
+ assert.deepEqual(await counts(unrelated),{sources:1,versions:1});
 });
