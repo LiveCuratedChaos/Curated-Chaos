@@ -49,4 +49,30 @@ $$;
 
 revoke all on function cc_private.private_note_erasure_inventory(uuid,uuid)
 from public, anon, authenticated;
+-- Recheck reviewed facts after taking locks that exclude source, reference and
+-- ledger writers. The eventual erase must run in the same transaction.
+create function cc_private.check_private_note_erasure_review(
+  expected_owner uuid, expected_record uuid, expected_state text, expected_versions bigint
+) returns boolean
+language plpgsql volatile
+set search_path = ''
+as $$
+declare current_review record;
+begin
+  if expected_state is null or expected_state not in ('recently-deleted','history-only')
+     or expected_versions is null or expected_versions < 0 then
+    return false;
+  end if;
+  lock table public.cc_records in share row exclusive mode nowait;
+  lock table cc_private.record_versions in share row exclusive mode nowait;
+  select * into current_review
+  from cc_private.private_note_erasure_inventory(expected_owner, expected_record);
+  return found
+    and current_review.source_state = expected_state
+    and current_review.retained_versions = expected_versions
+    and not current_review.blocked_by_references;
+end;
+$$;
+revoke all on function cc_private.check_private_note_erasure_review(uuid,uuid,text,bigint)
+from public, anon, authenticated;
 commit;
