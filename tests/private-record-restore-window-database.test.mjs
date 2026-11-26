@@ -278,3 +278,67 @@ test('bounded cleanup pass advances past referenced notes and preserves committe
   [ids[0],ids[2],ids[3]].map(id=>({id})));
  assert.deepEqual((await db.query("select record_id from cc_private.record_versions where operation='DELETE'")).rows,[{record_id:ids[1]}]);
 });
+
+test('fictional erasure commits note and history together and restores both on failure',async t=>{
+ const {createPrivateNoteErasureReview}=await import('../server/private-note-erasure-review.mjs');
+ const db=await createIsolatedDevelopmentDatabase();
+ t.after(()=>db.close());
+ for(const name of ['private_record_restore_window','private_record_versions','private_note_erasure_inventory']){
+  await db.exec(await draft(name));
+ }
+ const ownerId=identities.a,sessionId=identities.sa,id=randomUUID(),unrelated=randomUUID();
+ const payload=JSON.stringify({fictional:true,title:'Fictional erasure drill'});
+ for(const record of [id,unrelated]){
+  await db.query(`insert into public.cc_records(id,owner_id,visibility,section,item_type,origin,payload)
+    values($1,$2,'private','Personal Life','note','PRIVATE_COOKIE_NOTE_CREATE',$3)`,[record,ownerId,payload]);
+  await db.query('update public.cc_records set deleted_at=clock_timestamp() where id=$1',[record]);
+ }
+ const counts=async record=>(await db.query(`select
+    (select count(*)::int from public.cc_records where id=$1) as sources,
+    (select count(*)::int from cc_private.record_versions where record_id=$1) as versions`,[record])).rows[0];
+ let failDuringErase=true;
+ const service=createPrivateNoteErasureReview({
+  now:()=>1,
+  inventory:async(owner,record)=>{
+   const [inventory]=(await db.query('select * from cc_private.private_note_erasure_inventory($1,$2)',[owner,record])).rows;
+   return inventory&&{...inventory,retained_versions:Number(inventory.retained_versions)};
+  },
+  reauthenticate:async(binding,proof)=>proof==='fictional-proof'
+   ? {...binding,method:'authenticator',verifiedAt:1,expiresAt:60_001}:null,
+  erase:async request=>{
+   await db.exec('begin');
+   try{
+    const [check]=(await db.query('select cc_private.check_private_note_erasure_review($1,$2,$3,$4,$5) as allowed',
+     [request.ownerId,request.recordId,request.sourceState,request.retainedVersions,request.revisionDigest])).rows;
+    if(!check.allowed){
+     await db.exec('rollback');
+     return false;
+    }
+    await db.query('delete from public.cc_records where id=$1 and owner_id=$2',[request.recordId,request.ownerId]);
+    // This capability exists only in the embedded test harness. A release
+    // eraser needs a scoped ledger exception with the immutability guard intact.
+    await db.exec('alter table cc_private.record_versions disable trigger cc_immutable_private_record_version');
+    await db.query('delete from cc_private.record_versions where record_id=$1 and owner_id=$2',[request.recordId,request.ownerId]);
+    await db.exec('alter table cc_private.record_versions enable trigger cc_immutable_private_record_version');
+    if(failDuringErase)throw Error('Fictional transaction interruption');
+    await db.exec('commit');
+    return true;
+   }catch(error){
+    await db.exec('rollback');
+    throw error;
+   }
+  },
+ });
+ const identity={ownerId,sessionId};
+ async function approve(){
+  const review=await service.prepare(identity,id);
+  return service.approve(identity,{reviewId:review.reviewId,confirmed:true,proof:'fictional-proof'});
+ }
+ await assert.rejects(approve(),/Fictional transaction interruption/);
+ assert.deepEqual(await counts(id),{sources:1,versions:1});
+ failDuringErase=false;
+ assert.equal(await approve(),true);
+ assert.deepEqual(await counts(id),{sources:0,versions:0});
+ assert.deepEqual(await counts(unrelated),{sources:1,versions:1});
+ await assert.rejects(db.query('delete from cc_private.record_versions where record_id=$1',[unrelated]),/cannot be edited or deleted/);
+});
