@@ -1,0 +1,52 @@
+-- Uninstalled, read-only inventory for an isolated permanent-deletion review.
+begin;
+
+create function cc_private.private_note_erasure_inventory(
+  expected_owner uuid, expected_record uuid
+) returns table(source_state text, retained_versions bigint, has_references boolean)
+language sql stable
+set search_path = ''
+as $$
+  with source as (
+    select owner_id, visibility, household_id, item_type, section, origin, payload, deleted_at
+    from public.cc_records where id = expected_record
+  ), owned_note as (
+    select deleted_at from source
+    where owner_id = expected_owner and visibility = 'private' and household_id is null
+      and item_type = 'note' and section = 'Personal Life' and origin = 'PRIVATE_COOKIE_NOTE_CREATE'
+      and payload->'fictional' = 'true'::jsonb
+  ), history as (
+    select count(*) as versions,
+      count(*) filter (where item_type = 'note'
+        and snapshot->>'owner_id' = expected_owner::text
+        and snapshot->>'id' = expected_record::text
+        and snapshot->>'visibility' = 'private'
+        and snapshot->'household_id' = 'null'::jsonb
+        and snapshot->>'section' = 'Personal Life'
+        and snapshot->>'origin' = 'PRIVATE_COOKIE_NOTE_CREATE'
+        and snapshot->'payload'->'fictional' = 'true'::jsonb) as verified
+    from cc_private.record_versions
+    where owner_id = expected_owner and record_id = expected_record
+  )
+  select case
+      when exists(select 1 from owned_note where deleted_at is null) then 'active'
+      when exists(select 1 from owned_note) then 'recently-deleted'
+      else 'history-only'
+    end,
+    history.versions,
+    exists (
+      select 1 from public.cc_records r where r.owner_id = expected_owner and (
+        (r.item_type = 'project' and (r.payload->'noteIds') ? expected_record::text)
+        or r.payload->'favoriteItems'->'items' @>
+          pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('type','note','id',expected_record::text))
+      )
+    )
+  from history
+  where history.versions = history.verified
+    and (exists(select 1 from owned_note) or
+      (not exists(select 1 from source) and history.verified > 0));
+$$;
+
+revoke all on function cc_private.private_note_erasure_inventory(uuid,uuid)
+from public, anon, authenticated;
+commit;

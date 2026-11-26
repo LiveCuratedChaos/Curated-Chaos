@@ -207,6 +207,7 @@ test('bounded cleanup pass advances past referenced notes and preserves committe
  await db.exec(await draft('private_record_restore_window'));
  await db.exec(await draft('private_record_versions'));
  await db.exec(await draft('private_record_retention_cleanup'));
+ await db.exec(await draft('private_note_erasure_inventory'));
  const ids=Array.from({length:4},randomUUID).sort();
  for(const [index,id] of ids.entries()){
   await db.query(`insert into public.cc_records
@@ -221,9 +222,19 @@ test('bounded cleanup pass advances past referenced notes and preserves committe
  const batch=async (after=null,limit=1)=>(await db.query(
   'select * from cc_private.cleanup_expired_private_note_batch($1,$2,$3)',[identities.a,limit,after]
  )).rows[0];
+ const inventory=async (id,owner=identities.a)=>(await db.query(
+  'select * from cc_private.private_note_erasure_inventory($1,$2)',[owner,id]
+ )).rows;
+ assert.deepEqual(await inventory(ids[0]),[{source_state:'recently-deleted',retained_versions:0,has_references:true}]);
+ assert.deepEqual(await inventory(ids[2]),[]);
+ await actor(db,identities.a,identities.sa);
+ await assert.rejects(inventory(ids[0]),/permission denied/);
+ await administrator(db);
  await assert.rejects(batch(null,51),/batch limit/);
  assert.deepEqual(await batch(),{examined:1,removed:0,last_examined:ids[0]});
  assert.deepEqual(await batch(ids[0]),{examined:1,removed:1,last_examined:ids[1]});
+ assert.deepEqual(await inventory(ids[1]),[{source_state:'history-only',retained_versions:1,has_references:false}]);
+ assert.deepEqual(await inventory(ids[1],identities.b),[]);
  assert.deepEqual(await batch(ids[0]),{examined:0,removed:0,last_examined:null});
  assert.deepEqual((await db.query('select id from public.cc_records where id=any($1::uuid[]) order by id',[ids])).rows,
   [ids[0],ids[2],ids[3]].map(id=>({id})));
