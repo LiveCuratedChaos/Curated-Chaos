@@ -222,12 +222,15 @@ test('bounded cleanup pass advances past referenced notes and preserves committe
  const batch=async (after=null,limit=1)=>(await db.query(
   'select * from cc_private.cleanup_expired_private_note_batch($1,$2,$3)',[identities.a,limit,after]
  )).rows[0];
- const recheck=async (id,state,versions,owner=identities.a)=>(await db.query(
-  'select cc_private.check_private_note_erasure_review($1,$2,$3,$4) as eligible',[owner,id,state,versions]
- )).rows[0].eligible;
- const inventory=async (id,owner=identities.a)=>(await db.query(
+ const inventoryRaw=async (id,owner=identities.a)=>(await db.query(
   'select * from cc_private.private_note_erasure_inventory($1,$2)',[owner,id]
  )).rows;
+ const inventory=async (id,owner)=>(await inventoryRaw(id,owner))
+  .map(({revision_digest,...summary})=>summary);
+ const recheck=async (id,state,versions,owner=identities.a,digest)=>(await db.query(
+  'select cc_private.check_private_note_erasure_review($1,$2,$3,$4,$5) as eligible',
+  [owner,id,state,versions,digest ?? (await inventoryRaw(id,owner))[0]?.revision_digest ?? '0'.repeat(64)]
+ )).rows[0].eligible;
  assert.deepEqual(await inventory(ids[0]),[{source_state:'recently-deleted',retained_versions:0,blocked_by_references:true}]);
  await db.exec('begin');
  try{
@@ -244,7 +247,7 @@ test('bounded cleanup pass advances past referenced notes and preserves committe
  assert.equal(await recheck(ids[3],'recently-deleted',1),false);
  await actor(db,identities.a,identities.sa);
  await assert.rejects(inventory(ids[0]),/permission denied/);
- await assert.rejects(recheck(ids[0],'recently-deleted',0),/permission denied/);
+ await assert.rejects(recheck(ids[0],'recently-deleted',0,identities.a,'0'.repeat(64)),/permission denied/);
  await administrator(db);
  await assert.rejects(batch(null,51),/batch limit/);
  assert.deepEqual(await batch(),{examined:1,removed:0,last_examined:ids[0]});
@@ -254,6 +257,18 @@ test('bounded cleanup pass advances past referenced notes and preserves committe
  assert.equal(await recheck(ids[1],'recently-deleted',1),false);
  assert.equal(await recheck(ids[1],'history-only',1),true);
  assert.equal(await recheck(ids[1],'history-only',1,identities.b),false);
+ const [reviewed]=await inventoryRaw(ids[1]);
+ assert.match(reviewed.revision_digest,/^[0-9a-f]{64}$/);
+ await db.exec('begin');
+ try{
+  await db.exec('alter table cc_private.record_versions disable trigger cc_immutable_private_record_version');
+  await db.query(`update cc_private.record_versions set snapshot=jsonb_set(snapshot,'{payload,title}','"Fictional changed history"')
+   where record_id=$1`,[ids[1]]);
+  assert.equal(await recheck(ids[1],'history-only',1,identities.a,reviewed.revision_digest),false);
+ }finally{
+  await db.exec('rollback');
+ }
+ assert.equal(await recheck(ids[1],'history-only',1,identities.a,reviewed.revision_digest),true);
  await db.query(`update public.cc_records set payload=$2
   where owner_id=$1 and item_type='preferences'`,
   [identities.a,JSON.stringify({favoriteItems:{items:[{type:'note',id:ids[1]}]}})]);
