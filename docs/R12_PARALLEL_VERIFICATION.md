@@ -732,3 +732,13 @@ described above. Its differing application inputs cannot inherit
 these passes as a whole. A decision to use that snapshot as the
 base would require a separate reconciliation and re-verification
 of affected paths. No changes were made to the release branch.
+
+### Integration handoff recheck
+
+The integration tree outside documentation still matches fb076b5.
+The rejection checkout is clean at 1488908 and contains no later
+direct hosted result. Verification Gap Testing owns the preview on
+port 5342 and the remaining hosted submissions. The scheduler pass
+already applies and needs no repeat. The fixed checklist now points
+to fb076b5 and its matched full offline gate. Final candidate
+confirmation and direct hosted rejection evidence are pending.
