@@ -363,3 +363,20 @@ cd ~/Developer/Curated-Chaos/.local/r13-release-integration && npm run test:brow
 R13 stays Partial. Authorized Household and profile search, general
 lock enforcement, and remaining record-type coverage still need
 acceptance. The release branch and hosted systems were untouched.
+
+Sam reported 12 native Chromium passes for integrated candidate
+`3ef560e50176e2f636c2e67f1349eef89a50a28f`. The Mac checkout's saved
+Playwright status is passed with no failed IDs. This closes that
+candidate's integrated browser rerun. Release confirmation is separate.
+
+### R13 protected career search
+
+The development checkout adds title search for private Work career goals
+and job applications. The search reads the minimum project summary plus
+career kind. Opening uses an expiring selection and rechecks the original
+project identity, owner, visibility, deletion, version and career kind.
+The 560 focused tests passed, including signed-in cases for both kinds,
+results without private career details and refusal of earlier selections
+after access or eligibility changes. This verifies the existing private
+permissions. General app and section lock state has no authoritative
+source on this checkout, so locked-record verification remains open.

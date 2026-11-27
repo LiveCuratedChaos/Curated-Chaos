@@ -445,3 +445,49 @@ test('Home maintenance search opens only the original private asset project and 
  visible=null;
  assert.deepEqual(JSON.parse((await search()).body).results,[]);
 });
+
+test('career searches open only the eligible original and refuse earlier selections after access changes',async t=>{
+ const s=await setup(t,{allowBriefRead:true,allowSearch:true,allowProjects:true});
+ await call(s.router,'/auth/workspace/login',{method:'POST',headers:s.headers,body:{email:'fictional@example.test',password:'fixture'}});
+ const other='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+ for(const [type,kind] of [['career-goal','goal'],['job-application','application']]){
+  const summary={fictional:true,schemaVersion:1,title:'Fictional career record',status:'Active'};
+  const career={kind,role:'Fictional Analyst',employer:kind==='goal'?'':'Fictional Employer',
+   stage:kind==='goal'?'':'Applied',targetCompensation:'Private compensation',skills:[],certifications:[]};
+  const original={id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',owner_id:owner,household_id:null,
+   visibility:'private',item_type:'project',origin:'PRIVATE_COOKIE_PROJECT',section:'Work',version:3,deleted_at:null,
+   created_at:'2026-11-01T12:00:00Z',updated_at:'2026-11-02T12:00:00Z',
+   payload:{...summary,description:'Original career detail',career}};
+  let listed=true,current=original;
+  s.api.listPrivateProjects=async(_token,who,options)=>{
+   assert.equal(who,owner);
+   assert.deepEqual(options,{searchCareerKind:kind});
+   return [{...original,id:other,payload:summary},...(listed?[{...original,payload:summary,careerSearchKind:kind}]:[])];
+  };
+  s.api.getPrivateProject=async(_token,id,who)=>{
+   assert.equal(id,original.id);
+   assert.equal(who,owner);
+   return current?[current]:[];
+  };
+  const request=(path,body)=>call(s.router,'/auth/workspace/'+path,{method:'POST',headers:s.headers,body});
+  const search=()=>request('search',{query:'career',type,section:'Work'});
+  const response=await search();
+  assert.equal(response.status,200);
+  assert.doesNotMatch(response.body,/Original career detail|Private compensation|Fictional Employer|bbbbbbbb|careerSearchKind/);
+  const {results}=JSON.parse(response.body);
+  assert.equal(results.length,1);
+  const open=()=>request('search/project-read',{projectReadToken:results[0].projectReadToken});
+  const selected=await open();
+  assert.equal(selected.status,200);
+  assert.deepEqual(JSON.parse(selected.body).career,career);
+  for(const changed of [null,{...original,owner_id:other},{...original,visibility:'household',household_id:other},
+   {...original,payload:{...summary,description:'Original career detail'}}]){
+   current=changed;
+   const denied=await open();
+   assert.equal(denied.status,409);
+   assert.doesNotMatch(denied.body,/Original career detail|Private compensation/);
+  }
+  listed=false;
+  assert.deepEqual(JSON.parse((await search()).body).results,[]);
+ }
+});

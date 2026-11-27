@@ -275,13 +275,15 @@ function fixtureApi({fixtureSavedMail=[],fixtureSavedTransactions=[],undated=fal
   const row={...project,payload:linkedNotePayload(project,v.noteId,v.linked),version:project.version+1,updated_at:new Date().toISOString()};
   captureSchoolVersion(project);projectRows[index]=row;return structuredClone(row);
  },
- listPrivateProjects:async(token,owner,{maintenanceSummary=false,applications=false,careerGoals=false}={})=>{
+ listPrivateProjects:async(token,owner,{maintenanceSummary=false,searchCareerKind=null,applications=false,careerGoals=false}={})=>{
   if(!active.has(token)||owner!==ownerId)return [];
   const rows=projectRows.filter(r=>r.deleted_at===null);
   if(careerGoals)return rows.filter(r=>r.section==='Work'&&r.payload.career?.kind==='goal').map(r=>{
    const {title,status,schemaVersion,fictional,career}=r.payload,{role,skills,certifications}=career;
    return structuredClone({...r,payload:{title,status,schemaVersion,fictional},goal:{role,skills,certifications}});
   });
+  if(searchCareerKind)return rows.filter(row=>row.section==='Work'&&row.payload.career?.kind===searchCareerKind)
+   .map(({payload,...row})=>({...row,payload:{title:payload.title,status:payload.status,schemaVersion:payload.schemaVersion,fictional:payload.fictional},careerSearchKind:searchCareerKind}));
   if(maintenanceSummary)return rows.map(({payload,...row})=>{
    const {title,status,schemaVersion,fictional,homeAsset}=payload;
    return {...structuredClone(row),payload:{title,status,schemaVersion,fictional},...(homeAsset?{homeAssetSummary:{kind:homeAsset.kind}}:{})};

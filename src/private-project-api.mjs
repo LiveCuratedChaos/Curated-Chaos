@@ -26,11 +26,18 @@ function projectListRow(raw, homeSummary) {
 }
 export function createPrivateProjectApi(request){if(typeof request!=='function')throw Error('Project transport required.');return{
  async getPrivateProject(token,id,owner){if(!uuid(id))throw Error('Exact project identity required.');const rows=await request(path(owner)+'&id=eq.'+id+'&limit=2',{},token);if(!Array.isArray(rows)||rows.length>1)throw Error('Project response unavailable.');return rows;},
- async listPrivateProjects(token,owner,{homeSummary=false,maintenanceSummary=false,applications=false,careerGoals=false}={}){const result=[];let last='';for(;;){const rows=await request(path(owner,'id,owner_id,household_id,visibility,section,item_type,origin,version,deleted_at,created_at,updated_at,project_title:payload->title,project_status:payload->status,project_schema:payload->schemaVersion,project_fictional:payload->fictional'+(homeSummary?','+assetColumns:maintenanceSummary?',asset_kind:payload->homeAsset->kind':'')+
+ async listPrivateProjects(token,owner,{homeSummary=false,maintenanceSummary=false,searchCareerKind=null,applications=false,careerGoals=false}={}){if(searchCareerKind!==null&&!['goal','application'].includes(searchCareerKind))throw Error('Unsupported career search kind.');const result=[];let last='';for(;;){const rows=await request(path(owner,'id,owner_id,household_id,visibility,section,item_type,origin,version,deleted_at,created_at,updated_at,project_title:payload->title,project_status:payload->status,project_schema:payload->schemaVersion,project_fictional:payload->fictional'+(homeSummary?','+assetColumns:maintenanceSummary?',asset_kind:payload->homeAsset->kind':'')+
+ (searchCareerKind?',search_career_kind:payload->career->kind':'')+
  (careerGoals?',goal_role:payload->career->role,goal_skills:payload->career->skills,goal_certifications:payload->career->certifications':'')+
  (applications?',application_employer:payload->career->employer,application_role:payload->career->role,application_stage:payload->career->stage':''))+
+ (searchCareerKind?'&section=eq.Work&payload->career->>kind=eq.'+searchCareerKind:'')+
  (careerGoals?'&section=eq.Work&payload->career->>kind=eq.goal':'')+
  (applications?'&section=eq.Work&payload->career->>kind=eq.application':'')+'&order=id.asc&limit=100'+(last?'&id=gt.'+last:''),{},token);if(!Array.isArray(rows)||rows.length>100||rows.some((r,i)=>!uuid(r.id)||r.id<=(i?rows[i-1].id:last)))throw Error('Project pagination unavailable.');result.push(...rows.map(raw=>{
+  if(searchCareerKind){
+   const {search_career_kind:kind}=raw;
+   if(kind!==searchCareerKind)throw Error('Career search summary unavailable.');
+   return {...projectListRow(raw,false),careerSearchKind:kind};
+  }
   if(maintenanceSummary){
    const {asset_kind:kind}=raw;
    return {...projectListRow(raw,false),...(kind!=null?{homeAssetSummary:{kind}}:{})};
