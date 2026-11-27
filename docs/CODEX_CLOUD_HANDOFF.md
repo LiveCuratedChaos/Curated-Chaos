@@ -399,3 +399,28 @@ adapter that exchanges internal record IDs for opaque scoped handles,
 the full original-record reader, and the active-profile/Household filter
 controls. The existing owner-private search route was not changed. The
 draft was not installed on a hosted database.
+
+### R13 combined candidate verification
+
+Candidate `112b45394de8010bc74648ccde68f29d35d93a38` combines the
+previously browser-verified integration, protected Career search, and
+the isolated Profile and Household authorization SQL draft. The offline
+gate passed all 3,651 tests, the repository privacy scan, whitespace
+checks, and launcher syntax. The focused signed-in HTTP and scoped SQL
+run passed all 138 tests. The SQL checks used an embedded fictional
+database.
+
+The browser fixture started and Playwright discovered all 12 selected
+desktop and mobile cases. macOS denied Chromium Mach port registration
+(1100) before any case executed. The 12 native passes recorded above
+still apply to `3ef560e`. For the combined candidate, run:
+
+```sh
+cd ~/Developer/Curated-Chaos/.local/r13-final-candidate.74dzJq
+npm run test:browser -- --grep 'interpreted title search|interpreted task categories|category search opens|device activity opts|device viewing activity|universal School title search'
+```
+
+R13 remains Partial. The Profile and Household draft still needs the
+trusted lock runtime, server and original-reader adapters, filter
+controls, and end-to-end acceptance. Remaining approved record types
+also need coverage. Final release sign-off remains open.
