@@ -296,3 +296,9 @@ session HTTP rerun passed 177/177. Native acceptance remains pending:
 ```zsh
 cd ~/Developer/Curated-Chaos/.local/r13-search-filters && npm run test:browser -- --grep 'interpreted task categories preview'
 ```
+
+Sam reported both native Chromium projects passed the interpreted task
+categories case on `a9099e9e35ddda176828f98412d1407e40b69c73`. The clean
+checkout's Playwright last-run record shows passed status and no failed
+test IDs. Desktop and mobile Chromium coverage is complete for the four
+interpreted category filters on this checkpoint.
