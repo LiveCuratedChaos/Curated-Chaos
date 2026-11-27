@@ -79,3 +79,13 @@ The readiness query checks object availability and the Documents
 constraint. Compare the reviewed SQL fingerprint with the installed
 revision as part of hosted acceptance. The 40 local configuration,
 transport and scoped SQL tests passed. No hosted database was changed.
+
+## Physical iPad Safari cross-tab retest
+
+Sam reported that an open fictional note cleared after switching to a
+second Safari tab and back, with no lock action taken. Both tabs were
+already loaded and shared the fictional sign-in. This control run makes
+the already-open detail invalidation check inconclusive. The cause of
+the detail clearing during a normal switch was unverified. In an earlier
+run, after locking in tab one, fresh searches in both tabs hid the note.
+Keep physical iPad verification of cross-tab invalidation open.
