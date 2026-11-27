@@ -76,3 +76,10 @@ regression run covered the recovery service, review and verification,
 version API, and workspace session HTTP. Both runs used fictional data
 and had zero failures and skips. Provider-backed erasure acceptance,
 scheduler activation, and release verification are still pending.
+
+The combined checkout now includes the widget-association safeguard
+from `f5963ba`. Cleanup keeps records with widget associations and
+can process them after unlinking. The combined suite passed all 25
+checks, with zero failures or skips. It exercised the revised cleanup
+SQL alongside note-erasure review, restore, and version-history checks
+using fictional data.
