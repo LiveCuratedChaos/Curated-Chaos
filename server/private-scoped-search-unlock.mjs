@@ -3,7 +3,7 @@ import {verifiedProviderSession} from './private-note-erasure-session.mjs';
 
 const sections=['Home','Personal Life','Work','School','Calendar'];
 
-export async function unlockScopedSearch({sessions,verifyStepUp,issue,sessionId,section,code,current,now=Date.now}){
+export async function unlockScopedSearch({sessions,verifyStepUp,readLockVersion,issue,sessionId,section,code,current,now=Date.now}){
  if(!sections.includes(section)||typeof code!=='string'||!/^\d{6}$/.test(code)||!current())throw Error('Search unlock unavailable.');
  const {user}=await sessions.inspect(sessionId,{touch:false});
  const ownerId=user?.id;
@@ -14,6 +14,8 @@ export async function unlockScopedSearch({sessions,verifyStepUp,issue,sessionId,
  const proof=await sessions.upgradeWithAccess(sessionId,async actor=>{
   const providerSession=verifiedProviderSession(actor.accessToken,ownerId);
   if(actor.ownerId!==ownerId||!providerSession||!current())return null;
+  const lockVersion=await readLockVersion({sessionId:providerSession,ownerId});
+  if(typeof lockVersion!=='string'||!/^[0-9a-f-]{36}$/i.test(lockVersion)||!current())return null;
   const upgraded=await verifyStepUp({code},intent,actor.accessToken);
   const verified=upgraded?.proof;
   if(!verified||Object.keys(intent).some(key=>verified[key]!==intent[key])||
@@ -21,14 +23,14 @@ export async function unlockScopedSearch({sessions,verifyStepUp,issue,sessionId,
      !Number.isSafeInteger(verified.expiresAt)||verified.verifiedAt<startedAt||
      verified.verifiedAt>now()||verified.expiresAt<=now()||verified.expiresAt>verified.verifiedAt+60000||
      verifiedProviderSession(upgraded.token?.accessToken,ownerId)!==providerSession)return null;
-  return {token:upgraded.token,proof:{providerSession,expiresAt:verified.expiresAt}};
+  return {token:upgraded.token,proof:{providerSession,lockVersion,expiresAt:verified.expiresAt}};
  });
  if(!proof)throw Error('Search unlock unavailable.');
  const authorized=actor=>current()&&proof.expiresAt>now()&&actor.ownerId===ownerId&&
   verifiedProviderSession(actor.accessToken,ownerId)===proof.providerSession;
  return sessions.writeWithAccess(sessionId,authorized,async actor=>{
   if(!authorized(actor))throw Error('Search unlock unavailable.');
-  await issue({sessionId:proof.providerSession,ownerId,section});
+  await issue({sessionId:proof.providerSession,ownerId,section,lockVersion:proof.lockVersion});
   return {unlocked:true};
  });
 }

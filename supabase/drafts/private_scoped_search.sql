@@ -10,19 +10,44 @@ create table cc_private.search_unlocks (
 );
 revoke all on cc_private.search_unlocks from public, anon, authenticated;
 
+create table cc_private.search_lock_versions (
+  session_id uuid primary key references auth.sessions(id) on delete cascade,
+  version uuid not null
+);
+revoke all on cc_private.search_lock_versions from public, anon, authenticated;
+
+create function cc_private.scoped_search_lock_version(p_session uuid, p_profile uuid)
+returns uuid language sql stable security invoker set search_path=''
+as $$
+  select coalesce(v.version,'00000000-0000-0000-0000-000000000000'::uuid)
+  from auth.sessions s
+  left join cc_private.search_lock_versions v on v.session_id=s.id
+  where s.id=p_session and s.user_id=p_profile;
+$$;
+revoke all on function cc_private.scoped_search_lock_version(uuid,uuid) from public, anon, authenticated;
+
 -- Called by the trusted lock runtime after reauthentication. The
 -- database supplies the deadline and verifies the provider session.
-create function cc_private.grant_scoped_search_unlock(p_session uuid, p_profile uuid, p_section text)
+create function cc_private.grant_scoped_search_unlock(p_session uuid, p_profile uuid, p_section text, p_version uuid)
 returns timestamptz language plpgsql volatile security invoker set search_path=''
 as $$
 declare
   deadline timestamptz := statement_timestamp()+interval '2 minutes';
+  current_version uuid;
 begin
   perform 1 from auth.sessions s
   where s.id=p_session and s.user_id=p_profile
   for key share;
   if not found then
     raise exception 'Active profile session required';
+  end if;
+  insert into cc_private.search_lock_versions values
+    (p_session,'00000000-0000-0000-0000-000000000000')
+  on conflict (session_id) do nothing;
+  select version into current_version from cc_private.search_lock_versions
+  where session_id=p_session for update;
+  if current_version is distinct from p_version then
+    raise exception 'Search was locked after verification started';
   end if;
   insert into cc_private.search_unlocks(session_id,profile_id,section,expires_at)
   values (p_session,p_profile,p_section,deadline)
@@ -31,7 +56,7 @@ begin
   return deadline;
 end;
 $$;
-revoke all on function cc_private.grant_scoped_search_unlock(uuid,uuid,text) from public, anon, authenticated;
+revoke all on function cc_private.grant_scoped_search_unlock(uuid,uuid,text,uuid) from public, anon, authenticated;
 
 -- One short-lived row per unlocked section. App lock clears all session rows.
 create function cc_private.search_section_unlocked(p_section text)
@@ -51,6 +76,10 @@ grant execute on function cc_private.search_section_unlocked(text) to authentica
 create function public.cc_lock_scoped_search()
 returns void language sql volatile security definer set search_path=''
 as $$
+  insert into cc_private.search_lock_versions(session_id,version)
+  select (auth.jwt()->>'session_id')::uuid,gen_random_uuid()
+  where cc_private.development_session_active()
+  on conflict (session_id) do update set version=excluded.version;
   delete from cc_private.search_unlocks u
   where cc_private.development_session_active()
     and u.profile_id=auth.uid()

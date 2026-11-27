@@ -557,3 +557,12 @@ provider session, expired proof and lock during verification. The route
 is unavailable without explicit verifier and issuer configuration.
 The actual isolated issuer wiring, cross-process lock ordering, browser
 unlock control and release acceptance remain open.
+
+The unlock route now captures a database lock version before authenticator
+verification. The SQL issuer serializes with the lock operation on the
+provider session row in the lock-version table and rejects a superseded
+version. A later lock removes any earlier grants. The embedded regression
+verified that a stale issuer is refused and fresh verification can
+obtain a grant. All 158 focused checks passed. Native concurrent SQL
+acceptance, privileged adapter configuration, the browser unlock form,
+and final release verification remain open.

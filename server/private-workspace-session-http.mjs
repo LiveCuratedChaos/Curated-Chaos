@@ -365,7 +365,7 @@ export function createPrivateSessionHttp({origin,api,calendarSelectionIO=null,ma
   const projectReadAction=projectHistoryAction||projectSourceManageAction||Boolean(searchProjectReader||briefProjectReader||favoriteProjectReader)&&path==='/auth/workspace/search/project-read';
   const combinedWork=Boolean(workTaskLists)&&path==='/auth/workspace/search/work-tasks';
   const scopedUnlockAction=Boolean(scopedReader)&&typeof scopedSearch?.verifyStepUp==='function'&&
-   typeof scopedSearch?.issueUnlock==='function'&&typeof sessions.upgradeWithAccess==='function'&&path==='/auth/workspace/search/scoped-unlock';
+   typeof scopedSearch?.issueUnlock==='function'&&typeof scopedSearch?.readLockVersion==='function'&&typeof sessions.upgradeWithAccess==='function'&&path==='/auth/workspace/search/scoped-unlock';
   const scopedLockAction=Boolean(scopedReader)&&typeof scopedSearch?.lock==='function'&&path==='/auth/workspace/search/scoped-lock';
   const scopedChoicesAction=Boolean(scopedReader)&&typeof scopedSearch?.households==='function'&&path==='/auth/workspace/search/scoped-households';
   const scopedSearchAction=Boolean(scopedReader)&&path==='/auth/workspace/search/scoped';
@@ -406,7 +406,7 @@ export function createPrivateSessionHttp({origin,api,calendarSelectionIO=null,ma
    try{
     const {section,code}=await body(req,['section','code']);
     const data=await unlockScopedSearch({sessions,verifyStepUp:scopedSearch.verifyStepUp,
-     issue:scopedSearch.issueUnlock,sessionId,section,code,current,now});
+     issue:scopedSearch.issueUnlock,readLockVersion:scopedSearch.readLockVersion,sessionId,section,code,current,now});
     if(!current())throw Error();
     send(res,200,data);
    }catch{send(res,409,{error:'Search unlock unavailable.'});}

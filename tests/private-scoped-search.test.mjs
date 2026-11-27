@@ -139,8 +139,10 @@ test('scoped project search and exact-original selection recheck the Work lock',
  await actor(db,i.a,i.sa);
  assert.deepEqual(await search(),[]);
  await administrator(db);
- const issue=(session,profile)=>db.query(
-  'select cc_private.grant_scoped_search_unlock($1,$2,$3)>now() as issued',[session,profile,'Work']);
+ const priorVersion=(await db.query(
+  'select cc_private.scoped_search_lock_version($1,$2) as version',[i.sa,i.a])).rows[0].version;
+ const issue=(session,profile,version=priorVersion)=>db.query(
+  'select cc_private.grant_scoped_search_unlock($1,$2,$3,$4)>now() as issued',[session,profile,'Work',version]);
  await assert.rejects(issue(i.sa,i.b),/Active profile session required/);
  assert.deepEqual((await issue(i.sa,i.a)).rows,[{issued:true}]);
  assert.deepEqual((await issue(i.sa,i.a)).rows,[{issued:true}]);
@@ -159,4 +161,12 @@ test('scoped project search and exact-original selection recheck the Work lock',
  await db.query('select public.cc_lock_scoped_search()');
  await assert.rejects(reader.open('view',profile,selection.token),/Source unavailable/);
  assert.deepEqual(await search(),[]);
+ await administrator(db);
+ await assert.rejects(issue(i.sa,i.a),/locked after verification started/);
+ const newVersion=(await db.query(
+  'select cc_private.scoped_search_lock_version($1,$2) as version',[i.sa,i.a])).rows[0].version;
+ assert.notEqual(newVersion,priorVersion);
+ assert.deepEqual((await issue(i.sa,i.a,newVersion)).rows,[{issued:true}]);
+ await actor(db,i.a,i.sa);
+ assert.equal((await search()).length,1);
 });
