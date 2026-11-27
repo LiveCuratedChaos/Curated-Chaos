@@ -678,3 +678,15 @@ full-row source digest 88a0661fbefc6e774c70f70a43d3af00 and history digest
 be1632db43da239bb8a0a9417264d6c9 matched the prior baseline exactly.
 The UI response is generic; HTTP status and provider reason were not
 captured. No additional approval was submitted by the integration session.
+
+### Hosted removed-item review expiry
+
+Opened a fresh permanent-deletion review for the isolated comparison
+note. With no submission, the removed-item view expired in the side
+browser and cleared the review and authenticator field while the
+disposable account stayed signed in. The UI displayed “The removed-item
+view expired. Fetch latest before reviewing again.” A read-only database
+check confirmed the soft-deleted note and its one version matched both
+prior full-row digests. No authenticator code was entered. The focused
+local erasure and restore-window run passed 20/20 and includes direct
+expiry refusal. No expired approval request was sent to the hosted API.
