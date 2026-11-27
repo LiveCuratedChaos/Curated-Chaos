@@ -275,3 +275,17 @@ for desktop and mobile Chromium. Both browser processes stopped at macOS
 Mach bootstrap permission error 1100 before executing the scenario. Run
 `npm run test:browser -- --grep 'Tasks and Notes widgets reopen'` from
 Mac Terminal in this checkout to verify both variants.
+
+### R14 linked-task progress indicators
+
+The shared project summary now shows an accessible progress indicator in
+Search, Daily Brief, and the combined Programs and Projects view wherever
+the verified linked-task summary is available. Academic summaries use
+the same indicator. It uses the complete verified counts independent
+of paging, and omits the indicator when no tasks count. No task or
+project writes were added. The original link and edit reviews still
+own their existing actions. All 56 focused checks passed.
+
+Remaining work includes canonical lifecycle actions from additional
+consumer pages and browser verification of those workflows. R14 stays
+Partial.

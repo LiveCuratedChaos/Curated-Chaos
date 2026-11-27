@@ -1,5 +1,5 @@
 import {escapeHtml as e} from './core.mjs';
-import {verifyProjectProgress} from './project-progress.mjs';
+import {verifyProjectProgress,renderLinkedTaskProgress} from './project-progress.mjs';
 import {PROJECT_AREAS,PROJECT_STATUSES} from './private-project-model.mjs';
 const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&Object.keys(v).every(k=>keys.includes(k));
 const title=(v,max)=>typeof v==='string'&&v===v.trim()&&v.length>0&&v.length<=max&&!/[\u0000-\u001f\u007f]/.test(v);
@@ -12,7 +12,7 @@ export function verifyProjectTaskSummary(v,{now=Date.now(),projectTitle,manualSt
 
 // Both consumers use identical progress semantics and escaped sparse rows.
 export function renderProjectTaskSummary(v,{prefix='private-search-project-tasks',disabled=false}={}){const p=v.progress;let html='';
-html+='<p>'+(v.includeSubprojects?'Project and subproject tasks':'Direct project tasks')+' · '+p.completed+' of '+p.total+' counted tasks complete'+(p.percentage===null?'':' ('+p.percentage+'%)')+'</p><p class="tiny muted">Project status remains '+e(v.manualStatus)+'. '+(p.separateRecurring?'Repeating tasks are counted separately: '+p.recurringCompleted+' of '+p.recurringTotal+'.':'Repeating tasks are included.')+' These are current saved records, not historical progress.</p>';
+html+='<p>'+(v.includeSubprojects?'Project and subproject tasks':'Direct project tasks')+' · '+p.completed+' of '+p.total+' counted tasks complete'+(p.percentage===null?'':' ('+p.percentage+'%)')+'</p>'+renderLinkedTaskProgress(p)+'<p class="tiny muted">Project status remains '+e(v.manualStatus)+'. '+(p.separateRecurring?'Repeating tasks are counted separately: '+p.recurringCompleted+' of '+p.recurringTotal+'.':'Repeating tasks are included.')+' These are current saved records, not historical progress.</p>';
    if(v.hierarchyAvailable)html+='<button type="button" class="btn" id="'+e(prefix)+'-scope" '+(disabled?'disabled':'')+'>'+(v.includeSubprojects?'Show direct tasks only':'Include tasks from subprojects')+'</button>';
    html+=v.tasks.length?'<ul class="item-list">'+v.tasks.map(t=>'<li class="item"><div class="item-main"><strong>'+e(t.title)+'</strong><small>'+e(t.section)+' · '+(t.completed?'Completed':'Open')+' · '+(t.direct?'Direct link':'Linked through subprojects')+(t.inheritedProjectCount?' · '+t.inheritedProjectCount+' subproject(s)':'')+(t.recurring?' · Repeating':'')+'</small></div></li>').join('')+'</ul>':'<p class="empty">No linked tasks in this view.</p>';
    html+='<nav aria-label="Selected project task pages"><button type="button" class="btn" id="'+e(prefix)+'-prev" '+(disabled||v.offset===0?'disabled':'')+'>Previous linked tasks</button><button type="button" class="btn" id="'+e(prefix)+'-next" '+(disabled||v.offset+50>=v.matchCount?'disabled':'')+'>Next linked tasks</button></nav>';
