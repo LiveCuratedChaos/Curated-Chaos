@@ -198,7 +198,7 @@ candidate and adds retryable retention rollback. The R12 parallel
 verification handoff records test results and the differences from the
 observed release-readiness snapshot. Final release-revision selection remained open at that checkpoint. See the later scheduler result below.
 
-Final R12 decision pending for b0c28b276dc7d3bf5cb6174bbe313bf150d5f4c4.
+The earlier proposed R12 revision was b0c28b276dc7d3bf5cb6174bbe313bf150d5f4c4.
 The independent follow-up passed 44/44. The hosted scheduler and any
 additional rejection evidence should be attached when available.
 
@@ -212,7 +212,7 @@ SQL. Both ticks, exact history, drain and baseline rollback are recorded
 in the R12 verification record. Hosted rejection and final revision
 acceptance remain open.
 
-Current R12 confirmation target is fb076b56bd63be91d42dfaaeb11f82a704a75acb.
+Sam confirmed R12 acceptance revision fb076b56bd63be91d42dfaaeb11f82a704a75acb.
 Its 3,635-check offline result was matched across the entire tracked
 non-documentation tree. See the R12 verification record for carried
 evidence and the direct hosted rejection cases still open.

@@ -742,3 +742,12 @@ port 5342 and the remaining hosted submissions. The scheduler pass
 already applies and needs no repeat. The fixed checklist now points
 to fb076b5 and its matched full offline gate. Final candidate
 confirmation and direct hosted rejection evidence are pending.
+
+### Candidate confirmed
+
+Sam confirmed fb076b56bd63be91d42dfaaeb11f82a704a75acb for R12 release
+acceptance. The integration checkout differs from it only in docs.
+The rejection checkout was still at 1488908. Direct hosted expired,
+foreign or changed-session, and source or history drift rejection
+results remain pending with Verification Gap Testing. R12 stays
+Partial. The release branch and hosted preview were untouched.
