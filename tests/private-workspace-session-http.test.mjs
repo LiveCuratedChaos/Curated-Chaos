@@ -378,3 +378,24 @@ test('category search uses the signed-in private inventory and rejects caller-se
  assert.equal(shared.status,409);
  assert.doesNotMatch(shared.body,/Fictional grocery original/);
 });
+
+test('search and opening recheck private owner, Household scope and deletion against the current source',async t=>{
+ for(const change of [
+  {owner_id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc'},
+  {visibility:'household',household_id:'dddddddd-dddd-4ddd-8ddd-dddddddddddd'},
+  {deleted_at:'2026-11-10T12:00:00Z'},
+ ]){
+  const s=await openableSearch(t);
+  const initial=await s.search();
+  assert.equal(initial.status,200);
+  const {noteToken}=JSON.parse(initial.body).results[0];
+  assert.match(noteToken,/^[A-Za-z0-9_-]{43}$/);
+  s.row={...s.row,...change};
+  const opened=await s.open(noteToken);
+  assert.notEqual(opened.status,200);
+  assert.doesNotMatch(opened.body,/Fictional searchable|PRIVATE_BODY_NOT_SEARCHABLE/);
+  const refreshed=await s.search();
+  assert.doesNotMatch(refreshed.body,/Fictional searchable|PRIVATE_BODY_NOT_SEARCHABLE|noteToken/);
+  if(refreshed.status===200)assert.equal(JSON.parse(refreshed.body).matchCount,0);
+ }
+});

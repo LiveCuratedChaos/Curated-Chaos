@@ -246,3 +246,21 @@ tasks and notes in the same signed-in tab through a fresh protected read.
 Only timestamps persist across reloads. The focused suite passed 455
 tests. Mac Terminal reported two passing Chromium cases, one per profile,
 for reopening an original note and hiding the view after a refused read.
+
+### R13 search and open authorization verification
+
+At `0644de3` plus the focused regression, 173 fictional checks passed,
+including the private HTTP routes and embedded Household RLS tests.
+The regression obtains a private search result, then changes its owner,
+moves its scope to Household, or marks it deleted. In every case the
+issued selection refuses to open the changed record and a fresh search
+returns neither its title nor a handle.
+
+The current profile boundary is the authenticated owner. The Household
+Hub draft supplies active membership and grant-filtered totals. The
+general search and original readers are still owner-private, and the
+application has no authoritative general app/section lock state to
+check for Household results. Finance concealment is not a general lock
+authority. Household search, profile selection beyond the signed-in
+owner, and end-to-end general lock verification remain open. No hosted
+schema or data was used.
