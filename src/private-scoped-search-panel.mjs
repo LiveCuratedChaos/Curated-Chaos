@@ -4,8 +4,8 @@ const sections=['Home','Personal Life','Work','School','Calendar'];
 
 export function createScopedSearchPanel({client,canUse,onChange,allowUnlock=false}){
  let selectedHousehold=null,searchText='';
- let generation=0,choices=null,results=null,source=null,busy=false,error='',notice='';
- function reset(){generation++;selectedHousehold=null;searchText='';choices=results=source=null;busy=false;error=notice='';}
+ let generation=0,choices=null,results=null,source=null,busy=false,locking=false,error='',notice='';
+ function reset(){generation++;selectedHousehold=null;searchText='';choices=results=source=null;busy=locking=false;error=notice='';}
  async function run(work,apply){
   if(busy||!canUse())return;
   const current=++generation;
@@ -63,8 +63,14 @@ export function createScopedSearchPanel({client,canUse,onChange,allowUnlock=fals
   click(event){
    const target=event.target;
    if(target.closest('#private-scoped-search-lock')){
+    if(locking||!canUse())return true;
     reset();
-    void run(()=>client.lockScopedSearch(),value=>{
+    locking=true;
+    void run(async()=>{
+     const current=generation;
+     try{return await client.lockScopedSearch();}
+     finally{if(current===generation)locking=false;}
+    },value=>{
      if(value?.locked!==true)throw Error();
     });
     return true;
@@ -100,7 +106,7 @@ export function createScopedSearchPanel({client,canUse,onChange,allowUnlock=fals
      '</select></label><label class="field-label">Authenticator code<input name="code" type="password" inputmode="numeric"'+
      ' autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required'+disabled+
      '></label><button class="btn"'+disabled+'>Unlock search section</button></form>':'')+
-    '<button type="button" class="btn" id="private-scoped-search-lock"'+disabled+'>Lock scoped search</button>'+
+    '<button type="button" class="btn" id="private-scoped-search-lock"'+(locking?' disabled':'')+'>Lock scoped search</button>'+
     (busy?'<p role="status">Checking access…</p>':'')+
     (notice?'<p role="status">'+e(notice)+'</p>':'')+
     (error?'<p role="alert">'+e(error)+'</p>':'')+

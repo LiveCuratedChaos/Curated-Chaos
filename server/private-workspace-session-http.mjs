@@ -412,7 +412,7 @@ export function createPrivateSessionHttp({origin,api,calendarSelectionIO=null,ma
   if(scopedUnlockAction){
    const sessionId=c.sessionId,sequence=c.sequence,lockGeneration=c.scopedLockGeneration;
    if(!sessionId){send(res,401,{error:'Sign in to unlock search.'});return true;}
-   const current=()=>live(c)&&c.sessionId===sessionId&&c.sequence===sequence&&c.scopedLockGeneration===lockGeneration;
+   const current=()=>live(c)&&c.sessionId===sessionId&&c.sequence===sequence&&!c.scopedLockPending&&c.scopedLockGeneration===lockGeneration;
    try{
     const {section,code}=await body(req,['section','code']);
     const data=await unlockScopedSearch({sessions,verifyStepUp:scopedSearch.verifyStepUp,
@@ -425,7 +425,9 @@ export function createPrivateSessionHttp({origin,api,calendarSelectionIO=null,ma
   if(scopedLockAction||scopedChoicesAction||scopedSearchAction||scopedOpenAction){
    const sessionId=c.sessionId,sequence=c.sequence;
    if(!sessionId){send(res,401,{error:'Sign in to search saved records.'});return true;}
-   const current=()=>live(c)&&c.sessionId===sessionId&&c.sequence===sequence;
+   const lockGeneration=c.scopedLockGeneration;
+   const current=()=>live(c)&&c.sessionId===sessionId&&c.sequence===sequence&&
+    (scopedLockAction||!c.scopedLockPending&&c.scopedLockGeneration===lockGeneration);
    try{
     const fields=await body(req,(scopedLockAction||scopedChoicesAction)?[]:scopedSearchAction?['householdId','query']:['token']);
     const data=await sessions.readWithAccess(sessionId,async actor=>{
@@ -433,11 +435,17 @@ export function createPrivateSessionHttp({origin,api,calendarSelectionIO=null,ma
      if(!providerSession||!current())throw Error();
      const scopedActor={...actor,sessionId:providerSession};
      if(scopedLockAction){
+      if(c.scopedLockPending)throw Error();
+      c.scopedLockPending=true;
       c.scopedLockGeneration=(c.scopedLockGeneration??0)+1;
       scopedReader.clear(c.id);
-      await scopedSearch.lock(scopedActor);
-      scopedReader.clear(c.id);
-      return {locked:true};
+      try{
+       await scopedSearch.lock(scopedActor);
+       return {locked:true};
+      }finally{
+       c.scopedLockPending=false;
+       scopedReader.clear(c.id);
+      }
      }
      if(scopedChoicesAction){
       const rows=await scopedSearch.households(scopedActor);

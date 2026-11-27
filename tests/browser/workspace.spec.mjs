@@ -1180,7 +1180,8 @@ test('interpreted task categories preview and apply all four protected filters',
 test('scoped search browser controls clear protected details and deny an old result after revoke',async({page})=>{
  const householdId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
  const token='s'.repeat(43);
- let unlocked=false,opens=0;
+ let unlocked=false,opens=0,delayUnlock=false,releaseUnlock,markUnlock;
+ const unlockStarted=new Promise(resolve=>{markUnlock=resolve;});
  await page.route('**/dev-config.json',async route=>{
   const response=await route.fetch();
   await route.fulfill({response,json:{...await response.json(),privateScopedSearch:true,privateScopedUnlock:true}});
@@ -1191,6 +1192,10 @@ test('scoped search browser controls clear protected details and deny an old res
   if(action==='scoped-households')return route.fulfill({json:{choices:[{id:householdId,name:'Fictional household'}]}});
   if(action==='scoped-unlock'){
    expect(body).toEqual({section:'Home',code:'123456'});
+   if(delayUnlock){
+    await new Promise(resolve=>{releaseUnlock=resolve;markUnlock();});
+    return route.fulfill({json:{unlocked:true}});
+   }
    unlocked=true;
    return route.fulfill({json:{unlocked:true}});
   }
@@ -1229,4 +1234,17 @@ test('scoped search browser controls clear protected details and deny an old res
  expect(opens).toBe(2);
  await panel.getByRole('button',{name:'Lock scoped search'}).click();
  await expect(panel.getByRole('button',{name:'Search profile or Household'})).toBeEnabled();
+ delayUnlock=true;
+ await panel.getByLabel('Authenticator code').fill('123456');
+ await panel.getByRole('button',{name:'Unlock search section'}).click();
+ await unlockStarted;
+ const lateUnlock=page.waitForResponse(response=>response.url().endsWith('/search/scoped-unlock'));
+ try{
+  const lock=page.waitForResponse(response=>response.url().endsWith('/search/scoped-lock'));
+  await panel.getByRole('button',{name:'Lock scoped search'}).click();
+  expect((await lock).status()).toBe(200);
+ }finally{releaseUnlock();}
+ expect((await lateUnlock).status()).toBe(200);
+ await expect(panel.getByRole('button',{name:'Search profile or Household'})).toBeEnabled();
+ await expect(panel.getByText('Search unlocked for Home.',{exact:true})).toHaveCount(0);
 });

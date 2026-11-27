@@ -61,3 +61,28 @@ test('the opt-in browser form clears the code as it submits and ignores a reply 
  await new Promise(resolve=>setImmediate(resolve));
  assert.doesNotMatch(panel.render(),/Search unlocked for Work/);
 });
+
+test('the scoped panel can lock during a pending unlock and drops its late reply',async()=>{
+ const {createScopedSearchPanel}=await import('../src/private-scoped-search-panel.mjs');
+ let finishUnlock,finishLock,locks=0;
+ const panel=createScopedSearchPanel({allowUnlock:true,canUse:()=>true,onChange(){},client:{
+  unlockScopedSearch:()=>new Promise(resolve=>{finishUnlock=resolve;}),
+  lockScopedSearch:()=>{
+   locks++;
+   return new Promise(resolve=>{finishLock=resolve;});
+  }
+ }});
+ panel.submit({target:{id:'private-scoped-unlock-form',elements:{code:{value:'123456'},section:{value:'Work'}}},preventDefault(){}});
+ assert.match(panel.render(),/id="private-scoped-search-lock">/);
+ const lock={target:{closest:selector=>selector==='#private-scoped-search-lock'}};
+ panel.click(lock);
+ panel.click(lock);
+ assert.equal(locks,1);
+ assert.match(panel.render(),/id="private-scoped-search-lock" disabled/);
+ finishUnlock({unlocked:true});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.doesNotMatch(panel.render(),/Search unlocked for Work/);
+ finishLock({locked:true});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.match(panel.render(),/id="private-scoped-search-lock">/);
+});

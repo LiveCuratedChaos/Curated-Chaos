@@ -498,15 +498,22 @@ test('opt-in scoped search binds opaque selections to the verified profile and r
  const original={record_id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',record_type:'note',
   section:'Home',title:'Fictional shared note'};
  const accessToken='header.'+Buffer.from(JSON.stringify({sub:owner,session_id:sessionId})).toString('base64url')+'.fixture';
- let allowed=true,searches=0,opens=0;
+ let allowed=true,searches=0,opens=0,holdLock,holdSearch,markLock,markSearch;
+ const lockEntered=new Promise(resolve=>{markLock=resolve;});
+ const searchEntered=new Promise(resolve=>{markSearch=resolve;});
  const off=await setup(t,{allowSearch:true,allowBriefRead:true});
  const request=(s,path,body,headers=s.headers)=>call(s.router,'/auth/workspace/search/'+path,{method:'POST',headers,body});
  assert.equal((await request(off,'scoped',{query:'fictional'})).status,404);
  const s=await setup(t,{allowSearch:true,allowBriefRead:true,scopedSearch:{
+  async lock(){
+   await new Promise(resolve=>{holdLock=resolve;markLock();});
+   allowed=false;
+  },
   async searchTitles(actor,scope){
    assert.deepEqual(actor,{ownerId:owner,sessionId,accessToken});
    assert.deepEqual(scope,{householdId,query:'fictional'});
    searches++;
+   if(searches===3)await new Promise(resolve=>{holdSearch=resolve;markSearch();});
    return allowed?[original]:[];
   },
   async openSource(actor,scope){
@@ -539,6 +546,19 @@ test('opt-in scoped search binds opaque selections to the verified profile and r
  assert.equal(opens,2);
  assert.equal((await open()).status,409);
  assert.equal(opens,2);
+ assert.deepEqual(JSON.parse((await search()).body),{results:[]});
+ allowed=true;
+ const earlier=search();
+ await searchEntered;
+ const locking=request(s,'scoped-lock',{});
+ await lockEntered;
+ assert.equal((await search()).status,409);
+ holdSearch();
+ const stale=await earlier;
+ assert.equal(stale.status,409);
+ assert.doesNotMatch(stale.body,/Fictional shared note/);
+ holdLock();
+ assert.equal((await locking).status,200);
  assert.deepEqual(JSON.parse((await search()).body),{results:[]});
 });
 
