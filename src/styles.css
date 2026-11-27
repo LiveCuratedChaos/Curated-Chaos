@@ -442,3 +442,15 @@ body[data-motion="minimal"] *,body[data-motion="minimal"] *::before,body[data-mo
 #private-calendar-day-panel li[data-category-color] {border-inline-start:3px solid var(--cc-category-accent);padding-inline-start:.5rem;}
 #private-calendar-day-panel li[data-category-color="inherit"] {border-inline-start:0;}
 .linked-widget-title[data-category-color] { border-inline-start: .2rem solid var(--cc-category-accent, var(--accent)); padding-inline-start: .5rem; }
+
+[aria-labelledby="private-projects-title"] > .item-list > .item {
+ flex-wrap: wrap;
+}
+[aria-labelledby="private-projects-title"] > .item-list > .item > .item-main {
+ flex-basis: 100%;
+}
+[aria-labelledby="private-projects-title"] > .item-list > .item > .btn {
+ max-width: 100%;
+ white-space: normal;
+ overflow-wrap: anywhere;
+}
