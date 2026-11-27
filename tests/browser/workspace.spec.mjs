@@ -1062,3 +1062,31 @@ test('Daily Brief Routines opens the original and follows its next saved occurre
  await expect(date).toHaveValue(tomorrow);
  await expect(original).toContainText('Due');
 });
+
+test('device activity opts in locally and clears without retaining search text',async({page})=>{
+ const panel=page.locator('#private-device-activity');
+ const activity=panel.locator('[data-private-device-activity="searches"]');
+ const timestamps=activity.locator('li');
+ await panel.getByText('Device search and viewing activity',{exact:true}).click();
+ await expect(activity.getByRole('checkbox',{name:'Record activity'})).not.toBeChecked();
+ await activity.getByRole('checkbox',{name:'Record activity'}).check();
+ await activity.getByLabel('Keep for').selectOption('1');
+ await activity.getByRole('button',{name:'Save search activity settings'}).click();
+ await page.getByRole('textbox',{name:'Search titles',exact:true}).fill('Fictional planning note');
+ await page.getByRole('button',{name:'Search saved titles',exact:true}).click();
+ await expect(timestamps).toHaveCount(1);
+ const stored=await page.evaluate(()=>Object.keys(localStorage)
+  .filter(key=>key.startsWith('cc.private-device-activity.v1.'))
+  .map(key=>JSON.parse(localStorage.getItem(key))));
+ expect(stored).toHaveLength(1);
+ expect(JSON.stringify(stored)).not.toContain('Fictional planning note');
+ expect(stored[0].searches.days).toBe(1);
+ expect(stored[0].views.enabled).toBe(false);
+ await page.reload();
+ await panel.getByText('Device search and viewing activity',{exact:true}).click();
+ await expect(timestamps).toHaveCount(1);
+ await activity.getByRole('button',{name:'Clear search activity',exact:true}).click();
+ await expect(timestamps).toHaveCount(0);
+ await page.getByRole('button',{name:'Sign out',exact:true}).click();
+ await expect(panel).toHaveCount(0);
+});

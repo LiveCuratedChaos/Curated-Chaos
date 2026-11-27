@@ -56,3 +56,11 @@ controller, search, Favorites, privacy and preview guards. Step 5 stays
 Partial. A searchable/reopenable history across all eligible surfaces
 and its current-authorization check remain open, as does browser
 acceptance for the new controls. No hosted schema or data changed.
+
+The new signed-in controller check passed. It covers enabling local
+search activity, recording a verified fictional search, storing only a
+timestamp, clearing the log, and hiding the panel on privacy clearing.
+The new browser case covers opt-in, retention selection, reload, clearing
+and sign-out on desktop and mobile. Playwright found both cases, but
+macOS denied Chromium Mach port registration before either body ran.
+Run the two cases in Mac Terminal with the command in the handoff.
