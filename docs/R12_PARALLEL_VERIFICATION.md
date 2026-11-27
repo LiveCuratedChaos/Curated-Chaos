@@ -191,3 +191,18 @@ All 427 focused controller, static, HTTP, recovery and embedded database
 checks passed. This includes the review, cancel, submit, and refresh
 workflow with fictional authentication. Provider-backed mounting and
 acceptance on an approved isolated release target remain open.
+
+## Durable session and authenticator integration
+
+Imported the durable R02 session manager, repository adapter and isolated
+authenticator verifier from `e9c4478`. The combined test runs the actual
+verifier and durable session manager with fictional Auth responses and
+the actual note-erasure SQL in embedded PostgreSQL. A rejected code,
+replayed approval and changed provider session caused no write. A valid
+same-session upgrade persisted the elevated token, then erased the
+selected fictional note and its retained versions. All 18 focused
+durable-session and erasure tests passed.
+
+The hosted candidate still needs these adapters mounted together and
+an approved isolated provider/database run. The test used no external
+provider calls or live records.
