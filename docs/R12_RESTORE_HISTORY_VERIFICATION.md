@@ -101,3 +101,10 @@ including rollback when the recorded history does not match. A native
 PostgreSQL 19 rerun stopped at initdb because this workspace denies
 shared memory. The earlier native concurrency pass covers the previous
 SQL revision. The revised native run remains unverified.
+
+The combined checkout includes the partial-batch regression from
+`fdc693e`. The test forces a failure after the second deletion begins
+and verifies that both source records and both attempted history
+entries roll back. Retry removes both eligible fictional notes once
+and retains exactly one saved version for each. The following pass
+removes zero. All 26 combined checks passed, with zero skips.

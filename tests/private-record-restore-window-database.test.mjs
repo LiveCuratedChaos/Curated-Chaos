@@ -477,3 +477,47 @@ test('retention preserves an expired note and its widget alias until unlinked',a
  assert.deepEqual((await db.query("select record_id from cc_private.record_versions where operation='DELETE'")).rows,
   [{record_id:note}]);
 });
+
+test('a later failure rolls back every earlier deletion in the same retention batch',async t=>{
+ const {runPrivateRecordRetentionPass}=await import('../server/private-record-retention-worker.mjs');
+ const db=await createIsolatedDevelopmentDatabase();
+ t.after(()=>db.close());
+ for(const name of ['private_record_restore_window','private_record_versions','private_record_retention_cleanup']){
+  await db.exec(await draft(name));
+ }
+ const ids=[randomUUID(),randomUUID()].sort();
+ for(const id of ids){
+  await db.query(`insert into public.cc_records(id,owner_id,visibility,section,item_type,origin,payload,deleted_at)
+   values ($1,$2,'private','Personal Life','note','PRIVATE_COOKIE_NOTE_CREATE',$3,clock_timestamp()-interval '91 days')`,
+   [id,identities.a,JSON.stringify({fictional:true,title:'Fictional retention rollback'})]);
+ }
+ const records=async()=>(await db.query('select to_jsonb(r) as saved from public.cc_records r where id=any($1::uuid[]) order by id',
+   [ids])).rows;
+ const history=async()=>(await db.query('select record_id,operation from cc_private.record_versions where record_id=any($1::uuid[]) order by record_id',
+   [ids])).rows;
+ const before=await records();
+ await db.exec(`create function cc_private.fictional_retention_failure() returns trigger language plpgsql as $$
+  begin
+   if old.id = '${ids[1]}' then
+    if exists(select 1 from public.cc_records where id='${ids[0]}') then
+     raise exception 'Earlier source did not reach deletion';
+    end if;
+    if not exists(select 1 from cc_private.record_versions where record_id='${ids[0]}' and operation='DELETE') then
+     raise exception 'Earlier source did not reach history capture';
+    end if;
+    raise exception 'Fictional failure on second deletion';
+   end if;
+   return old;
+  end$$;
+  create trigger fictional_retention_failure after delete on public.cc_records
+    for each row execute function cc_private.fictional_retention_failure();`);
+ const pass=()=>runPrivateRecordRetentionPass({query:db.query.bind(db),ownerId:identities.a});
+ await assert.rejects(pass(),/Fictional failure on second deletion/);
+ assert.deepEqual(await records(),before);
+ assert.deepEqual(await history(),[]);
+ await db.exec('drop trigger fictional_retention_failure on public.cc_records');
+ assert.deepEqual(await pass(),{examined:2,removed:2,nextCursor:null});
+ assert.deepEqual(await records(),[]);
+ assert.deepEqual(await history(),ids.map(record_id=>({record_id,operation:'DELETE'})));
+ assert.deepEqual(await pass(),{examined:0,removed:0,nextCursor:null});
+});
