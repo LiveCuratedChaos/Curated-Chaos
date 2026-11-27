@@ -20,7 +20,7 @@ async function run() {
     PGDATABASE: 'postgres',
     PGUSER: 'postgres',
     PGSSLMODE: 'verify-full',
-    PGSSLROOTCERT: 'system',
+    PGSSLROOTCERT: env.CC_CANDIDATE_DB_CA ?? 'system',
     PGPASSWORD: env.CC_CANDIDATE_DB_PASSWORD,
     PGCONNECT_TIMEOUT: '8',
   };

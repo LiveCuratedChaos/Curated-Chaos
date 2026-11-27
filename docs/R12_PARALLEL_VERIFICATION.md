@@ -314,3 +314,5 @@ disposable account before listening. When ready, open
 Syntax and missing-configuration refusal were verified on the Mac.
 Hosted database access, account enrollment and browser flow remain
 pending.
+
+The Mac direct connection returned one row for SELECT 1 with verify-full and the downloaded Supabase CA. Set CC_CANDIDATE_DB_CA to that certificate path for the launcher.
