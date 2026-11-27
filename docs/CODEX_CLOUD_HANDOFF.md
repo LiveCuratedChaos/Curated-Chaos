@@ -190,3 +190,11 @@ npm run test:browser -- --grep 'Calendar day schedule preserves its month|Daily 
 ```
 
 Earlier Calendar and Favorites contributions passed 432 focused tests. The previous full attempt passed 3,441 of 3,476. Historical logs under `/tmp` belong to the originating Mac. Linux omits the macOS-native Calendar transfer check.
+
+## R12 release integration
+
+The provisional integration at 5612641 is based on the verified hosted
+candidate and adds retryable retention rollback. The R12 parallel
+verification handoff records test results and the differences from the
+observed release-readiness snapshot. Final release-revision selection
+and the separate hosted scheduler rehearsal remain open.

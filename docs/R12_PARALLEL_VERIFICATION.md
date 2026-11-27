@@ -524,3 +524,33 @@ and rollback while scheduling was inactive. A hosted scheduler rehearsal
 would be a separate run on the isolated project with an explicit
 disposable owner, automatic stop and drain, and rollback. No scheduler
 was activated and no release branch was changed during this review.
+
+### Provisional release integration
+
+GitHub and the local tracking ref both resolve codex/release-readiness to
+ee868748301dccd0ec3baed3c982d05be887b3e7. A trial merge exposed conflicts
+in shared HTTPS/session, project, recurrence, Calendar and fixture code.
+Aborted that trial in this separate checkout. The release branch and the
+primary working tree were left untouched.
+
+The provisional branch codex/r12-release-integration uses the verified
+68d577a candidate, which already contains permanent deletion, restore,
+saved history and retention. Commit 56126413a63cfe56fa54a38964641aaf23cbdc4e
+incorporates the scheduled checkout's newer idempotent rollback and
+reinstall coverage from a604281, recorded at 824e8b2. The two tracked
+changes from 68d577a are the rollback draft and its embedded database tests.
+All 148 focused tests passed with zero failures and zero skips.
+
+Reused the 12 Mac Chromium passes on af890dc, confirmed that the 12
+cases still resolve, and compared the browser-facing code, dependency
+manifest, fixtures and migration files. The only server change in
+that comparison is the retention worker, which those fixtures do not
+mount. The hosted erasure, replay and bounded cleanup evidence carries
+forward for the unchanged routes and install SQL. The revised rollback
+was verified by local PostgreSQL tests, including repeat and reinstall.
+The separate scheduler checkout documents local rehearsal evidence; a
+hosted scheduler activation and shutdown result is still pending.
+
+Final acceptance needs a decision on whether to use 5612641 as the R12
+release candidate or reconcile onto a different confirmed revision
+in a separate development checkout. No hosted changes ran in this review.
