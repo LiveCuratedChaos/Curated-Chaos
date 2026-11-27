@@ -21,3 +21,21 @@ history is separate and does not satisfy the approved controls.
 End-to-end lock and scope acceptance for the new history surfaces
 also remains open. Step 5 remains Partial. No application code,
 production data or hosted schema changed in this verification.
+
+## Approved storage decision
+
+Sam selected device-only Search History and Recently Viewed. Keep both
+off by default, scoped to the signed-in profile on the current device,
+with separate opt-ins, retention controls and deletion. Device-only
+entries and their settings must stay out of synchronized preferences,
+saved shortcuts, and encrypted workspace exports.
+
+The current search views issue short-lived, session-bound selections.
+Persisting those selections would leave unusable handles after reload;
+persisting rendered result payloads would allow stale private metadata
+to bypass current access checks. Before displaying or reopening an item
+from device history, resolve it against the current protected read path.
+Keep history hidden during privacy clearing, sign-out, or unavailable
+authorization. Existing named shortcut behavior stays independent.
+This records the storage decision. Implementation and acceptance remain
+open.
