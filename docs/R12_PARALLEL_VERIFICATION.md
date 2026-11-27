@@ -585,3 +585,14 @@ install and rollback, with the cleanup batch function absent. No newer
 completed hosted scheduler or rejection-test result was available to
 incorporate. The hosted linked-note, blank-code and replay results
 already recorded above remain applicable. No release or hosted writes ran.
+
+The integration worktree is clean and its non-documentation tree still
+matches b0c28b2. The isolated preview launcher, hosted replay helper
+and Mac launcher pass syntax checks. The retention install hash remains
+28e6617415f327a3cae44e5c6bfe417501c95ab43492000856c6612e1da35412.
+The retryable rollback hash is
+0ff5c103365465da09846c6b43cd6dec5c2ac82757180b7496098f66f7b96b9f.
+The separate rejection checkout has work in progress in the restore-window
+database test but no new committed result. No completed hosted scheduler
+evidence was found. Final acceptance awaits those results and designation
+of the exact release revision.
