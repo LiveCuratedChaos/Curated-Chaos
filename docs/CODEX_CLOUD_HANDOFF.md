@@ -246,15 +246,12 @@ skips or cancellations. Coverage includes canonical task and academic step
 linking, selected project and task views, membership constraints and lock
 ordering, original editor handoffs, roll-ups, and convergence contracts.
 
-Five workflows were selected for desktop and mobile Chromium. All ten
-attempts stopped during browser startup before any workflow executed.
-The Mac sandbox denied Chromium's Mach rendezvous bootstrap registration.
-The fixture web server started. Run the same selection from Mac Terminal:
-
-```zsh
-cd ~/Developer/Curated-Chaos/.local/r14-focused-verification &&
-npm run test:browser -- --grep 'canonical manual task membership|canonical academic step links|typed project tasks open|larger project browses shared subproject tasks|selected project fetches read-only'
-```
+At `e1d41fe`, 30 focused local tests passed after the project action
+buttons were changed to wrap within the row. The Mac Terminal rerun
+reported 10 of 10 browser cases passing across desktop and mobile
+Chromium. This closes Step 2 browser verification for canonical manual
+task membership, academic step links, opening and unlinking typed tasks,
+inherited subproject tasks and progress, and Daily Brief project summaries.
 
 R14 stays Partial. This run establishes local evidence for the implemented
 paths. The remaining checklist scope and hosted acceptance stay open.
