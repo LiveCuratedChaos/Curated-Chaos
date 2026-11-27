@@ -612,3 +612,9 @@ access. The SQL and rollback files match the native PostgreSQL 19
 concurrency pass recorded at `fbde982` byte for byte.
 
 The configured hosted verifier and its end-to-end acceptance remain open.
+
+The direct HTTPS candidate now accepts scoped search routes only when
+the outer transport and inner application both opt in. This removes the
+transport configuration gap for an isolated candidate and leaves the
+existing default closed. The combined HTTPS, protected HTTP and scoped
+SQL test run passed 173 checks. No hosted candidate was started.
