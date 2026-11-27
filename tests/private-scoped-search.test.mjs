@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {actor,administrator,createIsolatedDevelopmentDatabase,identities as i} from './fixtures/isolated-development-database.mjs';
 
+import {createPrivateScopedSearchReader} from '../server/private-scoped-search-reader.mjs';
+
 const draft=name=>readFile(new URL('../supabase/drafts/'+name+'.sql',import.meta.url),'utf8');
 
 test('scoped search and original resolution enforce current profile, Household grants and locks',async t=>{
@@ -19,7 +21,15 @@ test('scoped search and original resolution enforce current profile, Household g
  const search=async household=>(await db.query('select * from public.cc_search_scoped_titles($1,$2)',[household,'fictional'])).rows;
  const open=async(household,id)=>(await db.query('select * from public.cc_open_scoped_search_source($1,$2)',[household,id])).rows;
 
+ const reader=createPrivateScopedSearchReader({
+  searchTitles:(_actor,{householdId})=>search(householdId),
+  openSource:(_actor,{householdId,recordId})=>open(householdId,recordId)
+ });
+ const profile={ownerId:i.b,sessionId:i.sb,accessToken:'fictional test session'};
+ const readResults=()=>reader.search('session context',profile,{householdId:i.home,query:'fictional'},Date.now()+60000);
+ const readOriginal=token=>reader.open('session context',profile,token);
  await actor(db,i.b,i.sb);
+ assert.deepEqual(await readResults(),[]);
  assert.deepEqual(await search(i.home),[]);
  await assert.rejects(db.query('select * from cc_private.search_unlocks'),/permission denied/);
  await unlock();
@@ -32,10 +42,19 @@ test('scoped search and original resolution enforce current profile, Household g
  assert.deepEqual(await open(null,original.record_id),[]);
  assert.deepEqual(Object.keys(original).sort(),['record_id','record_type','section','title']);
 
+ const results=await readResults();
+ const homeSelection=results.find(item=>item.title===original.title);
+ const schoolSelection=results.find(item=>item.title===school.title);
+ assert.deepEqual(Object.keys(homeSelection).sort(),['section','title','token','type']);
+ assert.doesNotMatch(JSON.stringify(results),new RegExp(original.record_id));
+ assert.deepEqual(await readOriginal(homeSelection.token),{type:original.record_type,section:original.section,title:original.title});
+ await assert.rejects(reader.open('session context',{...profile,sessionId:i.sa},homeSelection.token),/Source unavailable/);
+
  await administrator(db);
  await db.query("update public.cc_household_memberships set write_sections='{}' where user_id=$1",[i.b]);
  await actor(db,i.b,i.sb);
  assert.deepEqual(await open(i.home,school.record_id),[]);
+ await assert.rejects(readOriginal(schoolSelection.token),/Source unavailable/);
  assert.equal((await search(i.home)).length,2);
 
  await administrator(db);
@@ -43,17 +62,30 @@ test('scoped search and original resolution enforce current profile, Household g
  await actor(db,i.b,i.sb);
  assert.deepEqual(await search(i.home),[]);
  assert.deepEqual(await open(i.home,original.record_id),[]);
+ await assert.rejects(readOriginal(homeSelection.token),/Source unavailable/);
  await administrator(db);
  await db.exec("update cc_private.search_unlocks set expires_at=now()+interval '1 minute'");
  await actor(db,i.a,i.sa);
  assert.deepEqual(await open(i.home,original.record_id),[]);
 
+ await actor(db,i.b,i.sb);
+ const beforeLock=(await readResults()).find(item=>item.title===original.title);
+ await administrator(db);
+ await db.query('delete from cc_private.search_unlocks where session_id=$1',[i.sb]);
+ await actor(db,i.b,i.sb);
+ await assert.rejects(readOriginal(beforeLock.token),/Source unavailable/);
+ assert.deepEqual(await readResults(),[]);
+ await unlock();
+ const beforeRemoval=(await readResults()).find(item=>item.title===original.title);
  await administrator(db);
  await db.query("update public.cc_household_memberships set status='removed' where user_id=$1",[i.b]);
  await actor(db,i.b,i.sb);
  assert.deepEqual(await search(i.home),[]);
  assert.deepEqual(await open(i.home,original.record_id),[]);
 
+ await assert.rejects(readOriginal(beforeRemoval.token),/Source unavailable/);
+ assert.deepEqual(await readResults(),[]);
+ reader.dispose();
  await administrator(db);
  await db.exec(await draft('private_scoped_search_rollback'));
  assert.equal((await db.query('select count(*)::int as count from public.cc_records')).rows[0].count,7);

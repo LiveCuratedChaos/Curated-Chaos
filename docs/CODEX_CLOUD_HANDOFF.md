@@ -424,3 +424,19 @@ R13 remains Partial. The Profile and Household draft still needs the
 trusted lock runtime, server and original-reader adapters, filter
 controls, and end-to-end acceptance. Remaining approved record types
 also need coverage. Final release sign-off remains open.
+
+### R13 scoped search selection reader
+
+The development adapter issues opaque, expiring selections for the
+verified active profile, session and Household scope. Opening uses the
+exact original ID and runs the database authorization predicate again.
+It discards a selection after a denied recheck. The embedded fixture
+verified that a different session cannot reuse the selection and that
+section grant changes, unlock expiry, explicit relock and membership
+removal prevent earlier selections from opening. Fresh search hides
+records when the relevant access is gone. The focused SQL, Household
+policy and signed-in HTTP suites passed 142/142.
+
+The adapter resolves authorized original metadata. Wiring the live
+search and full record view still depends on the trusted lock runtime
+and application routes. No hosted SQL or release changes were made.
