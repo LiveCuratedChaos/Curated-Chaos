@@ -238,3 +238,11 @@ R12 acceptance is complete on fb076b56bd63be91d42dfaaeb11f82a704a75acb.
 The final hosted restored-source and advanced-history cases each returned
 HTTP 409 after authenticator step-up and preserved exact post-change
 records. No deployment or release-branch merge occurred.
+
+### R13 recent original record views
+
+At `57f6846`, opted-in viewing history could reopen eligible original
+tasks and notes in the same signed-in tab through a fresh protected read.
+Only timestamps persist across reloads. The focused suite passed 455
+tests. Mac Terminal reported two passing Chromium cases, one per profile,
+for reopening an original note and hiding the view after a refused read.
