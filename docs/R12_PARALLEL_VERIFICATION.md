@@ -498,3 +498,14 @@ workspace rows. The comparison note source and history digests matched
 the previous hosted checkpoint. The scheduler stayed inactive. This
 verifies the isolated hosted retention SQL and rollback. Production and
 the final release target were outside this run.
+
+### Remaining hosted approval check
+
+In the isolated Chrome preview, Recently Deleted listed exactly one
+comparison note. Its permanent-deletion review reported one saved version.
+The blank authenticator field was required and reported invalid by Chrome.
+Cancelled the review without submitting approval; the comparison note
+remained listed. The local HTTP and durable-session checks exercise
+missing confirmation, invalid authentication and changed sessions.
+Hosted scheduler activation and final release-revision acceptance
+remain open. The isolated retention migration remains rolled back.
