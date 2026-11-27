@@ -3,11 +3,11 @@ const batchSize = 50;
 
 // Each query must commit independently. A caller may retry from its last
 // confirmed cursor because the SQL operation only removes eligible source rows.
-export async function runPrivateNoteRetentionPass({query, ownerId, afterRecord = null, maxBatches = 4}) {
-  if (typeof query !== 'function' || typeof ownerId !== 'string' || !uuid.test(ownerId) ||
+export async function runPrivateRecordRetentionPass({query, ownerId, recordType = 'note', afterRecord = null, maxBatches = 4}) {
+  if (typeof query !== 'function' || typeof ownerId !== 'string' || !uuid.test(ownerId) || !['note','event'].includes(recordType) ||
       (afterRecord !== null && (typeof afterRecord !== 'string' || !uuid.test(afterRecord))) ||
       !Number.isInteger(maxBatches) || maxBatches < 1 || maxBatches > 4) {
-    throw Error('A bounded private note retention pass is required.');
+    throw Error('A bounded private record retention pass is required.');
   }
 
   let cursor = afterRecord;
@@ -15,8 +15,8 @@ export async function runPrivateNoteRetentionPass({query, ownerId, afterRecord =
   let removed = 0;
   for (let batch = 0; batch < maxBatches; batch++) {
     const result = await query(
-      'select * from cc_private.cleanup_expired_private_note_batch($1,$2,$3)',
-      [ownerId,batchSize,cursor],
+      'select * from cc_private.cleanup_expired_private_record_batch($1,$2,$3,$4)',
+      [ownerId,batchSize,cursor,recordType],
     );
     const row = result?.rows?.[0];
     if (result?.rows?.length !== 1 || !Number.isInteger(row?.examined) ||
@@ -35,11 +35,11 @@ export async function runPrivateNoteRetentionPass({query, ownerId, afterRecord =
 }
 
 // Start only from an explicitly configured isolated worker process.
-export function startPrivateNoteRetentionWorker({query, ownerId, intervalMs, onOutcome = () => {}}) {
-  if (typeof query !== 'function' || typeof ownerId !== 'string' || !uuid.test(ownerId) ||
+export function startPrivateRecordRetentionWorker({query, ownerId, recordType = 'note', intervalMs, onOutcome = () => {}}) {
+  if (typeof query !== 'function' || typeof ownerId !== 'string' || !uuid.test(ownerId) || !['note','event'].includes(recordType) ||
       !Number.isInteger(intervalMs) || intervalMs < 1 || intervalMs > 2_147_483_647 ||
       typeof onOutcome !== 'function') {
-    throw Error('A configured private note retention schedule is required.');
+    throw Error('A configured private record retention schedule is required.');
   }
 
   let cursor = null;
@@ -50,7 +50,7 @@ export function startPrivateNoteRetentionWorker({query, ownerId, intervalMs, onO
   async function run() {
     let outcome;
     try {
-      const result = await runPrivateNoteRetentionPass({query,ownerId,afterRecord:cursor});
+      const result = await runPrivateRecordRetentionPass({query,ownerId,recordType,afterRecord:cursor});
       cursor = result.nextCursor;
       outcome = {ok:true,examined:result.examined,removed:result.removed,more:cursor!==null};
     } catch {

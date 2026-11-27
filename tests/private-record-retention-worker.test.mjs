@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setImmediate as flush} from 'node:timers/promises';
-import {runPrivateNoteRetentionPass,startPrivateNoteRetentionWorker} from '../server/private-note-retention-worker.mjs';
+import {runPrivateRecordRetentionPass,startPrivateRecordRetentionWorker} from '../server/private-record-retention-worker.mjs';
 
 test('a retention pass caps work, advances across blocked rows and resumes from the confirmed cursor',async()=>{
   const ownerId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -13,13 +13,13 @@ test('a retention pass caps work, advances across blocked rows and resumes from 
     return {rows:[cursor?{examined:50,removed:0,last_examined:cursor}:
       {examined:0,removed:0,last_examined:null}]};
   };
-  const first=await runPrivateNoteRetentionPass({query,ownerId,maxBatches:2});
+  const first=await runPrivateRecordRetentionPass({query,ownerId,maxBatches:2});
   assert.deepEqual(first,{examined:100,removed:0,nextCursor:cursors[1]});
-  assert.deepEqual(await runPrivateNoteRetentionPass({query,ownerId,afterRecord:first.nextCursor}),
+  assert.deepEqual(await runPrivateRecordRetentionPass({query,ownerId,afterRecord:first.nextCursor}),
     {examined:0,removed:0,nextCursor:null});
-  assert.deepEqual(requests,[[ownerId,50,null],[ownerId,50,cursors[0]],[ownerId,50,cursors[1]]]);
-  await assert.rejects(runPrivateNoteRetentionPass({query,ownerId,maxBatches:5}),/bounded/);
-  await assert.rejects(runPrivateNoteRetentionPass({ownerId,afterRecord:cursors[0],
+  assert.deepEqual(requests,[[ownerId,50,null,'note'],[ownerId,50,cursors[0],'note'],[ownerId,50,cursors[1],'note']]);
+  await assert.rejects(runPrivateRecordRetentionPass({query,ownerId,maxBatches:5}),/bounded/);
+  await assert.rejects(runPrivateRecordRetentionPass({ownerId,afterRecord:cursors[0],
     query:async()=>({rows:[{examined:50,removed:0,last_examined:cursors[0]}]})}),/could not be verified/);
   assert.equal(requests.length,3);
 });
@@ -29,7 +29,7 @@ test('scheduler never overlaps passes, retries failures and drains on shutdown',
   const ownerId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   const outcomes=[];
   let count=0,finish;
-  const stop=startPrivateNoteRetentionWorker({
+  const stop=startPrivateRecordRetentionWorker({
     ownerId,intervalMs:100,
     query:()=>{
       count++;
