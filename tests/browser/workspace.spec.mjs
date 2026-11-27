@@ -1176,3 +1176,57 @@ test('interpreted task categories preview and apply all four protected filters',
   expect(calls[index]).toMatchObject({...filters,query:''});
  }
 });
+
+test('scoped search browser controls clear protected details and deny an old result after revoke',async({page})=>{
+ const householdId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+ const token='s'.repeat(43);
+ let unlocked=false,opens=0;
+ await page.route('**/dev-config.json',async route=>{
+  const response=await route.fetch();
+  await route.fulfill({response,json:{...await response.json(),privateScopedSearch:true,privateScopedUnlock:true}});
+ });
+ await page.route('**/auth/workspace/search/scoped*',async route=>{
+  const action=new URL(route.request().url()).pathname.split('/').at(-1);
+  const body=route.request().postDataJSON();
+  if(action==='scoped-households')return route.fulfill({json:{choices:[{id:householdId,name:'Fictional household'}]}});
+  if(action==='scoped-unlock'){
+   expect(body).toEqual({section:'Home',code:'123456'});
+   unlocked=true;
+   return route.fulfill({json:{unlocked:true}});
+  }
+  if(action==='scoped-lock'){
+   unlocked=false;
+   return route.fulfill({json:{locked:true}});
+  }
+  if(action==='scoped'){
+   expect(body).toEqual({householdId,query:'Shared note'});
+   return route.fulfill({json:{results:unlocked?[{token,type:'note',section:'Home',title:'Shared note fixture'}]:[]}});
+  }
+  expect(action).toBe('scoped-open');
+  expect(body).toEqual({token});
+  opens++;
+  return unlocked?route.fulfill({json:{source:{type:'note',section:'Home',title:'Shared note fixture',detailText:'Fictional original <body>'}}}):
+   route.fulfill({status:409,json:{error:'Source unavailable.'}});
+ });
+ await page.reload();
+ const panel=page.getByRole('region',{name:'Profile and Household search'});
+ await panel.getByLabel('Authenticator code').fill('123456');
+ await panel.getByRole('button',{name:'Unlock search section'}).click();
+ await expect(panel.getByRole('status')).toHaveText('Search unlocked for Home.');
+ await expect(panel.getByLabel('Authenticator code')).toHaveValue('');
+ await panel.getByRole('button',{name:'Search profile or Household'}).click();
+ await panel.getByLabel('Search scope').selectOption(householdId);
+ await panel.getByLabel('Title',{exact:true}).fill('Shared note');
+ await panel.getByRole('button',{name:'Search selected scope'}).click();
+ const result=panel.getByRole('button',{name:'Shared note fixture'});
+ await result.click();
+ await expect(panel.getByText('Fictional original <body>',{exact:true})).toBeVisible();
+ unlocked=false;
+ await result.click();
+ await expect(panel.getByRole('alert')).toHaveText('Search or record access is unavailable.');
+ await expect(panel.getByText('Fictional original <body>',{exact:true})).toHaveCount(0);
+ await expect(result).toHaveCount(0);
+ expect(opens).toBe(2);
+ await panel.getByRole('button',{name:'Lock scoped search'}).click();
+ await expect(panel.getByRole('button',{name:'Search profile or Household'})).toBeEnabled();
+});

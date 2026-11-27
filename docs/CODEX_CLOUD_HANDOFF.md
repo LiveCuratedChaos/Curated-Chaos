@@ -576,3 +576,20 @@ responses after reset. All 494 focused local tests passed. No isolated
 host has been configured in this checkpoint. Native browser and concurrent
 database acceptance, lock coverage across older search surfaces, and
 final release verification remain open.
+
+The full offline gate passed on the browser-unlock implementation in
+`a26b811`: 3,657 tests, no failures or skips, plus privacy, whitespace,
+and launcher checks. The new desktop and mobile Playwright fixture
+exercises the Household picker, unlock, exact original text, and clearing
+a stale result when reopen is denied. It uses fictional HTTP replies;
+backend authorization remains covered by the SQL and HTTP suites.
+Chromium failed at launch (Mach port permission denied), before either
+test body ran. Native retest command:
+
+```zsh
+cd ~/Developer/Curated-Chaos/.local/r13-final-candidate.74dzJq &&
+npm run test:browser -- --grep 'scoped search browser controls'
+```
+
+Hosted lock configuration and concurrent acceptance, lock enforcement on
+older search surfaces and final release confirmation remain pending.
