@@ -238,3 +238,23 @@ R12 acceptance is complete on fb076b56bd63be91d42dfaaeb11f82a704a75acb.
 The final hosted restored-source and advanced-history cases each returned
 HTTP 409 after authenticator step-up and preserved exact post-change
 records. No deployment or release-branch merge occurred.
+
+## R14 focused verification
+
+At `e6de1c5`, 322 focused fictional local tests passed with zero failures,
+skips or cancellations. Coverage includes canonical task and academic step
+linking, selected project and task views, membership constraints and lock
+ordering, original editor handoffs, roll-ups, and convergence contracts.
+
+Five workflows were selected for desktop and mobile Chromium. All ten
+attempts stopped during browser startup before any workflow executed.
+The Mac sandbox denied Chromium's Mach rendezvous bootstrap registration.
+The fixture web server started. Run the same selection from Mac Terminal:
+
+```zsh
+cd ~/Developer/Curated-Chaos/.local/r14-focused-verification &&
+npm run test:browser -- --grep 'canonical manual task membership|canonical academic step links|typed project tasks open|larger project browses shared subproject tasks|selected project fetches read-only'
+```
+
+R14 stays Partial. This run establishes local evidence for the implemented
+paths. The remaining checklist scope and hosted acceptance stay open.
