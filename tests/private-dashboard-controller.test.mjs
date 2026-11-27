@@ -1343,3 +1343,46 @@ test('category search uses the original title request and respects an active tas
  await submit();
  assert.equal(requests.length,1);
 });
+
+test('recent note history rechecks the original and removes a refused selection',async t=>{
+ const saved=new Map();
+ const s=await setup(t,{allowSearch:true,allowNoteRead:true,deviceStorage:{
+  getItem:key=>saved.get(key)??null,
+  setItem:(key,value)=>saved.set(key,value),
+ }});
+ const token='x'.repeat(43);
+ let reads=0,accessible=true;
+ s.client.readNote=async supplied=>{
+  assert.equal(supplied,token);
+  reads++;
+  if(!accessible)throw Error('Note unavailable.');
+  return{title:'Fictional original title',body:'Exact private body',readOnly:true,expiresAt:200000};
+ };
+ await s.events.submit({preventDefault(){},target:{
+  dataset:{privateDeviceActivity:'views'},
+  elements:{enabled:{checked:true},retention:{value:'1'}},
+ }});
+ const click=(selector,dataset={})=>s.events.click({target:{closest:q=>q===selector?{dataset}:null}});
+ const reopen=()=>{
+  const choice=s.root.innerHTML.match(/data-private-device-view="(\d+)"/)?.[1];
+  assert.ok(choice);
+  click('[data-private-device-view]',{privateDeviceView:choice});
+ };
+ click('[data-private-note]',{privateNote:token});
+ await turn();
+ assert.match(s.root.innerHTML,/Exact private body/);
+ click('#private-note-close');
+ assert.doesNotMatch(s.root.innerHTML,/Exact private body|Fictional original title/);
+ reopen();
+ await turn();
+ assert.equal(reads,2);
+ assert.match(s.root.innerHTML,/Exact private body/);
+ click('#private-note-close');
+ accessible=false;
+ reopen();
+ await turn();
+ assert.equal(reads,3);
+ assert.doesNotMatch(s.root.innerHTML,/Exact private body|Fictional original title|Reopen note/);
+ assert.deepEqual(Object.keys(JSON.parse([...saved.values()][0]).views).sort(),['days','enabled','times']);
+ assert.doesNotMatch([...saved.values()][0],new RegExp(token));
+});

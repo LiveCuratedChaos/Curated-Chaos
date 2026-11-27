@@ -33,3 +33,29 @@ test('device activity is off by default, profile-scoped, pruned and independentl
  assert.equal(history.record(first,'searches'),false);
  assert.equal(createPrivateDeviceActivity({}).read(first),null);
 });
+
+test('recent original selections are ephemeral, time limited and cleared by viewing controls',()=>{
+ const id='11111111-1111-4111-8111-111111111111';
+ const token='x'.repeat(43),data=new Map();
+ const storage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)};
+ let now=10000;
+ const history=createPrivateDeviceActivity({storage,now:()=>now});
+ const selected=()=>({kind:'task',token,expiresAt:now+1000});
+ assert.equal(history.record(id,'views',selected()),false);
+ history.configure(id,'views',{enabled:true,retentionDays:1});
+ history.record(id,'views',selected());
+ const [{choice}]=history.viewChoices(id);
+ assert.deepEqual(createPrivateDeviceActivity({storage}).viewChoices(id),[]);
+ assert.doesNotMatch([...data.values()][0],new RegExp(token));
+ assert.deepEqual(history.takeView(id,choice),{kind:'task',token});
+ assert.equal(history.takeView(id,choice),null);
+ history.record(id,'views',selected());
+ now+=1000;
+ assert.deepEqual(history.viewChoices(id),[]);
+ history.record(id,'views',selected());
+ history.clear(id,'views');
+ assert.deepEqual(history.viewChoices(id),[]);
+ history.record(id,'views',selected());
+ history.configure(id,'views',{enabled:false,retentionDays:1});
+ assert.deepEqual(history.viewChoices(id),[]);
+});

@@ -17,6 +17,7 @@ const dayMs=86400000;
 const defaults=()=>({enabled:false,days:7,times:[]});
 
 export function createPrivateDeviceActivity({storage,now=Date.now}={}){
+ let sequence=0,views=[];
  function key(id){
   return typeof id==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)?prefix+id.toLowerCase():null;
  }
@@ -44,7 +45,22 @@ export function createPrivateDeviceActivity({storage,now=Date.now}={}){
  function save(id,value){
   try {storage.setItem(key(id),JSON.stringify(value));return true;}catch{return false;}
  }
+ function currentViews(id,entry){
+  return views.filter(row=>row.owner===key(id)&&row.expiresAt>now()&&entry?.enabled&&entry.times.includes(row.time));
+ }
  return {
+  forgetViews(){views=[];},
+  viewChoices(id){
+   views=currentViews(id,load(id)?.views);
+   return views.map(({choice,kind,time})=>({choice,kind,time}));
+  },
+  takeView(id,choice){
+   views=currentViews(id,load(id)?.views);
+   const row=views.find(item=>item.choice===choice);
+   if(!row)return null;
+   views=views.filter(item=>item!==row);
+   return {kind:row.kind,token:row.token};
+  },
   read(id){
    const value=load(id);
    if(value){
@@ -61,6 +77,7 @@ export function createPrivateDeviceActivity({storage,now=Date.now}={}){
    const times=enabled?value[type].times.filter(stamp=>stamp>now()-retentionDays*dayMs):[];
    const replays=enabled?value[type].replays?.filter(row=>times.includes(row.time)):null;
    value[type]={enabled,days:retentionDays,times,...(replays?.length?{replays}:{})};
+   if(type==='views')views=currentViews(id,value.views);
    return save(id,value);
   },
   clear(id,type){
@@ -68,6 +85,7 @@ export function createPrivateDeviceActivity({storage,now=Date.now}={}){
    if(!value||!types.includes(type))return false;
    value[type].times=[];
    delete value[type].replays;
+   if(type==='views')views=[];
    return save(id,value);
   },
   record(id,type,fields){
@@ -81,7 +99,14 @@ export function createPrivateDeviceActivity({storage,now=Date.now}={}){
    if(filters)replays.push({time,filters});
    if(replays.length)entry.replays=replays.slice(-50);
    else delete entry.replays;
-   return save(id,value);
+   if(!save(id,value))return false;
+   if(type==='views'&&['task','note'].includes(fields?.kind)&&/^[A-Za-z0-9_-]{43}$/.test(fields.token??'')&&
+      Number.isFinite(fields.expiresAt)&&fields.expiresAt>time&&fields.expiresAt<=time+300000){
+    views=currentViews(id,entry).filter(row=>row.token!==fields.token||row.kind!==fields.kind);
+    views.push({...fields,owner:key(id),choice:String(++sequence),time});
+    views=views.slice(-50);
+   }
+   return true;
   },
  };
 }

@@ -1102,6 +1102,33 @@ test('device activity opts in locally and clears without retaining search text',
  await expect(panel).toHaveCount(0);
 });
 
+test('device viewing activity reopens an eligible note through a fresh protected read',async({page})=>{
+ const panel=page.locator('#private-device-activity');
+ const activity=panel.locator('[data-private-device-activity="views"]');
+ await panel.locator('summary').click();
+ await activity.getByRole('checkbox',{name:'Record activity'}).check();
+ await activity.getByRole('button',{name:'Save viewing activity settings'}).click();
+ const title='Fictional planning note';
+ await page.getByRole('textbox',{name:'Search titles',exact:true}).fill(title);
+ await page.getByRole('button',{name:'Search saved titles',exact:true}).click();
+ const results=page.locator('#private-search-results-title').locator('..');
+ await results.getByRole('listitem').filter({hasText:title}).getByRole('button',{name:'Open note',exact:true}).click();
+ await expect(page.locator('#private-note-title')).toHaveText(title);
+ await page.getByRole('button',{name:'Close note',exact:true}).click();
+ const reopen=activity.getByRole('button',{name:'Reopen note',exact:true});
+ const read=page.waitForResponse(response=>new URL(response.url()).pathname.endsWith('/notes/read'));
+ await reopen.click();
+ expect((await read).status()).toBe(200);
+ await expect(page.locator('#private-note-title')).toHaveText(title);
+ await page.getByRole('button',{name:'Close note',exact:true}).click();
+
+ await page.route('**/auth/workspace/notes/read',route=>route.fulfill({status:404,json:{error:'Note unavailable.'}}));
+ await reopen.click();
+ await expect(page.getByRole('alert').filter({hasText:'Note unavailable.'})).toBeVisible();
+ await expect(page.locator('#private-note-title')).toHaveCount(0);
+ await expect(reopen).toHaveCount(0);
+});
+
 test('category search opens the original grocery task',async({page})=>{
  const menu=page.locator('#private-quick-add');
  await menu.locator('summary').click();
