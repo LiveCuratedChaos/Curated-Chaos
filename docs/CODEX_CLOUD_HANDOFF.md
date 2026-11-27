@@ -207,3 +207,8 @@ Integrated the a778abb rejection tests and verified 47/47 related
 checks. Hosted scheduler acceptance is blocked on the rehearsal's
 PostgreSQL connection. See the R12 verification record for the CA
 path and the unavailable post-attempt baseline.
+
+The isolated hosted scheduler passed at 6c4c6c7 with matching worker and
+SQL. Both ticks, exact history, drain and baseline rollback are recorded
+in the R12 verification record. Hosted rejection and final revision
+acceptance remain open.

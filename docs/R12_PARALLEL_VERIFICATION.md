@@ -638,3 +638,22 @@ Reused the rejection checkout's full offline gate recorded at 39c865d:
 3,635/3,635 passed with privacy, whitespace and launcher checks passing.
 Compared the complete tracked non-documentation tree at 2e28a02 with
 integration 207bb17 and confirmed identical Git tree entries.
+
+### Hosted scheduler rehearsal passed
+
+Sam reported the approved rehearsal result from 6c4c6c7 on isolated
+project raiuyopzigtkorijzdrz. The worker, install and retryable rollback
+SQL match this integration checkout byte-for-byte. The first scheduled
+pass examined two and removed one; the retry examined one and removed
+zero. The harness verified both protected fixtures remained, the
+removed fixture had exactly one matching history snapshot, the worker
+drained, rollback restored the original baseline and no scheduling
+remained enabled. The baseline had one Auth user, two enabled guards,
+zero retention functions and no pg_cron. Source, history and guard
+definition digests were eafe4810b9fc92cc2174869450bb45d3,
+89d3b5694cdf407e2d828f863be074a8 and
+d4d41088ef94eae213dea5be19abb191, respectively.
+
+The isolated hosted scheduler gate is satisfied for the matched inputs.
+The hosted rejection follow-up and final release revision selection
+remain open.
