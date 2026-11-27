@@ -141,3 +141,16 @@ invalidating a pending deletion at `1199d42`.
 Release acceptance still requires an integrated revision and an approved
 isolated database target. The parallel fresh-authentication integration
 remains pending. The `e3cc249` object is absent from this checkout.
+
+## Combined candidate
+
+Isolated merge `06be6c6` combines `f59115f` and retention worker
+`4bc41c9`, including the reviewed note-erasure composition from
+`ee88557`. The sole merge conflict was in the project-removal browser case.
+The resolved test verifies cancellation makes no write and reloads before
+checking persistence. All 62 focused handler and embedded database checks
+passed. Playwright discovered the 12 targeted cases on the merged tree.
+The earlier Mac browser and native PostgreSQL passes remain tied to their
+original revisions. The attachment worker diverges across 744 files from
+its common base, so its checks remain separate evidence at this checkpoint.
+No release branch or live database was changed.
