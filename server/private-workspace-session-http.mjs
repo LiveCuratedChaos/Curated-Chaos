@@ -376,7 +376,17 @@ export function createPrivateSessionHttp({origin,api,calendarSelectionIO=null,ma
   const itemColorOpen=allowCategoryColorPreferences&&path==='/auth/workspace/preferences/item-color';
   const settingsAction=itemColorOpen||allowPreferencesSave&&['/auth/workspace/preferences/review','/auth/workspace/preferences/save','/auth/workspace/preferences/cancel'].includes(path);
   if(req.method!=='POST'||!documentAction&&!brokerageAction&&!routineProgressAction&&!holdingAction&&!categoryAction&&!billAction&&!incomeAction&&!manualBudgetAction&&!manualAccountAction&&!convergencePreviewAction&&!savedTransactionsAction&&!savedFinanceAction&&!savedMailAction&&!macPauseAction&&!macPreviewAction&&!calendarSelectionAction&&!savedSearchAction&&!projectAction&&!briefDateAction&&!recoveryAction&&!noteErasureAction&&!searchAction&&!projectReadAction&&!projectTasksSummaryAction&&!schoolSearchReadAction&&!projectOverviewAction&&!briefLayoutAction&&!widgetLayoutAction&&!briefWeekAction&&!quickAddLayoutAction&&!favoriteItemAction&&!favoritesAction&&!onboardingAction&&!calendarPresentationAction&&!calendarDayAction&&!schoolReadAction&&!schoolEditAction&&!schoolRecordsAction&&!commonProjectAction&&!commonTaskAction&&!noteCreateAction&&!taskEditAction&&!eventEditAction&&!taskCreateAction&&!listTemplateAction&&!eventCreateAction&&!noteEditAction&&!noteAction&&!taskReadAction&&!taskAction&&!settingsAction&&!['/auth/workspace/login','/auth/workspace/logout'].includes(path)){send(res,404,{error:'Preview route not available.'});return true;}
-  if(req.headers.origin!==origin||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')||req.headers['x-cc-request']!=='workspace-session'||!c||req.headers['x-cc-csrf']!==c.csrf){send(res,403,{error:'Refresh this private sign-in page and try again.'});return true;}
+  if(req.headers.origin!==origin||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')||req.headers['x-cc-request']!=='workspace-session'||!c||req.headers['x-cc-csrf']!==c.csrf){if(process.env.CC_R12_SESSION_DIAGNOSTICS==='1'&&path==='/auth/workspace/records/deleted'){
+   process.stderr.write(JSON.stringify({
+    route:path,
+    originMatches:req.headers.origin===origin,
+    jsonContent:/^application\/json(?:;|$)/i.test(req.headers['content-type']||''),
+    requestMarkerMatches:req.headers['x-cc-request']==='workspace-session',
+    contextFound:Boolean(c),
+    csrfPresent:Boolean(req.headers['x-cc-csrf']),
+    csrfMatches:Boolean(c&&req.headers['x-cc-csrf']===c.csrf),
+   })+'\n');
+  }send(res,403,{error:'Refresh this private sign-in page and try again.'});return true;}
   if(!commonTaskAction&&!convergencePreviewAction)clearCommonTaskPicker(c);
   if(convergencePreviewAction){
    if(!c.sessionId){send(res,401,{error:'Sign in to inspect workspace compatibility.'});return true;}const n=c.sequence,current=()=>live(c)&&c.sequence===n&&!c.recordChanging&&!c.saving&&!c.taskSaving&&!c.noteSaving&&!c.taskCreating&&!c.eventCreating&&!c.taskEditing&&!c.eventEditing&&!c.noteCreating;
