@@ -629,3 +629,12 @@ The first tab's open approval was refused, the newer removal remained
 listed, and a fresh review restored it. All eight integrated Undo
 and erasure HTTP tests passed. Final revision selection and hosted
 scheduler and rejection acceptance remain open.
+
+Sam reported the scheduler harness read-only connection check verified
+with the downloaded Supabase CA. This clears the TLS baseline blocker.
+No result from a full scheduler run has been reported yet.
+
+Reused the rejection checkout's full offline gate recorded at 39c865d:
+3,635/3,635 passed with privacy, whitespace and launcher checks passing.
+Compared the complete tracked non-documentation tree at 2e28a02 with
+integration 207bb17 and confirmed identical Git tree entries.
