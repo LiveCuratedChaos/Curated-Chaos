@@ -110,3 +110,10 @@ assertion because the activity panel collapsed during the busy render.
 The controller now retains the panel's open state across that render.
 All 511 focused checks passed, including an assertion for the open panel
 after search. Native Chromium rerun acceptance remains pending.
+
+Sam reported two native Chromium passes on
+1fc66992d3d2a4f97010e966aa37663bae75ef92. The clean checkout's Playwright
+last-run record confirms passed status with zero failed test IDs.
+This closes the desktop and mobile rerun checks for filter-only search
+history. R13 Step 5 remains Partial pending authorized reopening from
+Recently Viewed.
