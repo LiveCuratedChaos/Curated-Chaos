@@ -33,3 +33,46 @@ export async function runPrivateNoteRetentionPass({query, ownerId, afterRecord =
   }
   return {examined,removed,nextCursor:cursor};
 }
+
+// Start only from an explicitly configured isolated worker process.
+export function startPrivateNoteRetentionWorker({query, ownerId, intervalMs, onOutcome = () => {}}) {
+  if (typeof query !== 'function' || typeof ownerId !== 'string' || !uuid.test(ownerId) ||
+      !Number.isInteger(intervalMs) || intervalMs < 1 || intervalMs > 2_147_483_647 ||
+      typeof onOutcome !== 'function') {
+    throw Error('A configured private note retention schedule is required.');
+  }
+
+  let cursor = null;
+  let timer;
+  let pending;
+  let stopped = false;
+
+  async function run() {
+    let outcome;
+    try {
+      const result = await runPrivateNoteRetentionPass({query,ownerId,afterRecord:cursor});
+      cursor = result.nextCursor;
+      outcome = {ok:true,examined:result.examined,removed:result.removed,more:cursor!==null};
+    } catch {
+      outcome = {ok:false};
+    }
+    try {
+      await onOutcome(outcome);
+    } catch {
+      // Reporting errors do not invalidate a confirmed cleanup result.
+    }
+    if (!stopped) schedule();
+  }
+
+  function schedule() {
+    timer = setTimeout(() => { pending = run(); }, intervalMs);
+    timer.unref?.();
+  }
+
+  schedule();
+  return async function stop() {
+    stopped = true;
+    clearTimeout(timer);
+    await pending;
+  };
+}
