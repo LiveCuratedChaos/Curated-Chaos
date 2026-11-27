@@ -192,6 +192,8 @@ test('isolated R12 HTTPS candidate lists and reviews a note before authenticator
  assert.equal(config.data.privateNoteErasure,true);
  await call('/auth/workspace/status');
  assert.equal((await call('/auth/workspace/login',{email:'fictional@example.test',password:'fictional-only'})).status,200);
+ assert.equal((await call('/auth/workspace/status')).status,200);
+ assert.equal((await call('/auth/workspace/check')).status,200);
  const list=await call('/auth/workspace/records/deleted',{offset:0});
  assert.equal(list.status,200);
  const {recordToken}=list.data.records[0];
