@@ -844,3 +844,21 @@ the exact source and ledger digests matched the post-change baseline
 after the rejected approval. The deletion runtime matches confirmed
 revision fb076b5. The source-restored result line has not been supplied.
 This run leaves fictional fixtures for evidence; no cleanup was run.
+
+### Final R12 acceptance
+
+The Nov 27 hosted drift run with helper 2447335 reported both cases:
+
+| Case | Fictional fixture | HTTP | Exact post-change source and history preserved | Authenticator step-up observed |
+| --- | --- | --- | --- | --- |
+| Source restored | becb8fdf-2ffb-46ee-8b20-265dedf2ecb8 | 409 | Yes | Yes |
+| History advanced | a51e64f8-f071-4e4b-8664-39ba5d117c94 | 409 | Yes | Yes |
+
+These results close the final hosted rejection gate. R12 acceptance is
+complete on confirmed revision fb076b56bd63be91d42dfaaeb11f82a704a75acb.
+The isolated preview used matched deletion runtime and SQL on
+raiuyopzigtkorijzdrz, port 5342. The earlier 3,635 offline and 12 Chromium
+passes, hosted deletion and replay, bounded retention, and scheduler
+shutdown and rollback remain applicable as documented above. The two
+fictional drift fixtures remain in the isolated project. This closure
+changes documentation only and does not deploy or merge to release.

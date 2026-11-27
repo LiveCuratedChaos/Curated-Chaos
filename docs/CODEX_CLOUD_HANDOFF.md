@@ -233,3 +233,8 @@ verification record for the remaining hosted controls.
 The hosted follow-up preserved the fictional note and saved version
 after revoked-session HTTP 403 and fresh-review incorrect-code HTTP 409.
 Post-review source and history changes still need hosted verification.
+
+R12 acceptance is complete on fb076b56bd63be91d42dfaaeb11f82a704a75acb.
+The final hosted restored-source and advanced-history cases each returned
+HTTP 409 after authenticator step-up and preserved exact post-change
+records. No deployment or release-branch merge occurred.
