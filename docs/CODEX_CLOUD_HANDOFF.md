@@ -499,3 +499,10 @@ in Mac Terminal at `ed0ce96`. The saved Playwright status is passed with
 zero failed test IDs. The tested code and fixtures match `787fa23`.
 This closes the combined candidate's selected browser rerun. Final
 revision confirmation and scoped browser workflow acceptance remain open.
+
+The isolated preview can now connect its opt-in scoped routes to the
+reviewed SQL through the existing development API transport. Both
+operations use the authenticated actor's provider token. The new
+transport regression verifies exact RPC inputs and refuses missing
+session authority. All 146 focused tests passed. Trusted unlock issuance,
+scoped browser controls and full original details still require integration.
