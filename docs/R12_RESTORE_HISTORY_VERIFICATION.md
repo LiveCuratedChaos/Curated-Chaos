@@ -65,3 +65,14 @@ The separate retention checkout now includes an opt-in scheduling loop for the b
 The retention worker and SQL drafts now support native fictional Calendar events as well as notes. In the embedded database, the event pass removed just an expired unreferenced native event, preserved its exact saved payload, and left a favorited event, an in-window event, and an imported provider event intact. A repeat removed nothing. All nine focused checks passed. The scheduler remains unmounted and other record types require their own dependency checks.
 
 The isolated retention worker now covers native nonrecurring tasks and plain schema-v1 projects. The cleanup draft conservatively retains a task or project when another same-owner record contains its exact UUID, including legacy and nested references. It also skips recurring tasks and projects with known specialized payloads. All ten focused checks passed. The embedded fixture verified that only the two eligible unlinked sources were cleaned up and that their saved versions remained. Specialized records, installed scheduling and candidate acceptance remain open.
+
+## Combined retention and erasure verification
+
+A separate checkout of `695418e` tested the default-off note erasure
+routes and the opt-in retention worker together. All 22 focused checks
+passed, including the installed restore window, exact history retention,
+transaction rollback, and encrypted archive recovery. The broader
+regression run covered the recovery service, review and verification,
+version API, and workspace session HTTP. Both runs used fictional data
+and had zero failures and skips. Provider-backed erasure acceptance,
+scheduler activation, and release verification are still pending.
