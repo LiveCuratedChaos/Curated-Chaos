@@ -593,3 +593,11 @@ npm run test:browser -- --grep 'scoped search browser controls'
 
 Hosted lock configuration and concurrent acceptance, lock enforcement on
 older search surfaces and final release confirmation remain pending.
+
+Sam reported both scoped-search Chromium cases passed on `ebfc1bc`.
+The saved Playwright run confirms passed status with no failed test IDs.
+This closes the fictional browser-control check. Native PostgreSQL
+checkpoint `fbde982` also records contention, rollback, retry and stale
+issuance passes. Its install and rollback SQL match this checkout byte
+for byte. Hosted configuration, lock enforcement on older search
+surfaces and final release acceptance remain open.
