@@ -91,3 +91,31 @@ test('starting a shared editing exchange retires the old School approval before 
  const s=await setup(t,{editing:true}),overview=await s.call('school/overview',{}),opened=await s.call('school/edit-read',{schoolReadToken:overview.data.courses[0].schoolReadToken}),review=await s.call('school/edit-review',{editToken:opened.data.editToken,fields:{...opened.data.fields,title:'Retired approval'}}),listing=await s.list(),reference=listing.data.records.find(r=>r.sourceKind==='school-course'),read=s.api.getPrivateSchoolRecord;let release;s.api.getPrivateSchoolRecord=(...args)=>new Promise(resolve=>release=async()=>resolve(await read(...args)));
  const pending=s.call('projects/references-manage',{referenceReadToken:reference.referenceReadToken});while(!release)await new Promise(resolve=>setImmediate(resolve));assert.equal((await s.call('school/edit-save',{reviewId:review.data.reviewId,approved:true})).status,409);assert.equal(s.state.writes,0);await release();assert.equal((await pending).status,200);
 });
+
+test('reviewed project lifecycle changes preserve the original identity and reject stale approvals',async t=>{
+ const s=await setup(t,{editing:true});
+ const original=structuredClone(s.state.projects[0]),academic=structuredClone(s.state.rows);
+ async function reviewStatus(status){
+  const listing=await s.list({kind:'project'});
+  const reference=listing.data.records.find(row=>row.sourceKind==='project');
+  const opened=await s.call('projects/references-manage',{referenceReadToken:reference.referenceReadToken});
+  assert.equal(opened.status,200);
+  const {title,description,section,separateRecurring,projectToken}=opened.data.edit;
+  const response=await s.call('projects/review',{action:'edit',projectToken,fields:{title,description,section,separateRecurring,status}});
+  assert.equal(response.status,200);
+  return response.data.reviewId;
+ }
+ for(const [index,status] of ['On hold','Completed','Active'].entries()){
+  const reviewId=await reviewStatus(status);
+  assert.equal(s.state.writes,index);
+  assert.equal((await s.call('projects/save',{reviewId,approved:true})).status,200);
+  assert.deepEqual(s.state.projects,[{...original,version:original.version+index+1,payload:{...original.payload,status}}]);
+ }
+ const stale=await reviewStatus('Completed');
+ s.state.projects[0].version++;
+ const current=structuredClone(s.state.projects);
+ assert.equal((await s.call('projects/save',{reviewId:stale,approved:true})).status,409);
+ assert.equal(s.state.writes,3);
+ assert.deepEqual(s.state.projects,current);
+ assert.deepEqual(s.state.rows,academic);
+});

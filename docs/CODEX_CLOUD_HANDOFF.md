@@ -316,3 +316,22 @@ reported both desktop and mobile Chromium retests passed on `448d9c3`;
 the saved Playwright run status is passed with no failed tests. All ten
 selected workflows now have passing evidence across the initial run and
 targeted retests. Overall R14 remains Partial.
+
+### R14 project lifecycle and Household sharing boundary
+
+The signed-in fictional Programs and Projects workflow now has a regression
+check for On hold, Completed, and Active transitions through the original
+reviewed project editor. Each approval updates the same project revision and
+preserves its owner, scope, and unrelated fields. An approval for an outdated
+revision returns HTTP 409. All 27 focused HTTP, Household policy and Hub,
+and combined-task checks passed.
+
+Household sharing remains open. The Household Hub draft lists task, note,
+and event totals only, while the original project and project membership
+services require owner-private project, task, and link endpoints. Moving
+those endpoints into Household visibility would break existing memberships.
+A complete additive flow needs a Household grant for the exact original
+project, an explicit decision on which linked tasks can be disclosed and
+who may act on them, and live grant checks on reads and reviewed writes.
+Those checks must cover revocation, recovery, and all progress consumers
+before making shared projects available.
