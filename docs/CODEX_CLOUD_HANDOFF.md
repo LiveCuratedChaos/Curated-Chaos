@@ -380,3 +380,22 @@ results without private career details and refusal of earlier selections
 after access or eligibility changes. This verifies the existing private
 permissions. General app and section lock state has no authoritative
 source on this checkout, so locked-record verification remains open.
+
+### R13 profile and Household search database draft
+
+The isolated draft provides an authenticated active-profile scope and an
+explicit Household scope for fictional tasks, notes and events. Search
+and exact original resolution share the same current SQL predicate:
+active session, own private record or current Household membership and
+RLS read grant, current section unlock for that profile/session, and an
+undeleted record. Missing and expired unlocks return no metadata.
+Authenticated clients cannot create their own unlock grants. The inverse
+removes only the draft objects. All seven focused embedded database checks
+passed, including revocation between search and open.
+
+This checkpoint is database-only. The production-bound work still needs
+the trusted app/section lock runtime to issue and revoke grants, a server
+adapter that exchanges internal record IDs for opaque scoped handles,
+the full original-record reader, and the active-profile/Household filter
+controls. The existing owner-private search route was not changed. The
+draft was not installed on a hosted database.
