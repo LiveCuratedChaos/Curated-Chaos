@@ -89,3 +89,11 @@ the already-open detail invalidation check inconclusive. The cause of
 the detail clearing during a normal switch was unverified. In an earlier
 run, after locking in tab one, fresh searches in both tabs hid the note.
 Keep physical iPad verification of cross-tab invalidation open.
+
+Source inspection identified a sufficient explanation for the control
+result: the private workspace clears its in-memory views and scoped
+search panel on a hidden visibility transition. Returning to the tab
+restores the signed-in workspace. Keep that privacy behavior enabled.
+For the open-view acceptance check, keep both Safari windows visible
+and first confirm the note remains open while moving focus between
+windows. Record lock-triggered invalidation only if that control passes.
