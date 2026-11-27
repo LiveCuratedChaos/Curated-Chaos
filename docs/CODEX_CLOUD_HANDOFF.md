@@ -547,3 +547,13 @@ owner, renewal, browser denial and revocation after opening an original.
 All 497 focused checks passed. The trusted runtime must still call this
 issuer after verified reauthentication and coordinate issuance with lock
 events. No hosted changes were made.
+
+The scoped unlock HTTP route can now call the durable session's existing
+authenticator step-up flow and a configured privileged issuer. A fresh
+proof binds the owner, provider session, section and one unlock intent.
+An intervening lock in the same workspace context invalidates a pending
+proof. The 158 focused checks passed, including wrong section, changed
+provider session, expired proof and lock during verification. The route
+is unavailable without explicit verifier and issuer configuration.
+The actual isolated issuer wiring, cross-process lock ordering, browser
+unlock control and release acceptance remain open.
