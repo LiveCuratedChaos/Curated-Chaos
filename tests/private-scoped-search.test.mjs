@@ -112,3 +112,40 @@ test('a denied reopen retires the selection even while an earlier source read is
  await assert.rejects(reader.open('view',profile,choice.token),/Source unavailable/);
  assert.equal(reads,2);
 });
+
+test('scoped project search and exact-original selection recheck the Work lock',async t=>{
+ const db=await createIsolatedDevelopmentDatabase();
+ t.after(()=>db.close());
+ await db.exec(await draft('private_scoped_search'));
+ const project='aaaaaaaa-1111-4111-8111-111111111111';
+ const title='Fictional lock-tested project';
+ await db.query(`insert into public.cc_records(id,owner_id,visibility,section,item_type,origin,payload)
+  values ($1,$2,'private','Work','project','PRIVATE_COOKIE_PROJECT',$3)`,[project,i.a,JSON.stringify({
+   fictional:true,schemaVersion:1,title,status:'Active',description:'Fictional protected body'
+  })]);
+ const reader=createPrivateScopedSearchReader({
+  searchTitles:async(_actor,{householdId,query})=>(await db.query(
+   'select * from public.cc_search_scoped_titles($1,$2)',[householdId,query])).rows,
+  openSource:async(_actor,{householdId,recordId})=>(await db.query(
+   'select * from public.cc_open_scoped_search_source($1,$2)',[householdId,recordId])).rows,
+ });
+ t.after(()=>reader.dispose());
+ const profile={ownerId:i.a,sessionId:i.sa,accessToken:'fictional session'};
+ const search=(householdId=null)=>reader.search('view',profile,{householdId,query:title},Date.now()+60000);
+ await actor(db,i.a,i.sa);
+ assert.deepEqual(await search(),[]);
+ await administrator(db);
+ await db.query("insert into cc_private.search_unlocks values ($1,$2,'Work',now()+interval '1 minute')",[i.sa,i.a]);
+ await actor(db,i.a,i.sa);
+ assert.deepEqual(await search(i.home),[]);
+ const [selection]=await search();
+ assert.equal(selection.type,'project');
+ assert.doesNotMatch(JSON.stringify(selection),/protected body|aaaaaaaa-1111/);
+ assert.deepEqual(await reader.open('view',profile,selection.token),{type:'project',section:'Work',title});
+
+ await administrator(db);
+ await db.query('delete from cc_private.search_unlocks where session_id=$1',[i.sa]);
+ await actor(db,i.a,i.sa);
+ await assert.rejects(reader.open('view',profile,selection.token),/Source unavailable/);
+ assert.deepEqual(await search(),[]);
+});

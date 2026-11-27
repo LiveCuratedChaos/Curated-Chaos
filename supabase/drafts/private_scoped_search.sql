@@ -33,7 +33,16 @@ as $$
   select r.id,r.item_type,r.section,r.payload->>'title'
   from public.cc_records r
   where r.deleted_at is null
-    and r.item_type in ('task','note','event')
+    and (
+      r.item_type in ('task','note','event')
+      or (
+        p_household is null and r.item_type='project'
+        and r.origin='PRIVATE_COOKIE_PROJECT'
+        and r.section in ('Home','Personal Life','Work','School')
+        and r.payload->'schemaVersion'='1'::jsonb
+        and r.payload->>'status' in ('Planned','Active','On hold','Completed')
+      )
+    )
     and r.payload->'fictional'='true'::jsonb
     and jsonb_typeof(r.payload->'title')='string'
     and char_length(r.payload->>'title')<=200

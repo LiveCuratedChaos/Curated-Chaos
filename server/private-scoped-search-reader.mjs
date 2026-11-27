@@ -1,7 +1,7 @@
 import {randomBytes} from 'node:crypto';
 
 const uuid=value=>typeof value==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
-const types=['task','note','event'];
+const types=['task','note','event','project'];
 const sections=['Home','Personal Life','Work','School','Calendar'];
 
 function validRow(row){
