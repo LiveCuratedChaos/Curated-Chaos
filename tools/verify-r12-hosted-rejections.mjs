@@ -14,8 +14,7 @@ if (!dbPassword || !accountPassword) throw Error('Both isolated test passwords a
 delete process.env.CC_R12_DB_PASSWORD;
 delete process.env.CC_R12_ACCOUNT_PASSWORD;
 
-function session() {
-  let cookie = "", csrf = "";
+function session(cookie = "", csrf = "") {
   async function call(path, values) {
     const body = values === undefined ? undefined : JSON.stringify(values);
     const result = await new Promise((resolve, reject) => {
@@ -40,6 +39,7 @@ function session() {
     if (typeof result.data.csrf === 'string') csrf = result.data.csrf;
     return result;
   }
+  call.copy = () => session(cookie, csrf);
   return call;
 }
 
@@ -82,14 +82,14 @@ async function prepare(call) {
   return review.data;
 }
 
-async function reject(label,call,approval) {
+async function reject(label,call,approval,expected=[409]) {
   const before = snapshot();
   assert.deepEqual(before,baseline);
   const response = await call('notes/erasure-approve',approval);
   const preserved = JSON.stringify(snapshot())===JSON.stringify(before);
   console.log(JSON.stringify({case:label,http:response.status,preserved}));
   assert.equal(preserved,true);
-  assert.equal(response.status,409);
+  assert.ok(expected.includes(response.status), `Unexpected HTTP ${response.status} for ${label}.`);
 }
 
 const baseline = snapshot();
@@ -98,6 +98,30 @@ assert.deepEqual(baseline,{
   history:'be1632db43da239bb8a0a9417264d6c9',
   versions:1,
 });
+async function followUp() {
+  const call=session();
+  try {
+    await login(call);
+    const {reviewId}=await prepare(call);
+    const revoked=call.copy();
+    const logout=await call('logout',{});
+    assert.equal(logout.status,200);
+    assert.equal(logout.data.remoteRevoked,true);
+    await reject('revoked-session',revoked,{reviewId,approved:true,code:'000000'},[401,403]);
+    const code=process.env.CC_R12_WRONG_CODE;
+    delete process.env.CC_R12_WRONG_CODE;
+    if(!/^\d{6}$/.test(code??''))throw Error('Supply a deliberately incorrect six-digit code for the disposable account.');
+    await login(call);
+    const fresh=await prepare(call);
+    await reject('incorrect-code-fresh-review',call,{reviewId:fresh.reviewId,approved:true,code});
+  } finally {
+    await call('logout',{}).catch(()=>{});
+  }
+}
+
+if(process.argv.includes('--follow-up')) {
+  await followUp();
+} else {
 const primary=session(), separate=session();
 try {
   await login(primary);
@@ -120,4 +144,5 @@ try {
   await reject('expired-review',primary,{...oldApproval,reviewId:expired.reviewId});
 } finally {
   await Promise.allSettled([primary('logout',{}),separate('logout',{})]);
+}
 }
