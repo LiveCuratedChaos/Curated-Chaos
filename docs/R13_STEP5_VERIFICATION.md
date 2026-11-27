@@ -91,8 +91,10 @@ exclusion of private text.
 
 The desktop and mobile fixture cases now cover a reload, a fresh search
 request and keyboard focus on the results. Browser execution remains
-pending. The runner found port 5316 in use and the existing fixture
-server only accepts that port. Use an idle 5316 in Mac Terminal:
+pending on 1587ef9e6460465f0f105f1ed980e7a5394160be. After port 5316
+became free, the fixture server started and Playwright reached both
+launches. macOS denied Chromium Mach port registration (1100) before
+either test body ran. Run the same cases in Mac Terminal:
 
 ```sh
 cd /Users/sam/Developer/Curated-Chaos/.local/r13-step5 && npm run test:browser -- --grep 'device activity opts in locally'
