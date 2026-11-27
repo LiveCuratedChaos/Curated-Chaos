@@ -90,3 +90,15 @@ tests/private-school-version-panel.test.mjs
 tests/private-task-history-draft.test.mjs
 
 ```
+
+## Mac Chromium follow-up
+
+The owner reported 15 passes and 11 failures on the 26-case selection.
+Failure artifacts showed missing earlier task/event actions, an unresolved
+Note text label, and a project title visible in the final snapshot after
+the visibility assertion failed. Ported the fictional creation provenance,
+the explicit Note text label, and bounded historical event category
+validation. The project case now waits on actions scoped to the saved row.
+All 337 focused history, dashboard and Undo checks passed. Playwright
+discovered 12 targeted cases across both profiles, but local fixture startup
+still blocked execution. Mac Chromium acceptance for the corrections is pending.

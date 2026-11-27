@@ -332,8 +332,8 @@ test('project removal can be cancelled and restored with exact saved contents',a
  expect((await new AxeBuilder({page}).include('[aria-labelledby="private-record-review-title"]').analyze()).violations).toEqual([]);
  await page.getByRole('button',{name:'Cancel',exact:true}).click();
  await page.getByRole('button',{name:'View projects',exact:true}).click();
- await expect(page.getByText(title,{exact:true})).toBeVisible();
- await page.getByRole('button',{name:'Review project removal',exact:true}).click();
+ const projectRow=page.locator('li').filter({has:page.getByText(title,{exact:true})});
+ await projectRow.getByRole('button',{name:'Review project removal',exact:true}).click();
  await page.getByRole('button',{name:'Approve removal',exact:true}).click();
  await expect(page.getByRole('button',{name:'Approve removal',exact:true})).toHaveCount(0);expect(saves).toBe(1);
  await page.getByRole('button',{name:'Recently Deleted',exact:true}).click();
@@ -341,7 +341,7 @@ test('project removal can be cancelled and restored with exact saved contents',a
  await page.getByRole('button',{name:'Approve restore',exact:true}).click();
  await expect(page.getByRole('button',{name:'Approve restore',exact:true})).toHaveCount(0);expect(saves).toBe(2);
  await page.getByRole('button',{name:'View projects',exact:true}).click();
- await page.getByRole('button',{name:'Open project',exact:true}).click();
+ await projectRow.getByRole('button',{name:'Open project',exact:true}).click();
  await expect(page.getByLabel('Project details',{exact:true})).toHaveValue(details);
  await expect(page.getByLabel('Project status',{exact:true})).toHaveValue('On hold');
  await expect(page.getByLabel('Repeating chores in progress',{exact:true})).toHaveValue('include');
