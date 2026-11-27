@@ -456,3 +456,23 @@ retry, shutdown and rollback. Hosted activation remains unverified.
 It requires an approved installation of the retention SQL and a
 scheduler process configured for a disposable owner on the isolated
 target. No hosted state changed.
+
+### Release-database retention installation checkpoint
+
+The approved isolated acceptance project raiuyopzigtkorijzdrz still
+reports PostgreSQL 17.12 and two workspace rows. The history capture
+trigger is enabled with the expected operation mask and no condition.
+The cleanup batch and readiness functions are both absent. The reviewed
+candidate's install and rollback drafts are pinned below. No schema or
+data changes were made by this check.
+
+- Install: `supabase/drafts/private_record_retention_cleanup.sql`,
+  SHA-256 `28e6617415f327a3cae44e5c6bfe417501c95ab43492000856c6612e1da35412`.
+- Rollback: `supabase/drafts/private_record_retention_cleanup_rollback.sql`,
+  SHA-256 `380c70260f6c1e268a7f6989ab60cc51ed3262128322d6217c58d8f930031469`.
+
+The next hosted step needs approval to install this migration on that
+isolated project. After installation, check readiness and execute grants
+before running a bounded pass against fresh fictional fixtures for the
+disposable owner. Verify exact history, preservation of protected
+fixtures, retry behavior and rollback before recording acceptance.
