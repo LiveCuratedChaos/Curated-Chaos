@@ -694,7 +694,7 @@ test('Tasks and Notes widgets reopen the same original project and task',async({
   await page.goto('/dev-'+name.toLowerCase()+'.html');
   await page.getByRole('button',{name:'Customize '+name+' widgets',exact:true}).click();
   const settings=page.getByRole('region',{name:name+' layout settings',exact:true});
-  await settings.locator('select[name="widget-layout-device"]').selectOption(isMobile?'phone':'desktop');
+  await settings.getByLabel('Screen layout',{exact:true}).selectOption(isMobile?'phone':'desktop');
   for(const type of ['projects','tasks']){
    await settings.getByLabel('Widget type',{exact:true}).selectOption(type);
    await settings.getByRole('button',{name:'Add widget',exact:true}).click();
