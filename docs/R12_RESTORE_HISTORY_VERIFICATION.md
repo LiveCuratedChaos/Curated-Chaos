@@ -77,3 +77,46 @@ CC_RETENTION_PG_BIN=/Applications/Postgres.app/Contents/Versions/19/bin node too
 The owner ran the widget retention harness from checkpoint `d3f167d` in native Mac Terminal with Postgres.app 19 and reported `Widget retention concurrency, unlink and retry passed.` This closes the local two-connection check for the widget association lock. Cleanup refused while the concurrent insert was pending, preserved the committed alias, and after unlinking removed the note once while retaining one DELETE history version. The run used a temporary fictional database. Release-target verification and scheduler activation remain pending.
 
 The retention draft now has a matching schema rollback. After the worker stops and drains, rollback removes only the two cleanup functions. The embedded test verified that a pre-cleanup rollback preserves the note and widget alias. After reinstall, unlink and successful cleanup, a second rollback preserves the DELETE version and leaves the source removed. All 11 focused worker and database checks passed. This covers the local rollback procedure; release installation and activation remain pending.
+
+## Combined retention and erasure verification
+
+A separate checkout of `695418e` tested the default-off note erasure
+routes and the opt-in retention worker together. All 22 focused checks
+passed, including the installed restore window, exact history retention,
+transaction rollback, and encrypted archive recovery. The broader
+regression run covered the recovery service, review and verification,
+version API, and workspace session HTTP. Both runs used fictional data
+and had zero failures and skips. Provider-backed erasure acceptance,
+scheduler activation, and release verification are still pending.
+
+The combined checkout now includes the widget-association safeguard
+from `f5963ba`. Cleanup keeps records with widget associations and
+can process them after unlinking. The combined suite passed all 25
+checks, with zero failures or skips. It exercised the revised cleanup
+SQL alongside note-erasure review, restore, and version-history checks
+using fictional data.
+
+The combined checkout includes the cleanup rollback from `4bc41c9`.
+All 25 fictional checks passed. The rollback test verifies that dropping
+the cleanup functions preserves the widget alias and note before cleanup,
+and preserves the saved DELETE version after a successful cleanup.
+
+The native widget-retention harness was carried over from `d3f167d`
+and passed syntax validation here. The owner's native PostgreSQL 19 pass
+is recorded at `7e81383` on the worker checkout. That run verified the
+concurrent association, unlink and retry against the same cleanup SQL.
+
+The combined checkout now includes the exact history capture safeguard
+from `1c82367`. Cleanup verifies the captured history against the removed
+source row before committing. All 25 combined fictional checks passed,
+including rollback when the recorded history does not match. A native
+PostgreSQL 19 rerun stopped at initdb because this workspace denies
+shared memory. The earlier native concurrency pass covers the previous
+SQL revision. The revised native run remains unverified.
+
+The combined checkout includes the partial-batch regression from
+`fdc693e`. The test forces a failure after the second deletion begins
+and verifies that both source records and both attempted history
+entries roll back. Retry removes both eligible fictional notes once
+and retains exactly one saved version for each. The following pass
+removes zero. All 26 combined checks passed, with zero skips.
