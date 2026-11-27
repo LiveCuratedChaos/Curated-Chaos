@@ -289,3 +289,21 @@ own their existing actions. All 56 focused checks passed.
 Remaining work includes canonical lifecycle actions from additional
 consumer pages and browser verification of those workflows. R14 stays
 Partial.
+
+At `1e113b7` plus test-only assertions, 429 focused fictional checks
+passed with no failures or skips. The Search and Daily Brief shared
+panel and the Programs and Projects panel each render a 1-of-1 meter
+for one verified original, including the inherited scope. The academic
+panel renders the same meter without changing academic status or credits.
+SQL-backed workflows verified root/child deduplication and reviewed
+link, unlink and edit against original records without copies.
+The summaries remain read-only and existing review paths own mutations.
+
+The targeted desktop and mobile Chromium run stopped at launch because
+macOS denied Mach port registration. Use the following command in Mac
+Terminal for the browser evidence on the changed revision:
+
+```zsh
+cd ~/Developer/Curated-Chaos/.local/r14-progress-actions &&
+npm run test:browser -- --grep 'larger project browses shared subproject tasks|typed project tasks open|manual project source opens|selected project fetches read-only|combined project progress keeps'
+```
