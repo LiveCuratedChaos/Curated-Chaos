@@ -260,3 +260,18 @@ and the original editor and combined-reader boundaries.
 
 R14 stays Partial. This run establishes local evidence for the implemented
 paths. The remaining checklist scope and hosted acceptance stay open.
+
+### R14 cross-page original project and task widgets
+
+Tasks and Notes now support optional, independently reviewed widget layouts
+under the existing page-widget scope. These were the two signed-in workspace
+pages without optional canvases. Project and task widgets use the existing
+owner-private source readers and open the original selected records. New
+layouts start empty and keep existing Tasks and Notes lists in place.
+
+All 141 focused widget, project-overview, and workspace Brief checks passed
+locally. The new signed-in Tasks and Notes cross-page scenario is prepared
+for desktop and mobile Chromium. Both browser processes stopped at macOS
+Mach bootstrap permission error 1100 before executing the scenario. Run
+`npm run test:browser -- --grep 'Tasks and Notes widgets reopen'` from
+Mac Terminal in this checkout to verify both variants.

@@ -1,11 +1,11 @@
 // Approved page arrangements share the original private singleton; no source records copied.
 import {validatePrivateWidgetLayouts,defaultWidgetLayouts} from './private-widget-layout.mjs';
 export const WIDGET_CANVAS_PAGES=Object.freeze(['work','personal','home','school','finances']);
-export const WIDGET_PAGE_TITLES=Object.freeze({curation:'The Curation',brief:'Daily Brief',calendar:'Calendar',school:'School',work:'Work',finances:'Finances',personal:'Personal Life',home:'Home & Household'});
+export const WIDGET_PAGE_TITLES=Object.freeze({curation:'The Curation',brief:'Daily Brief',calendar:'Calendar',tasks:'Tasks',notes:'Notes',school:'School',work:'Work',finances:'Finances',personal:'Personal Life',home:'Home & Household'});
 const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===keys.slice().sort().join(',');
 export function widgetPage(value){if(typeof value!=='string'||!Object.hasOwn(WIDGET_PAGE_TITLES,value))throw Error('Choose a supported page.');return value;}
 export function defaultPageWidgetLayouts(page){
- widgetPage(page);if(page==='curation')return defaultWidgetLayouts();if(page==='brief'||page==='calendar')return{desktop:[],tablet:[],phone:[]};
+ widgetPage(page);if(page==='curation')return defaultWidgetLayouts();if(['brief','calendar','tasks','notes'].includes(page))return{desktop:[],tablet:[],phone:[]};
  const definitions={calendar:['schedule','tasks'],school:['degree_progress','courses','tasks'],work:['tasks','projects','clock'],finances:['bills'],personal:['tasks','notes','schedule','projects'],home:['tasks','household','notes','projects']},area={school:'School',work:'Work',personal:'Personal Life',home:'Home'};
  return Object.fromEntries(['desktop','tablet','phone'].map(device=>[device,definitions[page].map((type,index)=>({id:page+'-'+device+'-'+type+'-'+(index+1),type,width:device==='desktop'?'half':'full',hidden:false,filter:['tasks','projects'].includes(type)?(area[page]??'all'):'all',...(page==='personal'&&type==='projects'?{title:'Goals & projects'}:page==='home'&&type==='projects'?{title:'Home projects'}:{})}))]));
 }

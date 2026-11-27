@@ -21,3 +21,26 @@ test('unsupported page metadata blocks writes and recovery without normalizing o
 test('selected Work history distinguishes its earlier unconfigured default and cannot reveal another page after replacement',async t=>{
  const s=setup(t),earlier=structuredClone(s.state.rows[0]),work=defaultPageWidgetLayouts('work');work.desktop[0].title='Current Work';s.state.rows[0].payload=applyPageWidgetLayout(applyPageWidgetLayout(s.state.rows[0].payload,'work',work),'personal',defaultPageWidgetLayouts('personal'));s.state.rows[0].version=8;const id=randomUUID(),captured=new Date(now-1000).toISOString();s.api.isPrivateRecordVersionsReady=async()=>true;s.api.listPrivateRecordVersions=async(_t,_id,offset)=>({offset,limit:50,matchCount:1,versions:[{id,item_type:'dashboard_layout',source_version:7,operation:'UPDATE',captured_at:captured}]});s.api.getPrivateRecordVersion=async()=>[{id,owner_id:owner,record_id:earlier.id,item_type:'dashboard_layout',source_version:7,operation:'UPDATE',captured_at:captured,snapshot:earlier}];const service=createPrivateWidgetLayout({api:s.api,now:()=>now,allowPages:true,allowHistory:true});t.after(()=>service.dispose());const view=await service.read('ctx',actor,now+300000,{page:'work'}),page=await service.listVersions('ctx',actor,view.viewId),detail=await service.readVersion('ctx',actor,page.versions[0].historyReadToken);assert.equal(detail.record.page,'work');assert.equal(detail.record.configured,false);assert.deepEqual(detail.record.layouts,defaultPageWidgetLayouts('work'));assert.doesNotMatch(JSON.stringify(detail),/personal-desktop|Exact unknown|owner_id|record_id/);const before=structuredClone(s.state.rows[0].payload.pageLayouts.pages.personal),review=await service.prepare('ctx',actor,{baseTag:view.baseTag,layouts:detail.record.layouts}),claim=service.claim('ctx',owner,review.reviewId);assert.equal(await service.authorize(claim,actor),true);await service.save(claim,actor);assert.deepEqual(s.state.rows[0].payload.pageLayouts.pages.personal,before);const current=await service.read('ctx',actor,now+300000,{page:'work'}),relisted=await service.listVersions('ctx',actor,current.viewId);await service.read('ctx',actor,now+300000,{page:'personal'});await assert.rejects(service.readVersion('ctx',actor,relisted.versions[0].historyReadToken));
 });
+
+test('Tasks and Notes can independently save optional original task and project widgets',async t=>{
+ const s=setup(t);
+ const defaults={desktop:[],tablet:[],phone:[]};
+ for(const page of ['tasks','notes']){
+  const current=await s.read(page,page);
+  assert.deepEqual(current.layouts,defaults);
+  const layouts=structuredClone(current.layouts);
+  layouts.desktop=[
+   {id:page+'-task-widget',type:'tasks',width:'half',hidden:false,filter:'all'},
+   {id:page+'-project-widget',type:'projects',width:'half',hidden:false,filter:'all'},
+  ];
+  const review=await s.service.prepare(page,actor,{baseTag:current.baseTag,layouts});
+  const claim=s.service.claim(page,owner,review.reviewId);
+  assert.equal(await s.service.authorize(claim,actor),true);
+  await s.service.save(claim,actor);
+  assert.deepEqual((await s.read(page,page)).layouts,layouts);
+ }
+ assert.deepEqual((await s.read('tasks','tasks')).layouts.desktop.map(widget=>widget.id),['tasks-task-widget','tasks-project-widget']);
+ assert.deepEqual((await s.read('brief','brief')).layouts,defaults);
+ assert.equal(s.state.rows.length,1);
+ assert.equal(s.state.writes,2);
+});

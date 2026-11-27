@@ -679,6 +679,40 @@ test('Calendar optional widgets retain selected week and save independently from
  await page.goto('/dev-calendar.html');await page.getByRole('button',{name:'Week',exact:true}).click();await page.getByRole('button',{name:'Customize Calendar widgets',exact:true}).click();await page.getByLabel('Screen layout',{exact:true}).selectOption(isMobile?'phone':'desktop');await page.getByLabel('Widget type',{exact:true}).selectOption('clock');await page.getByRole('button',{name:'Add widget',exact:true}).click();await page.getByRole('button',{name:'Review widget layout',exact:true}).click();await page.getByRole('button',{name:'Approve widget layout save',exact:true}).click();await expect(page.getByRole('button',{name:'Week',exact:true})).toHaveAttribute('aria-pressed','true');await expect(page.getByRole('region',{name:'Calendar widgets',exact:true}).locator('[data-private-curation-clock]')).toHaveCount(1);await page.goto('/dev-dashboard.html');await expect(page.getByRole('region',{name:'Daily Brief widgets',exact:true})).toContainText('No widgets are visible');await page.goto('/dev-calendar.html');await expect(page.getByRole('region',{name:'Calendar widgets',exact:true}).locator('[data-private-curation-clock]')).toHaveCount(1);
 });
 
+test('Tasks and Notes widgets reopen the same original project and task',async({page,isMobile})=>{
+ const project='Fictional cross-page project',details='Exact details from the original project',task='Fictional plan for today';
+ await page.goto('/dev-tasks.html');
+ await page.getByRole('button',{name:'View projects',exact:true}).click();
+ await page.getByRole('button',{name:'Add a project',exact:true}).click();
+ await page.getByLabel('Project title',{exact:true}).fill(project);
+ await page.getByLabel('Project details',{exact:true}).fill(details);
+ await page.getByRole('button',{name:'Review project',exact:true}).click();
+ await page.getByRole('button',{name:'Approve project save',exact:true}).click();
+ await expect(page.getByText('Project saved. Current filters still apply; tasks were not changed.',{exact:true})).toBeVisible();
+
+ for(const name of ['Tasks','Notes']){
+  await page.goto('/dev-'+name.toLowerCase()+'.html');
+  await page.getByRole('button',{name:'Customize '+name+' widgets',exact:true}).click();
+  const settings=page.getByRole('region',{name:name+' layout settings',exact:true});
+  await settings.locator('select[name="widget-layout-device"]').selectOption(isMobile?'phone':'desktop');
+  for(const type of ['projects','tasks']){
+   await settings.getByLabel('Widget type',{exact:true}).selectOption(type);
+   await settings.getByRole('button',{name:'Add widget',exact:true}).click();
+  }
+  await settings.getByRole('button',{name:'Review widget layout',exact:true}).click();
+  await settings.getByRole('button',{name:'Approve widget layout save',exact:true}).click();
+  const canvas=page.getByRole('region',{name:name+' widgets',exact:true});
+  await expect(canvas).toContainText(project);
+  await page.reload();
+  await canvas.getByRole('button',{name:'Open project: '+project,exact:true}).click();
+  await expect(page.locator('#private-search-project-title')).toHaveText(project);
+  await expect(page.getByText(details,{exact:true})).toBeVisible();
+  await page.reload();
+  await canvas.getByRole('listitem').filter({hasText:task}).getByRole('button',{name:'Open task',exact:true}).click();
+  await expect(page.locator('#private-task-details-title')).toHaveText(task);
+ }
+});
+
 test('Work project widget opens the original selected reader without fetching details on page entry',async({page})=>{
  await page.goto('/dev-tasks.html');await page.getByRole('button',{name:'View projects',exact:true}).click();await page.getByRole('button',{name:'Add a project',exact:true}).click();await page.getByLabel('Project title',{exact:true}).fill('Fictional Work widget project');await page.getByLabel('Project details',{exact:true}).fill('Exact fictional widget project detail');await page.getByRole('button',{name:'Review project',exact:true}).click();await page.getByRole('button',{name:'Approve project save',exact:true}).click();await expect(page.getByText('Project saved. Current filters still apply; tasks were not changed.',{exact:true})).toBeVisible();let details=0;page.on('request',request=>{if(request.url().endsWith('/search/project-read'))details++;});await page.goto('/dev-work.html');const widget=page.getByRole('region',{name:'Work widgets',exact:true});await expect(widget).toContainText('Fictional Work widget project');expect(details).toBe(0);await expect(page.getByText('Exact fictional widget project detail',{exact:true})).toHaveCount(0);await widget.getByRole('button',{name:'Open project: Fictional Work widget project',exact:true}).click();await expect(page.locator('#private-search-project-title')).toHaveText('Fictional Work widget project');await expect(page.getByText('Exact fictional widget project detail',{exact:true})).toBeVisible();expect(details).toBe(1);
 });
