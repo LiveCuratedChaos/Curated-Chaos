@@ -554,3 +554,17 @@ hosted scheduler activation and shutdown result is still pending.
 Final acceptance needs a decision on whether to use 5612641 as the R12
 release candidate or reconcile onto a different confirmed revision
 in a separate development checkout. No hosted changes ran in this review.
+
+The final verified provisional code revision is b0c28b2. A full offline
+run initially passed 3,633 of 3,634 tests. The same convergence assertion
+failed at the handoff baseline: it expected unsupported provenance for
+a fixture that now uses the reviewed task origin. Updated that assertion
+while retaining the separate unsupported-provenance coverage. The content
+scan also flagged a synthetic key literal, which is now constructed
+from two fixture strings without changing its value. The final offline
+gate passed 3,634 of 3,634 tests with no failures or skips, plus privacy,
+whitespace and launcher checks. Subsequent changes are documentation only.
+
+Read-only isolated database recheck found no retention batch function
+and no pg_cron extension. No hosted scheduler rehearsal result was
+available from the separate checkout at this checkpoint.

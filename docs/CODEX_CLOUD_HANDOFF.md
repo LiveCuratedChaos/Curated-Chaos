@@ -193,7 +193,7 @@ Earlier Calendar and Favorites contributions passed 432 focused tests. The previ
 
 ## R12 release integration
 
-The provisional integration at 5612641 is based on the verified hosted
+The provisional integration at b0c28b2 passed all 3,634 offline tests and is based on the verified hosted
 candidate and adds retryable retention rollback. The R12 parallel
 verification handoff records test results and the differences from the
 observed release-readiness snapshot. Final release-revision selection
