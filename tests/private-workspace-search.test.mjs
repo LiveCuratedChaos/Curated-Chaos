@@ -34,3 +34,31 @@ test('Calendar ordering applies before paging: all-day first, then time rather t
 test('Calendar event-time filters narrow the complete list before counts paging and actions',()=>{const timed=row('event',1,'Fictional timed'),allDay=row('event',2,'Fictional all day');timed.payload={...timed.payload,day:'2026-11-10',time:'09:00'};allDay.payload={...allDay.payload,day:'2026-11-10',time:'00:00',all_day:true};const base={query:'',type:'event',section:'Calendar',eventKind:'all'},all=privateWorkspaceSearch({rows:[timed,allDay],ownerId:owner,now,values:base,eventOrderByTime:true});assert.equal(all.matchCount,2);for(const [eventKind,title] of [['timed','Fictional timed'],['allDay','Fictional all day']]){let issued=0;const filtered=privateWorkspaceSearch({rows:[timed,allDay],ownerId:owner,now,values:{...base,eventKind},eventOrderByTime:true,eventAction:()=>{issued++;return{eventEditToken:'e'.repeat(43)};}});assert.equal(filtered.matchCount,1);assert.equal(filtered.eventKind,eventKind);assert.equal(filtered.results[0].title,title);assert.equal(issued,1);}assert.throws(()=>privateSearchFields({...base,eventKind:'timed'}));assert.equal(privateSearchFields({...base,eventKind:'timed'},{allowEventKind:true}).eventKind,'timed');assert.throws(()=>privateSearchFields({...base,type:'task',eventKind:'timed'},{allowEventKind:true}));assert.throws(()=>privateSearchFields({...base,eventKind:'other'},{allowEventKind:true}));});
 
 test('Calendar source and owner-assigned category filters apply before counts and action handles',()=>{const manual={...row('event',1,'Fictional manual'),origin:'M1B_MANUAL_QA',payload:{...row('event',1).payload,calendarCategory:'Personal'}};const saved={...row('event',2,'Fictional saved'),origin:'google_readonly',payload:{...row('event',2).payload,calendarCategory:'Work'}};const other={...row('event',3,'Fictional uncategorized'),origin:'other_source'};const base={query:'',type:'event',section:'Calendar',eventKind:'all',eventSource:'all',eventCategory:'all'};let issued=0;const filtered=privateWorkspaceSearch({rows:[manual,saved,other],ownerId:owner,now,values:{...base,eventSource:'saved',eventCategory:'Work'},eventOrderByTime:true,eventAction:()=>{issued++;return{eventEditToken:'t'.repeat(43)};}});assert.equal(filtered.matchCount,1);assert.equal(filtered.results[0].eventSource,'Saved calendar');assert.equal(filtered.results[0].eventCategory,'Work');assert.equal(filtered.results[0].householdVisible,false);assert.equal(filtered.householdEventsAvailable,false);assert.deepEqual(filtered.eventCategoryOptions,['Personal','Uncategorized','Work']);assert.equal(issued,1);assert.doesNotMatch(JSON.stringify(filtered),/google_readonly|other_source|owner_id/);assert.throws(()=>privateSearchFields({...base,eventSource:'manual',eventCategory:'x'.repeat(49)},{allowEventKind:true}));assert.throws(()=>privateSearchFields({...base,type:'task',eventCategory:'Work'},{allowEventKind:true}));});
+
+test('task categories match verified originals before counting and capability issuance',()=>{
+ const task=(i,title,extension,extra={})=>{
+  const original=row('task',i,title);
+  return {...original,...extra,payload:{...original.payload,...extension}};
+ };
+ const matching=[
+  ['routine',task(1,'Fictional routine',{recurrence:{anchorDay:'2026-11-10',frequency:'daily',interval:1,seriesId:owner,ordinal:0}})],
+  ['home-grocery',task(2,'Fictional grocery',{homeGrocery:{quantity:'Two',favorite:true}})],
+  ['home-cleaning',task(3,'Fictional cleaning',{homeCleaning:{assignee:'',room:'Fictional room',rollover:false}})],
+  ['home-delivery',task(4,'Fictional delivery',{homeDelivery:{status:'ordered',orderDay:'2026-11-09',expectedDay:'',returnByDay:'',carrier:'',trackingReference:'Never index tracking',refundNote:''}})],
+ ];
+ const rows=[...matching.map(([,original])=>original),
+  task(5,'Fictional invalid routine',{recurrence:{anchorDay:'2026-11-11',frequency:'daily',interval:1}}),
+  task(6,'Fictional non-Home grocery',{homeGrocery:{quantity:'Two',favorite:true}},{section:'Work'}),
+  task(7,'Fictional malformed grocery',{homeGrocery:{quantity:2,favorite:true}})];
+ for(const [type,original] of matching){
+  const issued=[];
+  const result=privateWorkspaceSearch({rows,ownerId:owner,now,includeDates:true,
+   values:{type,query:'fictional',section:'Home',status:'completed',dateTo:'2026-11-10'},
+   taskReadAction:record=>{issued.push(record.id);return {taskReadToken:'t'.repeat(43)};}});
+  assert.equal(result.matchCount,1);
+  assert.deepEqual(result.results.map(({title,type})=>({title,type})),[{title:original.payload.title,type:'task'}]);
+  assert.deepEqual(issued,[original.id]);
+  assert.doesNotMatch(JSON.stringify(result),/tracking|quantity|recurrence|assignee|owner_id|Fictional room/);
+ }
+ assert.throws(()=>privateSearchFields({...values,type:['routine']}));
+});

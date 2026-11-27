@@ -1101,3 +1101,20 @@ test('device activity opts in locally and clears without retaining search text',
  await page.getByRole('button',{name:'Sign out',exact:true}).click();
  await expect(panel).toHaveCount(0);
 });
+
+test('category search opens the original grocery task',async({page})=>{
+ const menu=page.locator('#private-quick-add');
+ await menu.locator('summary').click();
+ await menu.getByRole('button',{name:'Grocery item',exact:true}).click();
+ await page.locator('[name="create-title"]').fill('Fictional category oats');
+ await page.getByRole('button',{name:'Review new task',exact:true}).click();
+ await page.getByRole('button',{name:'Approve task creation',exact:true}).click();
+ await expect(page.locator('#private-task-create-form')).toHaveCount(0);
+ await page.getByRole('combobox',{name:'Record type',exact:true}).selectOption('home-grocery');
+ await page.getByRole('button',{name:'Search saved titles',exact:true}).click();
+ const results=page.locator('[aria-labelledby="private-search-results-title"]');
+ await expect(results).toContainText('Fictional category oats');
+ await expect(results).not.toContainText('Fictional plan for today');
+ await results.getByRole('button',{name:'Open task',exact:true}).click();
+ await expect(page.locator('#private-task-details-title')).toHaveText('Fictional category oats');
+});

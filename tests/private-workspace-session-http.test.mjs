@@ -349,3 +349,32 @@ test('Home grocery edits use selected review and preserve optional dates',async 
 test('Home grocery list templates are separately gated by the reviewed grocery scope',async t=>{const scopes={allowBriefRead:true,allowTaskCreate:true,allowTaskSubtasks:true,allowTaskRead:true,allowTaskDescriptionEdit:true,allowTaskDescriptions:true,allowTaskEdit:true,allowTaskCompletion:true,allowTaskReopen:true,allowSearch:true,allowUndatedTasks:true,allowHomeGroceries:true,allowListTemplates:true},s=await setup(t,scopes);await call(s.router,'/auth/workspace/login',{method:'POST',headers:s.headers,body:{email:'fictional@example.test',password:'fixture'}});const post=(name,body)=>call(s.router,'/auth/workspace/tasks/templates-'+name,{method:'POST',headers:s.headers,body});assert.equal((await post('list',{})).status,200);const created=await post('review',{action:'create',section:'Home',fields:{name:'Weekly shop',taskTitle:'Buy groceries',checklist:['Oats','Milk']}});assert.equal(created.status,200,created.body);const saved=await post('save',{reviewId:JSON.parse(created.body).reviewId,approved:true});assert.equal(saved.status,200,saved.body);const view=JSON.parse((await post('list',{})).body);assert.equal(view.templates[0].section,'Home');const token=view.templates[0].selectionToken,draft=await post('instantiate',{selectionToken:token});assert.deepEqual(JSON.parse(draft.body).taskDraft,{title:'Buy groceries',day:'',section:'Home',subtasks:['Oats','Milk']});const blocked=await setup(t,{allowBriefRead:true,allowTaskCreate:true,allowTaskSubtasks:true,allowTaskRead:true,allowTaskDescriptionEdit:true,allowTaskEdit:true,allowTaskCompletion:true,allowTaskReopen:true,allowSearch:true,allowUndatedTasks:true,allowListTemplates:true});await call(blocked.router,'/auth/workspace/login',{method:'POST',headers:blocked.headers,body:{email:'fictional@example.test',password:'fixture'}});const blockedReview=await call(blocked.router,'/auth/workspace/tasks/templates-review',{method:'POST',headers:blocked.headers,body:{action:'create',section:'Home',fields:{name:'Nope',taskTitle:'Nope',checklist:[]}}});assert.equal(blockedReview.status,409);});
 
 test('Home delivery tracking is default-off and saves only through the scoped task review route',async t=>{const base={allowTaskCreate:true,allowTaskDescriptions:true,allowTaskRead:true,allowTaskEdit:true,allowTaskDescriptionEdit:true,allowTaskCompletion:true},off=await creationSetup(t,base);const denied=await call(off.router,'/auth/workspace/tasks/create-review',{method:'POST',headers:off.headers,body:{title:'Package',day:'2026-11-24',section:'Home',homeDelivery:{status:'ordered',orderDay:'2026-11-20',expectedDay:'2026-11-24',returnByDay:'',carrier:'UPS',trackingReference:'123',refundNote:''}}});assert.equal(denied.status,409);const s=await creationSetup(t,{...base,allowHomeDeliveries:true});const homeDelivery={status:'ordered',orderDay:'2026-11-20',expectedDay:'2026-11-24',returnByDay:'',carrier:'UPS',trackingReference:'123',refundNote:''},fields={title:'Package arrival',day:'2026-11-24',section:'Home',homeDelivery};const review=await call(s.router,'/auth/workspace/tasks/create-review',{method:'POST',headers:s.headers,body:fields});assert.equal(review.status,200,review.body);assert.equal(s.writes,0);assert.deepEqual(JSON.parse(review.body).homeDelivery,homeDelivery);const saved=await call(s.router,'/auth/workspace/tasks/create-save',{method:'POST',headers:s.headers,body:{reviewId:JSON.parse(review.body).reviewId,approved:true}});assert.equal(saved.status,200,saved.body);assert.deepEqual(s.row.payload.homeDelivery,homeDelivery);});
+
+test('category search uses the signed-in private inventory and rejects caller-selected profile and household scopes',async t=>{
+ const s=await searchSetup(t);
+ const original={...s.row,section:'Home',item_type:'task',payload:{
+  fictional:true,title:'Fictional grocery original',day:'2026-11-10',done:false,
+  homeGrocery:{quantity:'Private quantity',favorite:false}
+ }};
+ s.api.listPrivateBriefRecords=async()=>{s.reads++;return [original];};
+ const search=(patch={},headers=s.headers)=>call(s.router,'/auth/workspace/search',{
+  method:'POST',headers,body:{query:'',type:'home-grocery',section:'Home',...patch}
+ });
+ for(const patch of [{profileId:owner},{householdId:owner},{visibility:'shared'}]){
+  const denied=await search(patch);
+  assert.equal(denied.status,409);
+  assert.doesNotMatch(denied.body,/Fictional grocery original/);
+ }
+ assert.equal((await search({}, {...s.headers,'x-cc-csrf':'invalid'})).status,403);
+ assert.equal(s.reads,0);
+ const result=await search();
+ assert.equal(result.status,200);
+ assert.deepEqual(JSON.parse(result.body).results.map(({type,title})=>({type,title})),[
+  {type:'task',title:'Fictional grocery original'}
+ ]);
+ assert.doesNotMatch(result.body,/Private quantity|householdId|owner_id/);
+ s.api.listPrivateBriefRecords=async()=>[{...original,household_id:owner,visibility:'shared'}];
+ const shared=await search();
+ assert.equal(shared.status,409);
+ assert.doesNotMatch(shared.body,/Fictional grocery original/);
+});

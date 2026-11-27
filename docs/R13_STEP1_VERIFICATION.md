@@ -28,3 +28,34 @@ The browser result above uses the matching native audit evidence.
 R13 as a whole remains Partial. Additional record types and category,
 profile, and Household filtering are still open. No production, live
 data, hosted schema or release-branch changes were made.
+
+## Private task category search
+
+Daily Brief title search now offers Routines, Groceries, Cleaning tasks,
+and Deliveries. It matches the existing canonical private tasks using
+their validated category data before counting, paging or issuing
+actions. Existing date, section, task status and priority filters still
+apply. The saved shortcut and device-local filter-only rerun formats
+retain the selected category. The result still opens the original task
+through the existing permission-checked reader.
+
+577 focused tests passed with no skips or failures. The regression
+checks cover existing and malformed category metadata, original-action
+binding, an active draft, signed-out and foreign responses, protected
+request rejection, and refusal of arbitrary profile and household scope.
+The repository privacy check passed. Desktop and mobile fixture cases
+were found, but macOS denied Chromium Mach port registration before the
+test bodies ran. Run the native cases with:
+
+```sh
+cd /Users/sam/Developer/Curated-Chaos/.local/r13-step5 && npm run test:browser -- --grep 'category search opens the original grocery task'
+```
+
+Step 1 remains Partial. The signed-in search endpoint is owner-private.
+The Household Hub draft offers active membership choices and aggregate
+counts only. Household and profile search still require a verified
+source that lists authorized shared records and checks current profile,
+household membership, section grants and lock state again when a result
+is opened. Remaining record types without a protected search and
+original-read adapter are still open. No database or release change
+was made.

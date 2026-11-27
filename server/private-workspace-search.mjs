@@ -1,3 +1,8 @@
+import {isTaskSearchCategory,isTaskSearchType} from '../src/private-task-search-types.mjs';
+import {readHomeCleaning} from '../src/private-home-cleaning.mjs';
+import {readHomeDelivery} from '../src/private-home-delivery.mjs';
+import {readHomeGrocery} from '../src/private-home-grocery.mjs';
+import {recurrenceDatesInRange} from '../src/task-recurrence.mjs';
 import {isSchoolSearchType,matchesSchoolSearchType} from '../src/private-school-search-types.mjs';
 import {privateSchoolState} from './private-school-read.mjs';
 import {privateProjectState} from './private-projects.mjs';
@@ -7,7 +12,7 @@ import {TASK_PRIORITIES,taskPriorityDisplay} from '../src/task-priorities.mjs';
 import {calendarFilterDimensions} from '../src/private-calendar-filters.mjs';
 import {privateWorkspaceBrief,privateEventSchedule} from './private-workspace-brief.mjs';import {normalizeCloudRecords} from '../src/dev-brief-model.mjs';
 const sections=['all','Home','Personal Life','Work','School','Calendar'],types=['all','task','note','event'];
-export function privateSearchFields(values,{allowPriority=false,allowDateRange=false,allowUndated=false,allowEventKind=false,allowProjects=false,allowSchool=false}={}){if(typeof allowSchool!=='boolean')throw Error('Explicit School search scope required.');if(typeof allowProjects!=='boolean')throw Error('Explicit project search scope required.');if(typeof allowUndated!=='boolean')throw Error('Explicit undated filter scope required.');if(typeof allowDateRange!=='boolean')throw Error('Explicit search date scope required.');if(typeof allowPriority!=='boolean')throw Error('Explicit priority filter scope required.');const eventSource=values?.eventSource??'all',eventCategory=values?.eventCategory??'all';if(!values||Object.keys(values).some(key=>!['query','type','section','status','offset',...(allowEventKind?['eventKind','eventSource','eventCategory']:[]),...(allowPriority?['priority']:[]),...(allowDateRange?['dateFrom','dateTo']:[]),...(allowUndated?['dateStatus']:[])].includes(key))||(allowEventKind&&(!['all','timed','allDay'].includes(values.eventKind===undefined?'all':values.eventKind)||!['all','manual','saved','other'].includes(eventSource)||typeof eventCategory!=='string'||eventCategory.length>48||(values.eventKind!==undefined&&values.eventKind!=='all'||eventSource!=='all'||eventCategory!=='all')&&values.type!=='event'))||(values.offset!==undefined&&(!Number.isInteger(values.offset)||values.offset<0||values.offset>(allowSchool?5950:1950)||values.offset%50!==0))||allowPriority&&(!['all',...TASK_PRIORITIES].includes((values.priority===undefined?'all':values.priority))||((values.priority===undefined?'all':values.priority))!=='all'&&values.type!=='task')||allowUndated&&(!['all','dated','undated'].includes(values.dateStatus===undefined?'all':values.dateStatus)||(values.dateStatus!==undefined&&values.dateStatus!=='all')&&values.type!=='task'||values.dateStatus==='undated'&&(values.dateFrom||values.dateTo))||typeof values.query!=='string'||!values.query.trim()&&values.type==='all'||values.query.trim().length>100||![...types,...(allowProjects?['project']:[])].includes(values.type)&&!(allowSchool&&isSchoolSearchType(values.type))||isSchoolSearchType(values.type)&&!['all','School'].includes(values.section)||!sections.includes(values.section)||!['all','open','completed'].includes(values.status??'all')||(values.status??'all')!=='all'&&values.type!=='task')throw Error('Enter a title search up to 100 characters and choose supported filters.');return{...(allowEventKind?{eventKind:values.eventKind??'all',eventSource,eventCategory}:{}),...(allowUndated?{dateStatus:values.dateStatus===undefined?'all':values.dateStatus}:{}),...(allowDateRange?privateSearchDates(values):{}),...(allowPriority?{priority:(values.priority===undefined?'all':values.priority)}:{}),query:values.query.trim(),type:values.type,section:values.section,status:values.status??'all',...(values.offset!==undefined?{offset:values.offset}:{})};}
+export function privateSearchFields(values,{allowPriority=false,allowDateRange=false,allowUndated=false,allowEventKind=false,allowProjects=false,allowSchool=false}={}){if(typeof allowSchool!=='boolean')throw Error('Explicit School search scope required.');if(typeof allowProjects!=='boolean')throw Error('Explicit project search scope required.');if(typeof allowUndated!=='boolean')throw Error('Explicit undated filter scope required.');if(typeof allowDateRange!=='boolean')throw Error('Explicit search date scope required.');if(typeof allowPriority!=='boolean')throw Error('Explicit priority filter scope required.');const eventSource=values?.eventSource??'all',eventCategory=values?.eventCategory??'all';if(!values||Object.keys(values).some(key=>!['query','type','section','status','offset',...(allowEventKind?['eventKind','eventSource','eventCategory']:[]),...(allowPriority?['priority']:[]),...(allowDateRange?['dateFrom','dateTo']:[]),...(allowUndated?['dateStatus']:[])].includes(key))||(allowEventKind&&(!['all','timed','allDay'].includes(values.eventKind===undefined?'all':values.eventKind)||!['all','manual','saved','other'].includes(eventSource)||typeof eventCategory!=='string'||eventCategory.length>48||(values.eventKind!==undefined&&values.eventKind!=='all'||eventSource!=='all'||eventCategory!=='all')&&values.type!=='event'))||(values.offset!==undefined&&(!Number.isInteger(values.offset)||values.offset<0||values.offset>(allowSchool?5950:1950)||values.offset%50!==0))||allowPriority&&(!['all',...TASK_PRIORITIES].includes((values.priority===undefined?'all':values.priority))||((values.priority===undefined?'all':values.priority))!=='all'&&!isTaskSearchType(values.type))||allowUndated&&(!['all','dated','undated'].includes(values.dateStatus===undefined?'all':values.dateStatus)||(values.dateStatus!==undefined&&values.dateStatus!=='all')&&!isTaskSearchType(values.type)||values.dateStatus==='undated'&&(values.dateFrom||values.dateTo))||typeof values.query!=='string'||!values.query.trim()&&values.type==='all'||values.query.trim().length>100||![...types,...(allowProjects?['project']:[])].includes(values.type)&&!isTaskSearchCategory(values.type)&&!(allowSchool&&isSchoolSearchType(values.type))||isSchoolSearchType(values.type)&&!['all','School'].includes(values.section)||!sections.includes(values.section)||!['all','open','completed'].includes(values.status??'all')||(values.status??'all')!=='all'&&!isTaskSearchType(values.type))throw Error('Enter a title search up to 100 characters and choose supported filters.');return{...(allowEventKind?{eventKind:values.eventKind??'all',eventSource,eventCategory}:{}),...(allowUndated?{dateStatus:values.dateStatus===undefined?'all':values.dateStatus}:{}),...(allowDateRange?privateSearchDates(values):{}),...(allowPriority?{priority:(values.priority===undefined?'all':values.priority)}:{}),query:values.query.trim(),type:values.type,section:values.section,status:values.status??'all',...(values.offset!==undefined?{offset:values.offset}:{})};}
 const folded=value=>value.normalize('NFKC').toLocaleLowerCase('en-US');
 function sparseProject(row,ownerId){
  const project=privateProjectState(row,ownerId,{summary:true});
@@ -18,11 +23,27 @@ function projectReadAction(row,callback){
  if(!action||typeof action!=='object'||Array.isArray(action)||Object.keys(action).join(',')!=='projectReadToken'||typeof action.projectReadToken!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(action.projectReadToken))throw Error('Exact private project read action required.');
  return{projectReadToken:action.projectReadToken};
 }
+function matchesTaskCategory(row,type){
+ if(row.item_type!=='task')return false;
+ const {payload}=row;
+ if(type==='routine'){
+  if(!payload.recurrence||!payload.day)return false;
+  const {anchorDay,frequency,interval}=payload.recurrence;
+  try{return recurrenceDatesInRange({anchorDay,frequency,interval},payload.day,payload.day).length===1;}
+  catch{return false;}
+ }
+ if(row.section!=='Home')return false;
+ if(type==='home-grocery')return Boolean(readHomeGrocery(payload.homeGrocery));
+ if(type==='home-cleaning')return Boolean(readHomeCleaning(payload.homeCleaning));
+ return Boolean(readHomeDelivery(payload.homeDelivery));
+}
 function matchesTitleFilters(row,fields,query,{eventOrderByTime=false,includePriority=false,allowUndated=false}={}){
  if(typeof row.payload.title!=='string'||row.payload.title.length>200||!row.payload.title.trim())return false;
  if(fields.section!=='all'&&row.section!==fields.section)return false;
  if(isSchoolSearchType(fields.type)){
   if(row.item_type!=='school'||!matchesSchoolSearchType(fields.type,row.schoolKind))return false;
+ }else if(isTaskSearchCategory(fields.type)){
+  if(!matchesTaskCategory(row,fields.type))return false;
  }else if(fields.type!=='all'&&row.item_type!==fields.type)return false;
  if(fields.status!=='all'&&(row.item_type!=='task'||row.payload.done!==(fields.status==='completed')))return false;
  if(eventOrderByTime&&row.item_type==='event'){
