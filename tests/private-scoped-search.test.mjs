@@ -147,9 +147,11 @@ test('scoped project search and exact-original selection recheck the Work lock',
  assert.doesNotMatch(JSON.stringify(selection),/protected body|aaaaaaaa-1111/);
  assert.deepEqual(await reader.open('view',profile,selection.token),{type:'project',section:'Work',title,detailText:'Fictional protected body'});
 
- await administrator(db);
- await db.query('delete from cc_private.search_unlocks where session_id=$1',[i.sa]);
+ await actor(db,i.b,i.sb);
+ await db.query('select public.cc_lock_scoped_search()');
  await actor(db,i.a,i.sa);
+ assert.equal((await search()).length,1);
+ await db.query('select public.cc_lock_scoped_search()');
  await assert.rejects(reader.open('view',profile,selection.token),/Source unavailable/);
  assert.deepEqual(await search(),[]);
 });

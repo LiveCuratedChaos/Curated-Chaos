@@ -46,6 +46,13 @@ export function createScopedSearchPanel({client,canUse,onChange}){
   },
   click(event){
    const target=event.target;
+   if(target.closest('#private-scoped-search-lock')){
+    reset();
+    void run(()=>client.lockScopedSearch(),value=>{
+     if(value?.locked!==true)throw Error();
+    });
+    return true;
+   }
    if(target.closest('#private-scoped-search-start')){
     void run(()=>client.scopedHouseholds(),value=>{
      if(!Array.isArray(value?.choices)||!value.choices.every(choice=>typeof choice.id==='string'&&typeof choice.name==='string'))throw Error();
@@ -72,6 +79,7 @@ export function createScopedSearchPanel({client,canUse,onChange}){
       (choice.id===selectedHousehold?' selected':'')+'>'+e(choice.name)+'</option>').join('')+
      '</select></label><label class="field-label">Title<input name="scoped-query" value="'+e(searchText)+
      '" maxlength="100" required'+disabled+'></label><button class="btn"'+disabled+'>Search selected scope</button></form>')+
+    '<button type="button" class="btn" id="private-scoped-search-lock"'+disabled+'>Lock scoped search</button>'+
     (busy?'<p role="status">Checking access…</p>':'')+
     (error?'<p role="alert">'+e(error)+'</p>':'')+
     (results?results.length?'<ul>'+results.map(item=>'<li><button type="button" class="btn" data-scoped-result="'+

@@ -531,3 +531,10 @@ opt-in in the isolated preview.
 Trusted unlock issuance and revocation, coverage for additional eligible
 record types and existing search surfaces, and final native acceptance
 remain open.
+
+The opt-in scoped preview can now lock scoped search explicitly. This
+clears the screen and revokes the active session's section grants in
+the database. The embedded regression verifies that another profile's
+lock leaves the current profile's grant intact and that the current
+profile's lock denies fresh search and prior selections. All 497
+focused local tests passed. Trusted grant issuance remains pending.

@@ -24,6 +24,18 @@ $$;
 revoke all on function cc_private.search_section_unlocked(text) from public, anon;
 grant execute on function cc_private.search_section_unlocked(text) to authenticated;
 
+-- Locking only removes grants belonging to the current verified session.
+create function public.cc_lock_scoped_search()
+returns void language sql volatile security definer set search_path=''
+as $$
+  delete from cc_private.search_unlocks u
+  where cc_private.development_session_active()
+    and u.profile_id=auth.uid()
+    and u.session_id::text=lower(auth.jwt()->>'session_id');
+$$;
+revoke all on function public.cc_lock_scoped_search() from public, anon;
+grant execute on function public.cc_lock_scoped_search() to authenticated;
+
 -- NULL selects the active profile's own private records. A Household choice
 -- narrows the existing RLS inventory and never selects another private profile.
 create function cc_private.current_scoped_search_records(p_household uuid)

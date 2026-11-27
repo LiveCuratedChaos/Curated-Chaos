@@ -363,6 +363,7 @@ export function createPrivateSessionHttp({origin,api,calendarSelectionIO=null,ma
   const projectSourceManageAction=allowProjects&&Boolean(searchProjectReader||briefProjectReader)&&path==='/auth/workspace/search/project-manage';
   const projectReadAction=projectHistoryAction||projectSourceManageAction||Boolean(searchProjectReader||briefProjectReader||favoriteProjectReader)&&path==='/auth/workspace/search/project-read';
   const combinedWork=Boolean(workTaskLists)&&path==='/auth/workspace/search/work-tasks';
+  const scopedLockAction=Boolean(scopedReader)&&typeof scopedSearch?.lock==='function'&&path==='/auth/workspace/search/scoped-lock';
   const scopedChoicesAction=Boolean(scopedReader)&&typeof scopedSearch?.households==='function'&&path==='/auth/workspace/search/scoped-households';
   const scopedSearchAction=Boolean(scopedReader)&&path==='/auth/workspace/search/scoped';
   const scopedOpenAction=Boolean(scopedReader)&&path==='/auth/workspace/search/scoped-open';
@@ -382,7 +383,7 @@ export function createPrivateSessionHttp({origin,api,calendarSelectionIO=null,ma
   const taskAction=allowTaskCompletion&&['/auth/workspace/tasks/review','/auth/workspace/tasks/complete','/auth/workspace/tasks/cancel'].includes(path);
   const itemColorOpen=allowCategoryColorPreferences&&path==='/auth/workspace/preferences/item-color';
   const settingsAction=itemColorOpen||allowPreferencesSave&&['/auth/workspace/preferences/review','/auth/workspace/preferences/save','/auth/workspace/preferences/cancel'].includes(path);
-  if(req.method!=='POST'||!scopedChoicesAction&&!scopedSearchAction&&!scopedOpenAction&&!documentAction&&!brokerageAction&&!routineProgressAction&&!holdingAction&&!categoryAction&&!billAction&&!incomeAction&&!manualBudgetAction&&!manualAccountAction&&!convergencePreviewAction&&!savedTransactionsAction&&!savedFinanceAction&&!savedMailAction&&!macPauseAction&&!macPreviewAction&&!calendarSelectionAction&&!savedSearchAction&&!projectAction&&!briefDateAction&&!recoveryAction&&!noteErasureAction&&!searchAction&&!projectReadAction&&!projectTasksSummaryAction&&!schoolSearchReadAction&&!projectOverviewAction&&!briefLayoutAction&&!widgetLayoutAction&&!briefWeekAction&&!quickAddLayoutAction&&!favoriteItemAction&&!favoritesAction&&!onboardingAction&&!calendarPresentationAction&&!calendarDayAction&&!schoolReadAction&&!schoolEditAction&&!schoolRecordsAction&&!commonProjectAction&&!commonTaskAction&&!noteCreateAction&&!taskEditAction&&!eventEditAction&&!taskCreateAction&&!listTemplateAction&&!eventCreateAction&&!noteEditAction&&!noteAction&&!taskReadAction&&!taskAction&&!settingsAction&&!['/auth/workspace/login','/auth/workspace/logout'].includes(path)){send(res,404,{error:'Preview route not available.'});return true;}
+  if(req.method!=='POST'||!scopedLockAction&&!scopedChoicesAction&&!scopedSearchAction&&!scopedOpenAction&&!documentAction&&!brokerageAction&&!routineProgressAction&&!holdingAction&&!categoryAction&&!billAction&&!incomeAction&&!manualBudgetAction&&!manualAccountAction&&!convergencePreviewAction&&!savedTransactionsAction&&!savedFinanceAction&&!savedMailAction&&!macPauseAction&&!macPreviewAction&&!calendarSelectionAction&&!savedSearchAction&&!projectAction&&!briefDateAction&&!recoveryAction&&!noteErasureAction&&!searchAction&&!projectReadAction&&!projectTasksSummaryAction&&!schoolSearchReadAction&&!projectOverviewAction&&!briefLayoutAction&&!widgetLayoutAction&&!briefWeekAction&&!quickAddLayoutAction&&!favoriteItemAction&&!favoritesAction&&!onboardingAction&&!calendarPresentationAction&&!calendarDayAction&&!schoolReadAction&&!schoolEditAction&&!schoolRecordsAction&&!commonProjectAction&&!commonTaskAction&&!noteCreateAction&&!taskEditAction&&!eventEditAction&&!taskCreateAction&&!listTemplateAction&&!eventCreateAction&&!noteEditAction&&!noteAction&&!taskReadAction&&!taskAction&&!settingsAction&&!['/auth/workspace/login','/auth/workspace/logout'].includes(path)){send(res,404,{error:'Preview route not available.'});return true;}
   if(req.headers.origin!==origin||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')||req.headers['x-cc-request']!=='workspace-session'||!c||req.headers['x-cc-csrf']!==c.csrf){if(process.env.CC_R12_SESSION_DIAGNOSTICS==='1'&&path==='/auth/workspace/records/deleted'){
    process.stderr.write(JSON.stringify({
     route:path,
@@ -395,16 +396,22 @@ export function createPrivateSessionHttp({origin,api,calendarSelectionIO=null,ma
    })+'\n');
   }send(res,403,{error:'Refresh this private sign-in page and try again.'});return true;}
   if(!commonTaskAction&&!convergencePreviewAction)clearCommonTaskPicker(c);
-  if(scopedChoicesAction||scopedSearchAction||scopedOpenAction){
+  if(scopedLockAction||scopedChoicesAction||scopedSearchAction||scopedOpenAction){
    const sessionId=c.sessionId,sequence=c.sequence;
    if(!sessionId){send(res,401,{error:'Sign in to search saved records.'});return true;}
    const current=()=>live(c)&&c.sessionId===sessionId&&c.sequence===sequence;
    try{
-    const fields=await body(req,scopedChoicesAction?[]:scopedSearchAction?['householdId','query']:['token']);
+    const fields=await body(req,(scopedLockAction||scopedChoicesAction)?[]:scopedSearchAction?['householdId','query']:['token']);
     const data=await sessions.readWithAccess(sessionId,async actor=>{
      const providerSession=verifiedProviderSession(actor.accessToken,actor.ownerId);
      if(!providerSession||!current())throw Error();
      const scopedActor={...actor,sessionId:providerSession};
+     if(scopedLockAction){
+      scopedReader.clear(c.id);
+      await scopedSearch.lock(scopedActor);
+      scopedReader.clear(c.id);
+      return {locked:true};
+     }
      if(scopedChoicesAction){
       const rows=await scopedSearch.households(scopedActor);
       if(!Array.isArray(rows)||rows.length>100)throw Error();
