@@ -444,3 +444,15 @@ anonymous cannot. The cleanup functions and retention readiness function
 are absent. The pg_cron extension is also absent. Hosted retention
 acceptance therefore remains pending installation of the reviewed SQL
 and verification with fictional fixtures. No database changes were made.
+
+### Scheduler activation verification
+
+A read-only recheck of the isolated target confirmed the batch cleanup
+and readiness functions are absent. The scheduler is a Node worker,
+and the integrated checkout calls its entry point only in tests.
+On this checkout all 16 worker and database checks passed with
+fictional records, covering scheduled cleanup, cursor isolation,
+retry, shutdown and rollback. Hosted activation remains unverified.
+It requires an approved installation of the retention SQL and a
+scheduler process configured for a disposable owner on the isolated
+target. No hosted state changed.
