@@ -333,3 +333,33 @@ categories case on `a9099e9e35ddda176828f98412d1407e40b69c73`. The clean
 checkout's Playwright last-run record shows passed status and no failed
 test IDs. Desktop and mobile Chromium coverage is complete for the four
 interpreted category filters on this checkpoint.
+
+### R13 integrated release candidate
+
+Integration commit `0f88274f8e591d4e5865e0c9a2165fd118e4f336` combines the
+protected search and current-owner checks from `48b6ca2`, the
+interpreted category and query checkpoints through `7a0aeed`, and
+device-local search history and Recently Viewed through `0644de3`.
+The earlier owner-confirmed `fb076b56bd63be91d42dfaaeb11f82a704a75acb`
+is the R12 acceptance revision and an ancestor of this candidate.
+Release confirmation is pending for candidate
+`3ef560e50176e2f636c2e67f1349eef89a50a28f`. Its only change after the
+integration commit is a deterministic clock in the School expiry test.
+
+On the integrated candidate, 386 focused local tests passed and the
+repository privacy check passed. The full suite passed 3,649/3,649 on
+the revised candidate after the first run exposed a wall-clock race in
+the School expiry test. Twelve browser cases were selected
+across desktop and mobile Chromium for School shortcuts, interpreted
+search, category search, search history and reopening an original from
+Recently Viewed. macOS denied Mach port registration (1100) before any
+test body ran. The prior native passes apply to the individual source
+checkpoints. For the integrated rerun:
+
+```sh
+cd ~/Developer/Curated-Chaos/.local/r13-release-integration && npm run test:browser -- --grep 'interpreted title search|interpreted task categories|category search opens|device activity opts|device viewing activity|universal School title search'
+```
+
+R13 stays Partial. Authorized Household and profile search, general
+lock enforcement, and remaining record-type coverage still need
+acceptance. The release branch and hosted systems were untouched.
