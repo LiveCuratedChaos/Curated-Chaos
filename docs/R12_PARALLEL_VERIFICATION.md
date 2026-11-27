@@ -708,3 +708,27 @@ opening Recently Deleted. The fictional note was listed in that tab.
 Closed the second tab and cancelled the first review. No approval was
 submitted. This verifies tab-local UI state with a shared cookie; direct
 foreign-session approval rejection remains covered by the local matrix.
+
+### Exact revision for final confirmation
+
+Confirm `fb076b56bd63be91d42dfaaeb11f82a704a75acb` on the separate
+`codex/r12-release-integration` branch. Compared with proposed
+`b0c28b2`, the only non-documentation differences are three test
+files covering missing-code validation, cross-tab Undo and deletion
+rejection with exact source and history preservation. No application,
+dependency, browser fixture or SQL inputs changed in this comparison.
+
+| Evidence | Applicability to fb076b5 |
+| --- | --- |
+| Full offline gate | 3,635/3,635 plus privacy, whitespace and launcher from 2e28a02. Complete tracked paths, modes and blobs outside docs match. |
+| Mac Chromium | All 12 prior passes carry forward. Compared with af890dc, the only change among browser, dependency and runtime paths is the retention worker, which the browser fixture does not mount. |
+| Hosted deletion, replay and bounded retention | Reused with the same application and SQL. |
+| Hosted scheduler | Reused from 6c4c6c7. Its worker, installation SQL and rollback SQL match the integration files byte-for-byte. |
+| Hosted rejection | Existing wrong-code preservation, expiry UI and session/tab UI evidence applies. Direct hosted expired, foreign/changed session, and source/history-drift approvals still lack a captured result. They are covered in the matched offline gate. |
+
+The remote release-readiness ref still points to
+ee868748301dccd0ec3baed3c982d05be887b3e7, the divergent snapshot
+described above. Its differing application inputs cannot inherit
+these passes as a whole. A decision to use that snapshot as the
+base would require a separate reconciliation and re-verification
+of affected paths. No changes were made to the release branch.

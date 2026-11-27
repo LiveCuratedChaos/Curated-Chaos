@@ -212,3 +212,8 @@ The isolated hosted scheduler passed at 6c4c6c7 with matching worker and
 SQL. Both ticks, exact history, drain and baseline rollback are recorded
 in the R12 verification record. Hosted rejection and final revision
 acceptance remain open.
+
+Current R12 confirmation target is fb076b56bd63be91d42dfaaeb11f82a704a75acb.
+Its 3,635-check offline result was matched across the entire tracked
+non-documentation tree. See the R12 verification record for carried
+evidence and the direct hosted rejection cases still open.
