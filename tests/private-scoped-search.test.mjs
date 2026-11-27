@@ -139,8 +139,13 @@ test('scoped project search and exact-original selection recheck the Work lock',
  await actor(db,i.a,i.sa);
  assert.deepEqual(await search(),[]);
  await administrator(db);
- await db.query("insert into cc_private.search_unlocks values ($1,$2,'Work',now()+interval '1 minute')",[i.sa,i.a]);
+ const issue=(session,profile)=>db.query(
+  'select cc_private.grant_scoped_search_unlock($1,$2,$3)>now() as issued',[session,profile,'Work']);
+ await assert.rejects(issue(i.sa,i.b),/Active profile session required/);
+ assert.deepEqual((await issue(i.sa,i.a)).rows,[{issued:true}]);
+ assert.deepEqual((await issue(i.sa,i.a)).rows,[{issued:true}]);
  await actor(db,i.a,i.sa);
+ await assert.rejects(issue(i.sa,i.a),/permission denied/);
  assert.deepEqual(await search(i.home),[]);
  const [selection]=await search();
  assert.equal(selection.type,'project');

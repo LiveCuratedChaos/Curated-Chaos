@@ -5,5 +5,6 @@ drop function public.cc_open_scoped_search_source(uuid,uuid);
 drop function public.cc_search_scoped_titles(uuid,text);
 drop function cc_private.current_scoped_search_records(uuid);
 drop function cc_private.search_section_unlocked(text);
+drop function cc_private.grant_scoped_search_unlock(uuid,uuid,text);
 drop table cc_private.search_unlocks;
 commit;

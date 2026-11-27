@@ -538,3 +538,12 @@ the database. The embedded regression verifies that another profile's
 lock leaves the current profile's grant intact and that the current
 profile's lock denies fresh search and prior selections. All 497
 focused local tests passed. Trusted grant issuance remains pending.
+
+The SQL draft now provides a privileged unlock issuer. It checks the
+exact active provider session and profile, validates the section through
+the table constraint, and sets a database-controlled two-minute deadline.
+Browser roles cannot call it. Local verification covers a wrong session
+owner, renewal, browser denial and revocation after opening an original.
+All 497 focused checks passed. The trusted runtime must still call this
+issuer after verified reauthentication and coordinate issuance with lock
+events. No hosted changes were made.

@@ -10,6 +10,29 @@ create table cc_private.search_unlocks (
 );
 revoke all on cc_private.search_unlocks from public, anon, authenticated;
 
+-- Called by the trusted lock runtime after reauthentication. The
+-- database supplies the deadline and verifies the provider session.
+create function cc_private.grant_scoped_search_unlock(p_session uuid, p_profile uuid, p_section text)
+returns timestamptz language plpgsql volatile security invoker set search_path=''
+as $$
+declare
+  deadline timestamptz := statement_timestamp()+interval '2 minutes';
+begin
+  perform 1 from auth.sessions s
+  where s.id=p_session and s.user_id=p_profile
+  for key share;
+  if not found then
+    raise exception 'Active profile session required';
+  end if;
+  insert into cc_private.search_unlocks(session_id,profile_id,section,expires_at)
+  values (p_session,p_profile,p_section,deadline)
+  on conflict (session_id,profile_id,section)
+  do update set expires_at=excluded.expires_at;
+  return deadline;
+end;
+$$;
+revoke all on function cc_private.grant_scoped_search_unlock(uuid,uuid,text) from public, anon, authenticated;
+
 -- One short-lived row per unlocked section. App lock clears all session rows.
 create function cc_private.search_section_unlocked(p_section text)
 returns boolean language sql stable security definer set search_path=''
