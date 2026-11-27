@@ -476,3 +476,25 @@ isolated project. After installation, check readiness and execute grants
 before running a bounded pass against fresh fictional fixtures for the
 disposable owner. Verify exact history, preservation of protected
 fixtures, retry behavior and rollback before recording acceptance.
+
+### Isolated hosted retention acceptance and rollback
+
+On Nov 27, 2026, following Sam's approval, Supabase applied the pinned
+retention draft as r12_isolated_retention_acceptance to raiuyopzigtkorijzdrz
+only. Readiness returned true and the grants check found no anon or
+authenticated EXECUTE access to the three retention functions.
+
+A bounded note batch in a rollback-only fixture transaction examined
+two expired notes and removed one. The Favorites-linked note and the
+in-window note remained. The removed note had one DELETE history version
+with the expected fictional title and body. Retrying the batch examined
+one and removed zero, and the DELETE version count stayed at one.
+Transaction rollback left zero fixture sources and zero fixture versions.
+
+Supabase then applied the pinned rollback draft as
+r12_isolated_retention_acceptance_rollback. The post-rollback check found
+zero retention functions, two enabled guards, and the original two
+workspace rows. The comparison note source and history digests matched
+the previous hosted checkpoint. The scheduler stayed inactive. This
+verifies the isolated hosted retention SQL and rollback. Production and
+the final release target were outside this run.
