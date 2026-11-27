@@ -225,3 +225,18 @@ loopback listener restriction. The earlier embedded SQL erasure test
 still passed in the wider run. A hosted run requires a named approved
 target, a server-side bootstrap with its database and Auth adapters,
 and a disposable enrolled account. No hosting or schema changes were made.
+
+## Hosted candidate configuration preflight
+
+The configuration factory reuses the target-pinned R02 RPC transport for
+durable session storage. It accepts only a project reference matching
+the explicit approval and the server-supplied database adapter reference,
+and refuses the original project. Sign-in is restricted to the disposable
+email and owner UUID; erasure SQL is restricted to that owner. Configuration
+construction sends no provider or database requests. All 23 focused
+configuration, session, route and erasure checks passed.
+
+The configured factory remains unbound. A hosted run still needs the
+approved isolated project reference, a server-side database connection
+confirmed to point there, private credentials and the disposable enrolled
+account. No live settings, schema, or records changed.
