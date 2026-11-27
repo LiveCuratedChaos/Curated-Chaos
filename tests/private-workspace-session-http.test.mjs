@@ -491,3 +491,53 @@ test('career searches open only the eligible original and refuse earlier selecti
   assert.deepEqual(JSON.parse((await search()).body).results,[]);
  }
 });
+
+test('opt-in scoped search binds opaque selections to the verified profile and rechecks the original on open',async t=>{
+ const householdId='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+ const sessionId='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+ const original={record_id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',record_type:'note',
+  section:'Home',title:'Fictional shared note'};
+ const accessToken='header.'+Buffer.from(JSON.stringify({sub:owner,session_id:sessionId})).toString('base64url')+'.fixture';
+ let allowed=true,searches=0,opens=0;
+ const off=await setup(t,{allowSearch:true,allowBriefRead:true});
+ const request=(s,path,body,headers=s.headers)=>call(s.router,'/auth/workspace/search/'+path,{method:'POST',headers,body});
+ assert.equal((await request(off,'scoped',{query:'fictional'})).status,404);
+ const s=await setup(t,{allowSearch:true,allowBriefRead:true,scopedSearch:{
+  async searchTitles(actor,scope){
+   assert.deepEqual(actor,{ownerId:owner,sessionId,accessToken});
+   assert.deepEqual(scope,{householdId,query:'fictional'});
+   searches++;
+   return allowed?[original]:[];
+  },
+  async openSource(actor,scope){
+   assert.deepEqual(actor,{ownerId:owner,sessionId,accessToken});
+   assert.deepEqual(scope,{householdId,recordId:original.record_id});
+   opens++;
+   return allowed?[original]:[];
+  }
+ }});
+ const search=()=>request(s,'scoped',{householdId,query:'fictional'});
+ assert.equal((await search()).status,401);
+ const signIn=s.api.signIn;
+ s.api.signIn=async(...args)=>({...await signIn(...args),accessToken});
+ await call(s.router,'/auth/workspace/login',{method:'POST',headers:s.headers,body:{email:'fictional@example.test',password:'fixture'}});
+ assert.equal((await request(s,'scoped',{householdId,query:'fictional',ownerId:owner})).status,409);
+ assert.equal((await request(s,'scoped',{householdId,query:'fictional'},{...s.headers,'x-cc-csrf':'incorrect'})).status,403);
+ assert.equal(searches,0);
+ const first=await search();
+ assert.equal(first.status,200);
+ assert.doesNotMatch(first.body,new RegExp(original.record_id));
+ const [{token}]=JSON.parse(first.body).results;
+ const open=()=>request(s,'scoped-open',{token});
+ const selected=await open();
+ assert.equal(selected.status,200);
+ assert.deepEqual(JSON.parse(selected.body).source,{type:'note',section:'Home',title:original.title});
+ allowed=false;
+ const denied=await open();
+ assert.equal(denied.status,409);
+ assert.doesNotMatch(denied.body,/Fictional shared note/);
+ assert.equal(opens,2);
+ assert.equal((await open()).status,409);
+ assert.equal(opens,2);
+ assert.deepEqual(JSON.parse((await search()).body),{results:[]});
+});

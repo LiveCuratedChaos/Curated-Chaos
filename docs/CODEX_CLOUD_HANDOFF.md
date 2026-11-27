@@ -462,3 +462,18 @@ Finance records still need source-specific discovery and original readers
 bound to the trusted lock runtime. The scoped draft has no live route
 and does not return full record bodies. Existing private owner-only tests
 do not establish live Household or lock acceptance.
+
+### R13 scoped search HTTP routes
+
+The opt-in workspace routes now connect scoped search and selection
+opening to the existing cookie session and request protection. The
+server derives the profile and provider session from verified session
+data. The client can specify a Household scope and query, or an opaque
+selection to open. Opening invokes current authorization again.
+The focused run passed 144 tests, including the embedded membership,
+permission and lock transitions and signed-in HTTP tests for denied
+stale results, spoofed profile fields and request protection.
+
+The routes require a configured scoped authorization source. Browser
+controls, the full original-record view and trusted lock grant issuance
+remain open. The development route tests used fictional data.
