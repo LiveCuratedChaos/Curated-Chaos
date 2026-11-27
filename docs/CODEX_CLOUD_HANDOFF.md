@@ -270,11 +270,12 @@ owner-private source readers and open the original selected records. New
 layouts start empty and keep existing Tasks and Notes lists in place.
 
 All 141 focused widget, project-overview, and workspace Brief checks passed
-locally. The new signed-in Tasks and Notes cross-page scenario is prepared
-for desktop and mobile Chromium. Both browser processes stopped at macOS
-Mach bootstrap permission error 1100 before executing the scenario. Run
-`npm run test:browser -- --grep 'Tasks and Notes widgets reopen'` from
-Mac Terminal in this checkout to verify both variants.
+at `339b3e1`. The explicit layout-picker labels at `c98b51c` passed all 17
+focused layout tests. The Mac Terminal rerun of
+`npm run test:browser -- --grep 'Tasks and Notes widgets reopen'` reported
+2 of 2 passes at `c98b51c`, one each in desktop and mobile Chromium.
+The scenario verifies reviewed layout saves, persistence across reloads,
+and reopening the same original project and task from both pages.
 
 ### R14 linked-task progress indicators
 
