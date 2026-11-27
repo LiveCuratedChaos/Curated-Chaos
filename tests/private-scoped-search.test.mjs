@@ -90,3 +90,25 @@ test('scoped search and original resolution enforce current profile, Household g
  await db.exec(await draft('private_scoped_search_rollback'));
  assert.equal((await db.query('select count(*)::int as count from public.cc_records')).rows[0].count,7);
 });
+
+test('a denied reopen retires the selection even while an earlier source read is pending',async t=>{
+ const original={record_id:i.home,record_type:'note',section:'Home',title:'Fictional protected original'};
+ let finish,reads=0;
+ const reader=createPrivateScopedSearchReader({
+  searchTitles:async()=>[original],
+  openSource:async()=>{
+   reads++;
+   if(reads===1)return new Promise(resolve=>{finish=resolve;});
+   return [];
+  }
+ });
+ t.after(()=>reader.dispose());
+ const profile={ownerId:i.b,sessionId:i.sb,accessToken:'fictional session'};
+ const [choice]=await reader.search('view',profile,{householdId:i.home,query:'fictional'},Date.now()+60000);
+ const pending=reader.open('view',profile,choice.token);
+ await assert.rejects(reader.open('view',profile,choice.token),/Source unavailable/);
+ finish([original]);
+ await assert.rejects(pending,/Source unavailable/);
+ await assert.rejects(reader.open('view',profile,choice.token),/Source unavailable/);
+ assert.equal(reads,2);
+});

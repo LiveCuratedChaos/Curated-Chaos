@@ -48,7 +48,7 @@ export function createPrivateScopedSearchReader({searchTitles,openSource,now=Dat
   assertActor(actor);
   const state=selections.get(context);
   const selected=state?.actions.get(token);
-  const current=()=>selections.get(context)===state&&state.deadline>now();
+  const current=()=>selections.get(context)===state&&state.deadline>now()&&state.actions.get(token)===selected;
   if(!selected||!current()||state.ownerId!==actor.ownerId||state.sessionId!==actor.sessionId)throw Error('Source unavailable.');
   let rows;
   try{rows=await openSource(actor,{householdId:state.householdId,recordId:selected.id});}

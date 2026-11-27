@@ -440,3 +440,25 @@ policy and signed-in HTTP suites passed 142/142.
 The adapter resolves authorized original metadata. Wiring the live
 search and full record view still depends on the trusted lock runtime
 and application routes. No hosted SQL or release changes were made.
+
+### R13 protected record coverage and revoked selections
+
+The combined candidate already contains protected title search and
+original readers for tasks (including routines, groceries, cleaning and
+deliveries), notes, events, projects (including Home maintenance, career
+goals and job applications), and School programs and courses. Document
+name and text searches use the protected Library workflow. The scoped
+profile and Household SQL draft covers task, note and event metadata.
+
+A denied scoped reopen now retires the selection for reads already in
+flight as well as future reads. The regression delays an authorized
+reply, denies a second request, and verifies the delayed reply and later
+attempts return no original metadata. All 148 focused scoped access,
+signed-in HTTP, project-reader and document-text tests passed.
+
+R13 remains Partial. The approved blueprint describes the eligible
+inventory broadly. Domain types such as nested School assessments and
+Finance records still need source-specific discovery and original readers
+bound to the trusted lock runtime. The scoped draft has no live route
+and does not return full record bodies. Existing private owner-only tests
+do not establish live Household or lock acceptance.
