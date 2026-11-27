@@ -833,3 +833,14 @@ history digests matched before and after both requests. The public
 response is generic and does not expose the provider's internal status.
 Post-review source and history drift remain the only direct hosted cases
 open. R12 is Partial on confirmed revision fb076b5.
+
+### Hosted post-review history change
+
+Sam reported the hosted history-advanced result from helper 2447335:
+HTTP 409, preserved=true, stepUpObserved=true, fictional fixture
+a51e64f8-f071-4e4b-8664-39ba5d117c94. The helper verified that history
+advanced after review, that a provider step-up was observed, and that
+the exact source and ledger digests matched the post-change baseline
+after the rejected approval. The deletion runtime matches confirmed
+revision fb076b5. The source-restored result line has not been supplied.
+This run leaves fictional fixtures for evidence; no cleanup was run.
