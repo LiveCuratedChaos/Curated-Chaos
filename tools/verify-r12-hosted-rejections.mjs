@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
+import {randomUUID} from 'node:crypto';
+import {createInterface} from 'node:readline/promises';
 import {readFile} from 'node:fs/promises';
 import {request} from 'node:https';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -43,23 +45,27 @@ function session(cookie = "", csrf = "") {
   return call;
 }
 
-function snapshot() {
+function snapshot(id=fixture,title="R12 fictional note",requireRemoved=true) {
   const sql = `select json_build_object('source',(select md5(to_jsonb(r)::text)
-  from public.cc_records r where owner_id='${owner}' and id='${fixture}'
-    and deleted_at is not null and payload->>'fictional'='true' and payload->>'title'='R12 fictional note'),
+  from public.cc_records r where owner_id='${owner}' and id='${id}'
+    and (${requireRemoved?'deleted_at is not null':'true'}) and payload->>'fictional'='true' and payload->>'title'='${title}'),
   'history',(select md5(jsonb_agg(to_jsonb(v) order by id)::text)
-    from cc_private.record_versions v where owner_id='${owner}' and record_id='${fixture}'),
+    from cc_private.record_versions v where owner_id='${owner}' and record_id='${id}'),
   'versions',(select count(*) from cc_private.record_versions
-    where owner_id='${owner}' and record_id='${fixture}'));`;
+    where owner_id='${owner}' and record_id='${id}'));`;
+  return JSON.parse(database(sql));
+}
+
+function database(sql) {
   try {
-    return JSON.parse(execFileSync('/Applications/Postgres.app/Contents/Versions/19/bin/psql',
+    return execFileSync('/Applications/Postgres.app/Contents/Versions/19/bin/psql',
       ['-XqAtw','-v','ON_ERROR_STOP=1','-c',sql],{
         encoding:'utf8',timeout:12000,stdio:['ignore','pipe','pipe'],env:{
           PGHOST:'db.raiuyopzigtkorijzdrz.supabase.co',PGUSER:'postgres',PGDATABASE:'postgres',
           PGSSLMODE:'verify-full',PGSSLROOTCERT:'/Users/sam/Downloads/prod-ca-2021 (3).crt',
           PGCONNECT_TIMEOUT:'8',PGPASSWORD:dbPassword,
         },
-      }));
+      }).trim();
   } catch (error) {
     const details = String(error.stderr ?? '');
     const reason = [
@@ -72,7 +78,7 @@ function snapshot() {
       ?? (error.code === 'ENOENT' ? 'Postgres.app psql was not found'
         : error.code === 'ETIMEDOUT' ? 'database connection or query timed out'
         : 'query failed or returned an unexpected result');
-    throw Error(`Read-only isolated database comparison failed: ${reason}.`);
+    throw Error(`Isolated database operation failed: ${reason}.`);
   }
 }
 
@@ -82,14 +88,14 @@ async function login(call) {
   if(result.status!==200||result.data.user?.id!==owner) throw Error('Disposable sign-in failed.');
 }
 
-async function prepare(call) {
+async function prepare(call,title="R12 fictional note",versions=1) {
   const list = await call('records/deleted',{offset:0});
   assert.equal(list.status,200);
-  const matches = list.data.records.filter(item=>item.type==='note'&&item.title==='R12 fictional note');
+  const matches = list.data.records.filter(item=>item.type==='note'&&item.title===title);
   assert.equal(matches.length,1);
   const review = await call('notes/erasure-prepare',{selection:matches[0].recordToken});
   assert.equal(review.status,200);
-  assert.equal(review.data.retainedVersions,1);
+  assert.equal(review.data.retainedVersions,versions);
   return review.data;
 }
 
@@ -130,7 +136,55 @@ async function followUp() {
   }
 }
 
-if(process.argv.includes('--follow-up')) {
+async function driftChecks() {
+  assert.ok(process.stdin.isTTY,'Use Mac Terminal for authenticator prompts.');
+  const prompt=createInterface({input:process.stdin,output:process.stdout});
+  try {
+    for(const change of ['source-restored','history-advanced']) {
+      const call=session();
+      try {
+        await login(call);
+        const id=randomUUID();
+        const title='R12 fictional drift '+id;
+        const scope=`id='${id}' and owner_id='${owner}' and payload->>'fictional'='true' and payload->>'title'='${title}'`;
+        database(`begin; insert into public.cc_records(id,owner_id,visibility,section,item_type,origin,payload)
+          values('${id}','${owner}','private','Personal Life','note','PRIVATE_COOKIE_NOTE_CREATE',
+            jsonb_build_object('fictional',true,'title','${title}','body','Fictional original'));
+          update public.cc_records set deleted_at=clock_timestamp() where ${scope}; commit;`);
+        const reviewed=snapshot(id,title);
+        assert.ok(reviewed.source && reviewed.history && reviewed.versions>=1);
+        const {reviewId}=await prepare(call,title,reviewed.versions);
+        database(`begin; update public.cc_records set deleted_at=null where ${scope};
+          ${change==='history-advanced'?`
+          update public.cc_records set payload=jsonb_set(payload,'{body}',to_jsonb('Fictional revised body'::text)) where ${scope};
+          update public.cc_records set deleted_at=clock_timestamp() where ${scope};`:''}
+          commit;`);
+        const before=snapshot(id,title,change==='history-advanced');
+        assert.ok(before.source && before.history && before.source!==reviewed.source);
+        if(change==='history-advanced') assert.ok(before.versions>reviewed.versions);
+        const upgraded=()=>database(`select count(*) from auth.sessions where user_id='${owner}' and aal='aal2';`);
+        const previous=Number(upgraded());
+        const code=(await prompt.question(`Enter a fresh authenticator code for ${change} (fictional fixture only): `)).trim();
+        assert.match(code,/^\d{6}$/);
+        const response=await call('notes/erasure-approve',{reviewId,approved:true,code});
+        const preserved=JSON.stringify(snapshot(id,title,change==='history-advanced'))===JSON.stringify(before);
+        const stepUpObserved=Number(upgraded())>previous;
+        console.log(JSON.stringify({case:change,http:response.status,preserved,stepUpObserved,fixture:id}));
+        assert.equal(preserved,true);
+        assert.equal(response.status,409);
+        assert.equal(stepUpObserved,true,'Authenticator upgrade was not observed; the refusal is inconclusive.');
+      } finally {
+        await call('logout',{}).catch(()=>{});
+      }
+    }
+  } finally {
+    prompt.close();
+  }
+}
+
+if(process.argv.includes('--drift')) {
+  await driftChecks();
+} else if(process.argv.includes('--follow-up')) {
   await followUp();
 } else {
 const primary=session(), separate=session();
