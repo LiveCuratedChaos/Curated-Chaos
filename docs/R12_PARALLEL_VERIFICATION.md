@@ -357,3 +357,18 @@ versions for fixture 88888888-8888-4888-8888-888888888888. The comparison
 note's source and history digests still matched the prior checkpoint.
 This closes hosted permanent note deletion and approval replay evidence.
 Retention scheduling remains verified locally.
+
+### Isolated hosted restore-window and permission check
+
+Read-only checks on raiuyopzigtkorijzdrz confirmed the restore-window
+and history-capture triggers are enabled. The authenticated role could
+evaluate the installed restore-window predicate. Across the spring
+daylight-saving change it returned true at exactly 2,160 hours and false
+one millisecond later. Anon cannot execute it. Neither anon nor
+authenticated can execute the erasure inventory, review, writer or
+restore guard function. No schema, scheduler or fixture changes ran.
+
+The integrated native concurrency rerun stopped at Postgres initdb
+before executing test bodies because the Mac execution sandbox denied
+shared-memory allocation. The prior native Work attachment and widget
+passes remain recorded at 62a9ff6.
