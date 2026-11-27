@@ -1,7 +1,7 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {verifiedProviderSession} from './private-note-erasure-session.mjs';
 
-const sections=['Home','Personal Life','Work','School','Calendar'];
+const sections=['Home','Personal Life','Work','School','Calendar','Documents'];
 
 export async function unlockScopedSearch({sessions,verifyStepUp,readLockVersion,issue,sessionId,section,code,current,now=Date.now}){
  if(!sections.includes(section)||typeof code!=='string'||!/^\d{6}$/.test(code)||!current())throw Error('Search unlock unavailable.');

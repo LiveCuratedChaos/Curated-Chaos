@@ -4,7 +4,7 @@ begin;
 create table cc_private.search_unlocks (
   session_id uuid not null,
   profile_id uuid not null,
-  section text not null check (section in ('Home','Personal Life','Work','School','Calendar')),
+  section text not null check (section in ('Home','Personal Life','Work','School','Calendar','Documents')),
   expires_at timestamptz not null,
   primary key (session_id, profile_id, section)
 );
@@ -75,7 +75,7 @@ grant execute on function cc_private.search_section_unlocked(text) to authentica
 create function public.cc_unlocked_search_sections()
 returns text[] language sql stable security invoker set search_path=''
 as $$
-  select array(select section from unnest(array['Home','Personal Life','Work','School','Calendar']) as sections(section)
+  select array(select section from unnest(array['Home','Personal Life','Work','School','Calendar','Documents']) as sections(section)
     where cc_private.search_section_unlocked(section));
 $$;
 revoke all on function public.cc_unlocked_search_sections() from public, anon;

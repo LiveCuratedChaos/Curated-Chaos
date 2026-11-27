@@ -580,8 +580,8 @@ test('legacy title search and its note selection respect current scoped section 
  assert.deepEqual(JSON.parse(refreshed.body).results,[]);
 });
 
-test('lock-aware document routes fail closed because originals have no authoritative lock section',async t=>{
- const sections=['Home','Personal Life','Work','School','Calendar'];
+test('the Documents lock hides Library searches and refuses earlier original selections',async t=>{
+ let sections=['Home','Personal Life','Work','School','Calendar'];
  const s=await setup(t,{allowBriefRead:true,allowSearch:true,allowDocuments:true,scopedSearch:{
   searchTitles:async()=>[],openSource:async()=>[],unlockedSections:async()=>sections
  }});
@@ -595,6 +595,53 @@ test('lock-aware document routes fail closed because originals have no authorita
   assert.equal((await post('documents/'+path,body)).status,409,path);
  }
  assert.equal(s.state.documentReads,undefined);
+ const {createDocumentFixture}=await import('../tools/document-library-fixture.mjs');
+ const {schoolGuidePdf}=await import('./fixtures/school-guide-pdf.mjs');
+ const storage=createDocumentFixture();
+ Object.assign(s.api.documentStorage,storage);
+ const bytes=schoolGuidePdf([['Fictional document contents']]);
+ const fields={name:'Fictional Library.pdf',folder:'',tags:[],mime:'application/pdf',bytes:bytes.length};
+ const actor={ownerId:owner};
+ const prepared=await storage.prepare(actor,fields,bytes.toString('base64'));
+ await storage.save(actor,prepared.row);
+
+ sections=['Documents'];
+ const list=await post('documents/list',{offset:0});
+ assert.equal(list.status,200);
+ const search=()=>post('documents/search',{filter:{text:'Fictional Library',collection:'all'},direction:'first'});
+ const found=await search();
+ assert.equal(found.status,200);
+ const [document]=JSON.parse(found.body).documents;
+ assert.equal(document.name,fields.name);
+ const download=()=>post('documents/download',{choice:document.choice});
+ const opened=await download();
+ assert.equal(opened.status,200);
+ assert.equal(JSON.parse(opened.body).data,bytes.toString('base64'));
+ const textResult=await post('documents/search-text',{query:'document contents',direction:'first',continuation:null});
+ assert.equal(textResult.status,200);
+ const [match]=JSON.parse(textResult.body).documents;
+ assert.deepEqual(match.pages,[1]);
+ const openText=()=>post('documents/text',{choice:match.choice,page:1,query:'document contents'});
+ assert.match(JSON.parse((await openText()).body).text,/Fictional document contents/);
+
+ const read=s.api.documentStorage.read;
+ let resume,started;
+ const pendingRead=new Promise(resolve=>{started=resolve;});
+ s.api.documentStorage.read=async(...args)=>{
+  await new Promise(resolve=>{resume=resolve;started();});
+  return read(...args);
+ };
+ const inFlight=post('documents/download',{choice:match.choice});
+ await pendingRead;
+ sections=['Home','Personal Life','Work','School','Calendar'];
+ resume();
+ const stale=await inFlight;
+ assert.equal(stale.status,409);
+ assert.doesNotMatch(stale.body,/Fictional Library|data/);
+ for(const denied of [await search(),await download(),await openText(),await post('documents/search-text',{query:'Fictional',direction:'first'})]){
+  assert.equal(denied.status,409);
+  assert.doesNotMatch(denied.body,/Fictional Library|document contents/);
+ }
  assert.equal((await post('documents/close',{})).status,200);
 });
 

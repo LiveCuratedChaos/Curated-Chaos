@@ -40,7 +40,8 @@ export function createPrivateSavedSearches({api,now=Date.now,idFactory=randomUUI
  const categories=['Home','Personal Life','Work','School','Calendar'];
  function matchesUnlocked(unlocked,filters){
   if(unlocked===null)return true;
-  if(!unlocked.includes('Personal Life')||isDocumentShortcut(filters))return false;
+  if(!unlocked.includes('Personal Life'))return false;
+  if(isDocumentShortcut(filters))return unlocked.includes('Documents');
   const implied=filters.type==='note'?'Personal Life':filters.type==='event'?'Calendar':
    isSchoolSearchType(filters.type)?'School':filters.type==='home-maintenance'?'Home':
    ['career-goal','job-application'].includes(filters.type)?'Work':null;

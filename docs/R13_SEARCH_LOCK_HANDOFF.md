@@ -27,3 +27,20 @@ A same-origin broadcast sends only the lock signal. Receiving tabs clear search 
 188 focused Node checks passed, including signed-in HTTP lock checks, document filing and content search, and interpreted-filter checks. All six selected Playwright cases stopped at Chromium startup with macOS Mach port permission denied before any browser test body ran. The local directory named final candidate is at 4573d17 and predates these changes. Release acceptance remains open until the intended revision includes the changes and the selected browser cases pass there.
 
 The subsequent Mac Terminal rerun reported all six selected Playwright cases passing on ee82b46. It covered desktop and mobile Chromium for cross-tab relock, scoped-search controls, and interpreted title search. The scoped browser cases use fictional route fixtures. The local final candidate remains at 4573d17, so these results are recorded against ee82b46.
+
+## Documents lock
+
+The owner-private Library spans folders and linked areas, so Documents
+has its own section unlock. A folder, tag or linked record does not
+authorize Library access. Saved document shortcuts also require Personal
+Life access, and School document-link review requires School access.
+The Documents unlock is issued and revoked through the same verified
+session functions as existing section unlocks.
+
+The signed-in HTTP test verified name and full-text results, exact
+original bytes and selected page text with Documents unlocked. Relock
+blocked fresh queries and earlier choices and withheld a download
+already in flight. Embedded SQL verified that granting Documents does
+not unlock an ordinary record section. All 251 focused tests passed.
+The SQL draft has changed since the earlier native test. Hosted
+installation and final candidate browser acceptance remain pending.

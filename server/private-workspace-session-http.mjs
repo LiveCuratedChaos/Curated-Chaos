@@ -75,7 +75,7 @@ export function createPrivateSessionHttp({origin,api,calendarSelectionIO=null,ma
  async function searchUnlockedSections(actor){
   if(!scopedSearch?.unlockedSections)return null;
   const sections=await scopedSearch.unlockedSections(actor);
-  if(!Array.isArray(sections)||sections.some(section=>!searchSections.includes(section)))throw Error('Search locks unavailable.');
+  if(!Array.isArray(sections)||sections.some(section=>section!=='Documents'&&!searchSections.includes(section)))throw Error('Search locks unavailable.');
   return sections;
  }
  async function checkSearchSection(actor,section){
@@ -90,9 +90,17 @@ export function createPrivateSessionHttp({origin,api,calendarSelectionIO=null,ma
   const required=action==='read'?[context.searchProjectSection]:searchSections;
   if(context.scopedLockPending||required.some(section=>!sections.includes(section)))throw Error('Project search scope locked.');
  }
- // Document metadata has no authoritative lock section. Match the saved document-search policy.
- async function checkDocumentSearch(actor){
-  if(await searchUnlockedSections(actor)!==null)throw Error('Document search scope unavailable.');
+ // The owner-private Library spans folders and linked record areas.
+ const checkDocumentSearch=actor=>checkSearchSection(actor,'Documents');
+ async function checkSchoolDocumentSearch(actor){
+  await checkDocumentSearch(actor);
+  await checkSearchSection(actor,'School');
+ }
+ async function readDocumentSearch(actor,read){
+  await checkDocumentSearch(actor);
+  const value=await read();
+  await checkDocumentSearch(actor);
+  return value;
  }
  if(scopedReader&&!allowSearch)throw Error('Scoped search requires workspace search.');
  if(typeof allowConvergencePreview!=='boolean'||allowConvergencePreview&&(!allowBriefRead||!allowProjects||typeof api?.listWorkspaceConvergenceRecords!=='function'))throw Error('Explicit read-only convergence scope and adapter required.');
@@ -507,20 +515,20 @@ export function createPrivateSessionHttp({origin,api,calendarSelectionIO=null,ma
   if(savedTransactionsAction){if(!c.sessionId){send(res,401,{error:'Sign in to view saved transactions.'});return true;}try{const values=await body(req,['offset']),offset=values.offset??0;if(!Number.isInteger(offset)||offset<0||offset>480||offset%20||values.offset===null)throw Error();const n=c.sequence,result=await sessions.readWithAccess(c.sessionId,async actor=>privateSavedFinanceTransactions(await savedTransactionReader(actor,{offset}),actor.ownerId,{now:now(),expiresAt:c.expiresAt,offset}));if(!live(c)||c.sequence!==n)throw Error();send(res,200,result);}catch{send(res,409,{error:'Saved transactions could not be verified. No bank was refreshed or records changed.'});}return true;}
   if(documentMatchAction){
    if(!c.sessionId){send(res,401,{error:'Sign in to review document links.'});return true;}
-   const sequence=c.sequence,save=path.endsWith('/school-match-save');let writing=null;
+   const sequence=c.sequence,lockGeneration=c.scopedLockGeneration,save=path.endsWith('/school-match-save');let writing=null;
    try{
     const values=await body(req,save?['reviewId','approved']:['choice']);
-    if(!live(c)||sequence!==c.sequence||c.recordChanging||Object.keys(values).length!==(save?2:1))throw Error();
-    const marker=c.documentMatchOperation={},current=()=>live(c)&&sequence===c.sequence&&c.documentMatchOperation===marker&&(!c.recordChanging||c.recordChanging===writing);
+    if(!live(c)||sequence!==c.sequence||c.scopedLockPending||lockGeneration!==c.scopedLockGeneration||c.recordChanging||Object.keys(values).length!==(save?2:1))throw Error();
+    const marker=c.documentMatchOperation={},current=()=>live(c)&&sequence===c.sequence&&!c.scopedLockPending&&lockGeneration===c.scopedLockGeneration&&c.documentMatchOperation===marker&&(!c.recordChanging||c.recordChanging===writing);
     const claim=c.schoolDocumentMatch;c.schoolDocumentMatch=null;
     if(save){
      if(!claim||values.approved!==true||claim.id!==values.reviewId)throw Error();
      c.recordChanging=writing={};
-     const result=await sessions.writeWithAccess(c.sessionId,async actor=>{await checkDocumentSearch(actor);return current()&&actor.ownerId===claim.owner&&claim.expiresAt>now();},
-      async actor=>{await checkDocumentSearch(actor);if(!current())throw Error();return schoolDocumentMatch.save(c,actor,claim,current);});
+     const result=await sessions.writeWithAccess(c.sessionId,async actor=>{await checkSchoolDocumentSearch(actor);return current()&&actor.ownerId===claim.owner&&claim.expiresAt>now();},
+      async actor=>{await checkSchoolDocumentSearch(actor);if(!current())throw Error();return schoolDocumentMatch.save(c,actor,claim,current);});
      if(!current())throw Error();schoolReader.clear(c.id);clearSchoolEdits(c);searchSchoolReader?.clear(c.id);commonProjects?.clear(c.id);send(res,200,result);
     }else{
-     const result=await sessions.readWithAccess(c.sessionId,async actor=>{await checkDocumentSearch(actor);return schoolDocumentMatch.preview(c,actor,values.choice,current);});
+     const result=await sessions.readWithAccess(c.sessionId,async actor=>{await checkSchoolDocumentSearch(actor);const result=await schoolDocumentMatch.preview(c,actor,values.choice,current);await checkSchoolDocumentSearch(actor);return result;});
      if(!current())throw Error();send(res,200,result);
     }
    }catch{send(res,409,{error:save?'Could not confirm the guide link. Check School Library before retrying.':'Reopen the file to check its School link.'});}
@@ -530,7 +538,7 @@ export function createPrivateSessionHttp({origin,api,calendarSelectionIO=null,ma
   if(documentAction){
    c.documentMatchOperation=null;c.schoolDocumentMatch=null;documentSchoolReader?.clear(c.id);
    if(!c.sessionId){send(res,401,{error:'Sign in to open your documents.'});return true;}
-   const action=path.split('/').at(-1),n=c.sequence,current=()=>live(c)&&c.sequence===n;
+   const action=path.split('/').at(-1),n=c.sequence,lockGeneration=c.scopedLockGeneration,current=()=>live(c)&&c.sequence===n&&!c.scopedLockPending&&lockGeneration===c.scopedLockGeneration;
    let marker;
    try{
     const fields={'search-offer':[],list:['offset'],review:['fields','data'],organize:['choice','changes'],search:['filter','direction'],'search-text':['query','direction','continuation'],save:['approved','reviewId'],download:['choice'],text:['choice','page','query'],suggest:['choice'],'suggestion-review':['choice','suggestion'],close:[]};
@@ -545,8 +553,7 @@ export function createPrivateSessionHttp({origin,api,calendarSelectionIO=null,ma
       await checkDocumentSearch(actor);
       if(!current())return false;claim=documents.claim(c.id,actor.ownerId,values.reviewId);return true;
      },async actor=>{await checkDocumentSearch(actor);if(!current())throw Error();return documents.save(claim,actor);});
-    }else result=await sessions.readWithAccess(c.sessionId,async actor=>{
-     await checkDocumentSearch(actor);
+    }else result=await sessions.readWithAccess(c.sessionId,actor=>readDocumentSearch(actor,async()=>{
      if(!current())throw Error();
      if(action==='list')return documents.list(c.id,actor,values.offset,c.expiresAt);
      if(action==='review')return documents.prepare(c.id,actor,values.fields,values.data);
@@ -563,7 +570,7 @@ export function createPrivateSessionHttp({origin,api,calendarSelectionIO=null,ma
      if(action==='text')return reader.readText(c.id,actor,values);
      if(action==='download')return reader.download(c.id,actor,values.choice);
      throw Error();
-    });
+    }));
     if(!current()||documentOffer&&!savedSearches.offerCurrent(c.id,result.saveSearchToken))throw Error();send(res,200,result);
    }catch{send(res,409,{error:action==='save'?'Could not confirm the document save. Reopen the library to check.':'Could not verify the private document request.'});}
    finally{if(marker&&c.recordChanging===marker)c.recordChanging=null;}
@@ -830,8 +837,11 @@ export function createPrivateSessionHttp({origin,api,calendarSelectionIO=null,ma
   if(favoriteItemAction){
    const [service,field]=favoriteItem;
    if(!c.sessionId){send(res,401,{error:'Sign in to view favorite items.'});return true;}
-   const operation=favoriteItemRoute[2],seq=c.sequence;
-   const current=()=>live(c)&&c.sequence===seq;
+   const operation=favoriteItemRoute[2],seq=c.sequence,lockGeneration=c.scopedLockGeneration;
+   const documentFavorite=field==='documentReadToken';
+   const current=()=>live(c)&&c.sequence===seq&&
+    (!documentFavorite||!c.scopedLockPending&&c.scopedLockGeneration===lockGeneration);
+   const readFavorite=(actor,read)=>documentFavorite?readDocumentSearch(actor,read):read();
    const changing=()=>c.recordChanging||c.saving||c.noteSaving||c.taskSaving||c.taskCreating||c.eventCreating||c.taskEditing||c.eventEditing||c.noteCreating;
    let attempted=false,marker=null;
    try{
@@ -842,10 +852,10 @@ export function createPrivateSessionHttp({origin,api,calendarSelectionIO=null,ma
     if(operation==='save'){
      if(values.approved!==true)throw Error();
      c.recordChanging=marker={};let claim;
-     result=await sessions.writeWithAccess(c.sessionId,async actor=>{if(!current()||c.recordChanging!==marker)return false;claim=service.claim(c.id,actor,values.reviewId);return service.authorize(claim,actor);},async actor=>{if(!current()||c.recordChanging!==marker)throw Error();attempted=true;return service.save(claim,actor);});
+     result=await sessions.writeWithAccess(c.sessionId,async actor=>{if(documentFavorite)await checkDocumentSearch(actor);if(!current()||c.recordChanging!==marker)return false;claim=service.claim(c.id,actor,values.reviewId);return service.authorize(claim,actor);},async actor=>{if(documentFavorite)await checkDocumentSearch(actor);if(!current()||c.recordChanging!==marker)throw Error();attempted=true;return service.save(claim,actor);});
     }else if(operation==='open'&&field==='documentReadToken'){
      const key=values.documentReadToken;
-     const source=await sessions.readWithAccess(c.sessionId,async actor=>{await checkDocumentSearch(actor);return favoriteDocumentReader.selected(c.id,actor,key);});
+     const source=await sessions.readWithAccess(c.sessionId,actor=>readDocumentSearch(actor,()=>favoriteDocumentReader.selected(c.id,actor,key)));
      if(!favoriteDocumentReader.current(c.id,key)||changing())throw Error();
      result={fields:source.doc.fields,expiresAt:source.expiresAt};
     }else if(operation==='open'&&field==='schoolReadToken'){
@@ -859,8 +869,8 @@ export function createPrivateSessionHttp({origin,api,calendarSelectionIO=null,ma
     }else if(operation==='list'){
      const generation=c.favoriteNoteListGeneration=(c.favoriteNoteListGeneration??0)+1;
      const valid=()=>current()&&!changing()&&c.favoriteNoteListGeneration===generation;
-     result=await sessions.readWithAccess(c.sessionId,actor=>service.list(c.id,actor,c.expiresAt,values.offset??0,valid,values.collection));if(!valid())throw Error();
-    }else result=await sessions.readWithAccess(c.sessionId,actor=>operation==='read'?service.read(c.id,actor,c.expiresAt,values[field]):service.review(c.id,actor,values));
+     result=await sessions.readWithAccess(c.sessionId,actor=>readFavorite(actor,()=>service.list(c.id,actor,c.expiresAt,values.offset??0,valid,values.collection)));if(!valid())throw Error();
+    }else result=await sessions.readWithAccess(c.sessionId,actor=>readFavorite(actor,()=>operation==='read'?service.read(c.id,actor,c.expiresAt,values[field]):service.review(c.id,actor,values)));
     if(!current())throw Error();send(res,200,result);
    }catch{send(res,attempted?503:409,{error:attempted?'Favorite save could not be confirmed. Fetch the current item and Favorites.':'Favorites changed or are unavailable. Fetch the current item and Favorites.'});}
    finally{if(marker&&c.recordChanging===marker)c.recordChanging=false;}return true;

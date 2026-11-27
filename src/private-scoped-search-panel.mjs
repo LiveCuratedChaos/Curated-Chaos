@@ -1,6 +1,6 @@
 import {escapeHtml as e} from './core.mjs';
 
-const sections=['Home','Personal Life','Work','School','Calendar'];
+const sections=['Home','Personal Life','Work','School','Calendar','Documents'];
 
 export function createScopedSearchPanel({client,canUse,onChange,onLock=()=>{},allowUnlock=false}){
  let selectedHousehold=null,searchText='';

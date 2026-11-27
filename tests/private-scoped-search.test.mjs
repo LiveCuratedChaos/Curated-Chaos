@@ -222,3 +222,20 @@ test('configured unlock adapter grants access after fresh proof and refuses proo
  assert.deepEqual(await unlock('012345'),{unlocked:true});
  assert.equal((await search()).length,1);
 });
+
+test('Documents has its own authoritative unlock without granting an ordinary record section',async t=>{
+ const db=await createIsolatedDevelopmentDatabase();
+ t.after(()=>db.close());
+ await db.exec(await draft('private_scoped_search'));
+ const current=async()=>{
+  await actor(db,i.b,i.sb);
+  return (await db.query('select public.cc_unlocked_search_sections() as sections')).rows[0].sections;
+ };
+ assert.deepEqual(await current(),[]);
+ await administrator(db);
+ const version=(await db.query('select cc_private.scoped_search_lock_version($1,$2) as version',[i.sb,i.b])).rows[0].version;
+ await db.query('select cc_private.grant_scoped_search_unlock($1,$2,$3,$4)',[i.sb,i.b,'Documents',version]);
+ assert.deepEqual(await current(),['Documents']);
+ await db.query('select public.cc_lock_scoped_search()');
+ assert.deepEqual(await current(),[]);
+});
