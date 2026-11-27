@@ -71,3 +71,32 @@ last-run record showed passed status with no failed test IDs.
 This closes desktop and mobile browser acceptance for the implemented
 timestamp controls. Searchable history and authorized reopening across
 eligible surfaces remain open. Step 5 remains Partial.
+
+### Device-local search reruns
+
+Search activity now lists eligible searches under **Run a past search**.
+A search with an empty title field can retain verified record type,
+section, status, priority, fixed dates and supported Calendar filters.
+Free text, document searches, custom Calendar category names and
+result contents are excluded from reruns. Existing timestamp-only
+entries remain readable. Retention, opt-out and Clear also apply to
+rerun filters.
+
+Choosing a search checks that the entry still exists for the current
+profile and is available in the current workspace, then runs the normal
+authenticated search with fresh results. No result cache or historical
+read handles are stored. All 511 focused checks passed. The controller and storage checks cover exact
+rerun filters, clearing stale buttons, profile separation, expiry and
+exclusion of private text.
+
+The desktop and mobile fixture cases now cover a reload, a fresh search
+request and keyboard focus on the results. Browser execution remains
+pending. The runner found port 5316 in use and the existing fixture
+server only accepts that port. Use an idle 5316 in Mac Terminal:
+
+```sh
+cd /Users/sam/Developer/Curated-Chaos/.local/r13-step5 && npm run test:browser -- --grep 'device activity opts in locally'
+```
+
+R13 Step 5 remains Partial pending browser acceptance and authorized
+reopening for Recently Viewed.

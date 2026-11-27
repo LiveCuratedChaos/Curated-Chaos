@@ -1085,7 +1085,18 @@ test('device activity opts in locally and clears without retaining search text',
  await page.reload();
  await panel.getByText('Device search and viewing activity',{exact:true}).click();
  await expect(timestamps).toHaveCount(1);
+ await page.getByRole('combobox',{name:'Record type',exact:true}).selectOption('task');
+ await page.getByRole('button',{name:'Search saved titles',exact:true}).click();
+ const replay=activity.getByRole('button',{name:/All task titles/});
+ await expect(replay).toBeVisible();
+ await page.reload();
+ await panel.getByText('Device search and viewing activity',{exact:true}).click();
+ const requested=page.waitForRequest(request=>request.method()==='POST'&&new URL(request.url()).pathname.endsWith('/search'));
+ await replay.click();
+ expect((await requested).postDataJSON()).toMatchObject({query:'',type:'task',section:'all',status:'all'});
+ await expect(page.locator('#private-search-results-title')).toBeFocused();
  await activity.getByRole('button',{name:'Clear search activity',exact:true}).click();
+ await expect(replay).toHaveCount(0);
  await expect(timestamps).toHaveCount(0);
  await page.getByRole('button',{name:'Sign out',exact:true}).click();
  await expect(panel).toHaveCount(0);

@@ -1,3 +1,14 @@
+import {validSavedSearchFilters} from './private-saved-search-panel.mjs';
+
+const calendarKeys=['eventKind','eventSource','eventCategory'];
+const filterDefaults={query:'',priority:'all',dateFrom:'',dateTo:'',dateStatus:'all'};
+export function deviceSearchFilters(fields){
+ if(fields?.query!==''||Object.keys(fields).some(key=>!['query','type','section','status','priority','dateFrom','dateTo','dateStatus',...calendarKeys].includes(key)))return null;
+ if(calendarKeys.some(key=>Object.hasOwn(fields,key))&&fields.eventCategory!=='all')return null;
+ const filters={...filterDefaults,...fields};
+ return validSavedSearchFilters(filters)?filters:null;
+}
+
 // Device-local metadata only. Never persist search text, record content, IDs or read handles.
 const prefix='cc.private-device-activity.v1.';
 const types=['searches','views'];
@@ -15,14 +26,18 @@ export function createPrivateDeviceActivity({storage,now=Date.now}={}){
   try {
    const raw=storage.getItem(name);
    if(raw===null)return {searches:defaults(),views:defaults()};
-   if(raw.length>8192)return null;
+   if(raw.length>16384)return null;
    const value=JSON.parse(raw);
    return Object.fromEntries(types.map(type=>{
     const entry=value?.[type];
     if(entry?.enabled!==true||!days.includes(entry.days)||!Array.isArray(entry.times))return [type,defaults()];
     const time=now();
-    const times=entry.times.filter(stamp=>Number.isSafeInteger(stamp)&&stamp<=time&&stamp>time-entry.days*dayMs).slice(-50);
-    return [type,{enabled:true,days:entry.days,times}];
+    const times=entry.times.filter(stamp=>Number.isSafeInteger(stamp)&&stamp>=0&&stamp<=time&&stamp>time-entry.days*dayMs).slice(-50);
+    const replays=type==='searches'&&Array.isArray(entry.replays)?entry.replays.flatMap(row=>{
+     const filters=deviceSearchFilters(row?.filters);
+     return filters&&times.includes(row.time)?[{time:row.time,filters}]:[];
+    }).slice(-50):[];
+    return [type,{enabled:true,days:entry.days,times,...(replays.length?{replays}:{})}];
    }));
   } catch {return null;}
  }
@@ -44,19 +59,28 @@ export function createPrivateDeviceActivity({storage,now=Date.now}={}){
    const value=load(id);
    if(!value||!types.includes(type)||typeof enabled!=='boolean'||!days.includes(retentionDays))return false;
    const times=enabled?value[type].times.filter(stamp=>stamp>now()-retentionDays*dayMs):[];
-   value[type]={enabled,days:retentionDays,times};
+   const replays=enabled?value[type].replays?.filter(row=>times.includes(row.time)):null;
+   value[type]={enabled,days:retentionDays,times,...(replays?.length?{replays}:{})};
    return save(id,value);
   },
   clear(id,type){
    const value=load(id);
    if(!value||!types.includes(type))return false;
    value[type].times=[];
+   delete value[type].replays;
    return save(id,value);
   },
-  record(id,type){
+  record(id,type,fields){
    const value=load(id);
    if(!value||!types.includes(type)||!value[type].enabled)return false;
-   value[type].times=[...value[type].times,now()].slice(-50);
+   const time=now();
+   const entry=value[type];
+   entry.times=[...entry.times,time].slice(-50);
+   const filters=type==='searches'?deviceSearchFilters(fields):null;
+   const replays=(entry.replays??[]).filter(row=>entry.times.includes(row.time));
+   if(filters)replays.push({time,filters});
+   if(replays.length)entry.replays=replays.slice(-50);
+   else delete entry.replays;
    return save(id,value);
   },
  };
