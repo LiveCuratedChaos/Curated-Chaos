@@ -266,3 +266,23 @@ Sam reported both focused desktop and mobile Chromium cases passed in
 Mac Terminal on `a7d59e5`. Playwright's saved run status confirms pass
 with no failed tests. Browser verification is complete for the expanded
 interpreted query grammar, alongside 208 passing local search checks.
+
+### R13 task category interpretation
+
+Combined the native-verified task category filters from `cc8552d` with
+the interpreted area, priority and status work from `1be8f81`.
+Interpreted search now recognizes routines, groceries, cleaning tasks
+and deliveries. The preview uses the same category labels and submits
+the same existing protected filters after explicit confirmation.
+Home-specific categories bind to Home and reject conflicting areas.
+All 344 focused fictional search and session HTTP checks passed.
+The new interpreted category combinations have no native browser result.
+
+Profile and Household filters remain pending. The current search route
+and selected-record actions are private-owner scoped. Household browsing
+requires a separate authorized inventory and original-record opening
+path that validates active membership, record grants and lock state
+at both search and open. Caller-supplied profile or Household scope
+continues to be refused by the existing route. Additional approved
+record types still need their verified original readers and lock-safe
+routing. R13 remains Partial.

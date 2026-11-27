@@ -112,3 +112,15 @@ test('explicit trailing area, priority and status combine with existing title an
   'notes in School','tasks in Finance','tasks with status pending'])assert.throws(()=>parse(phrase));
  assert.throws(()=>parse('tasks with urgent priority',{allowPriority:false}));
 });
+
+test('interpreted task categories reuse the exact protected category filters',()=>{
+ assert.deepEqual(parse('open groceries about "Milk and Bread" due tomorrow').fields,
+  fields({type:'home-grocery',section:'Home',status:'open',query:'Milk and Bread',dateFrom:'2026-11-18',dateTo:'2026-11-18'}));
+ assert.deepEqual(parse('find cleaning tasks in Home with high priority').fields,
+  fields({type:'home-cleaning',section:'Home',priority:'High'}));
+ assert.deepEqual(parse('completed deliveries').fields,
+  fields({type:'home-delivery',section:'Home',status:'completed'}));
+ assert.deepEqual(parse('routines in Work').fields,fields({type:'routine',section:'Work'}));
+ assert.throws(()=>parse('groceries in Work'));
+ assert.throws(()=>parse('School deliveries'));
+});
