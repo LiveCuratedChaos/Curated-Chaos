@@ -286,3 +286,13 @@ at both search and open. Caller-supplied profile or Household scope
 continues to be refused by the existing route. Additional approved
 record types still need their verified original readers and lock-safe
 routing. R13 remains Partial.
+
+Added a fictional browser case covering all four category previews and
+their confirmed request/response filters. Playwright reached both
+Chromium launches, but macOS denied Mach port registration (1100)
+before either test body ran. The independent parser, search and
+session HTTP rerun passed 177/177. Native acceptance remains pending:
+
+```zsh
+cd ~/Developer/Curated-Chaos/.local/r13-search-filters && npm run test:browser -- --grep 'interpreted task categories preview'
+```

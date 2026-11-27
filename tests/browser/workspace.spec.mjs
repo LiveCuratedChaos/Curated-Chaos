@@ -1118,3 +1118,34 @@ test('category search opens the original grocery task',async({page})=>{
  await results.getByRole('button',{name:'Open task',exact:true}).click();
  await expect(page.locator('#private-task-details-title')).toHaveText('Fictional category oats');
 });
+
+test('interpreted task categories preview and apply all four protected filters',async({page})=>{
+ const path='/auth/workspace/search';
+ const calls=[];
+ page.on('request',request=>{
+  if(request.method()==='POST'&&new URL(request.url()).pathname===path)calls.push(request.postDataJSON());
+ });
+ const panel=page.locator('#private-search-intent-panel');
+ const cases=[
+  ['routines in Work','Routines',{type:'routine',section:'Work',status:'all',priority:'all'}],
+  ['open groceries','Groceries',{type:'home-grocery',section:'Home',status:'open',priority:'all'}],
+  ['find cleaning tasks in Home with high priority','Cleaning tasks',{type:'home-cleaning',section:'Home',status:'all',priority:'High'}],
+  ['completed deliveries','Deliveries',{type:'home-delivery',section:'Home',status:'completed',priority:'all'}],
+ ];
+ for(const [index,[phrase,label,filters]] of cases.entries()){
+  await page.getByRole('textbox',{name:'Search titles',exact:true}).fill(phrase);
+  await page.getByRole('button',{name:'Interpret search',exact:true}).click();
+  await expect(panel).toContainText(label);
+  await expect(panel).toContainText('These proposed filters have not been searched');
+  expect(calls).toHaveLength(index);
+  const response=page.waitForResponse(reply=>reply.request().method()==='POST'&&new URL(reply.url()).pathname===path);
+  await page.getByRole('button',{name:'Search interpreted filters',exact:true}).click();
+  const applied=await response;
+  expect(applied.status()).toBe(200);
+  expect(await applied.json()).toMatchObject({...filters,query:'',readOnly:true,providerRead:false});
+  await expect(page.locator('#private-search-results-title')).toBeVisible();
+  await expect(page.getByRole('combobox',{name:'Record type',exact:true})).toHaveValue(filters.type);
+  expect(calls).toHaveLength(index+1);
+  expect(calls[index]).toMatchObject({...filters,query:''});
+ }
+});
