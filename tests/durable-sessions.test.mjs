@@ -109,3 +109,75 @@ test('R12 note erasure uses the upgraded durable session and the exact reviewed 
  assert.equal(await sessions.readWithAccess(sessionId,actor=>actor.accessToken),upgraded);
 
 });
+
+test('isolated R12 HTTPS candidate lists and reviews a note before authenticator approval',async t=>{
+ const {createIsolatedNoteErasureCandidate}=await import('../server/isolated-note-erasure-candidate.mjs');
+ const {resolve}=await import('node:path');
+ const f=fixture(),now=()=>100000;
+ const origin='https://workspace.example.test',providerSession='22222222-2222-4222-8222-222222222222';
+ const factor='33333333-3333-4333-8333-333333333333',recordId='55555555-5555-4555-8555-555555555555';
+ const token=aal=>'fixture.'+Buffer.from(JSON.stringify({sub:owner,session_id:providerSession,aal,exp:240})).toString('base64url')+'.fixture';
+ const row={id:recordId,owner_id:owner,household_id:null,visibility:'private',item_type:'note',section:'Personal Life',
+  origin:'PRIVATE_COOKIE_NOTE_CREATE',version:2,deleted_at:new Date(90000).toISOString(),payload:{fictional:true,title:'Fictional removed note'}};
+ let erased=false,providerCalls=0;
+ Object.assign(f.api,{
+  signIn:async()=>({accessToken:token('aal1'),refreshToken:'fictional-original',expiresAt:240000}),
+  listPrivateBriefRecords:async()=>[],
+  getPrivateRecordState:async()=>erased?[]:[row],
+  listPrivateDeletedRecords:async()=>erased?[]:[row],
+  setPrivateRecordDeletedAt:async()=>{throw Error('Unexpected restore');},
+ });
+ const options={origin,root:resolve('.'),approvedProjectRef:'fictional',
+  authConfig:{supabaseUrl:'https://fictional.supabase.co',projectRef:'fictional',publishableKey:'sb_publishable_fictional'},
+  api:f.api,repository:f.repository,sealer:createTokenSealer(Buffer.alloc(32,4)),keyVersion:'test-v1',now,
+  async fetchImpl(url,request){
+   providerCalls++;
+   const path=new URL(url).pathname;
+   if(path.endsWith('/user'))return Response.json({id:owner,factors:[{id:factor,factor_type:'totp',status:'verified'}]});
+   if(path.endsWith('/challenge'))return Response.json({id:factor});
+   assert.equal(JSON.parse(request.body).code,'123456');
+   return Response.json({access_token:token('aal2'),refresh_token:'fictional-upgraded'});
+  },
+  async query(sql,args){
+   if(sql.includes('private_note_erasure_inventory')){
+    assert.deepEqual(args,[owner,recordId]);
+    return{rows:[{source_state:'recently-deleted',retained_versions:1n,revision_digest:'a'.repeat(64)}]};
+   }
+   assert.match(sql,/erase_reviewed_fictional_note/);
+   assert.deepEqual(args,[owner,providerSession,recordId,'recently-deleted',1,'a'.repeat(64)]);
+   erased=true;
+   return{rows:[{erased:true}]};
+  },
+ };
+ assert.throws(()=>createIsolatedNoteErasureCandidate({...options,approvedProjectRef:'other'}),/Explicit isolated/);
+ const candidate=createIsolatedNoteErasureCandidate(options);
+ t.after(()=>candidate.dispose());
+ let cookie='',csrf='';
+ async function call(url,body){
+  const req={url,method:body?'POST':'GET',socket:{encrypted:true,remoteAddress:'192.0.2.10'},
+   headers:{host:'workspace.example.test',cookie,...(body?{origin,'content-type':'application/json','x-cc-request':'workspace-session','x-cc-csrf':csrf}:{})},
+   async *[Symbol.asyncIterator](){yield JSON.stringify(body);}};
+  const res={writeHead(status,headers){this.status=status;this.headers=headers;return this;},end(body){this.body=body;}};
+  await candidate.handle(req,res);
+  if(res.headers?.['Set-Cookie'])cookie=res.headers['Set-Cookie'].split(';')[0];
+  const data=JSON.parse(res.body);
+  if(data.csrf)csrf=data.csrf;
+  return{status:res.status,data};
+ }
+ const config=await call('/dev-config.json');
+ assert.equal(config.data.privateNoteErasure,true);
+ await call('/auth/workspace/status');
+ assert.equal((await call('/auth/workspace/login',{email:'fictional@example.test',password:'fictional-only'})).status,200);
+ const list=await call('/auth/workspace/records/deleted',{offset:0});
+ assert.equal(list.status,200);
+ const {recordToken}=list.data.records[0];
+ const review=await call('/auth/workspace/notes/erasure-prepare',{selection:recordToken});
+ assert.equal(review.status,200);
+ assert.equal(review.data.retainedVersions,1);
+ assert.equal(providerCalls,0);
+ const approval={reviewId:review.data.reviewId,approved:true,code:'123456'};
+ assert.deepEqual((await call('/auth/workspace/notes/erasure-approve',approval)).data,{erased:true});
+ assert.equal(providerCalls,3);
+ assert.equal((await call('/auth/workspace/notes/erasure-approve',approval)).status,409);
+ assert.equal((await call('/auth/workspace/records/deleted',{offset:0})).data.matchCount,0);
+});

@@ -206,3 +206,22 @@ durable-session and erasure tests passed.
 The hosted candidate still needs these adapters mounted together and
 an approved isolated provider/database run. The test used no external
 provider calls or live records.
+
+## Isolated HTTPS candidate composition
+
+The server-only candidate now mounts the permanent note deletion routes
+and Recently Deleted UI behind the existing HTTPS transport. It composes
+the durable session manager, isolated Auth verifier, and parameterized
+inventory and erasure SQL calls. Configuration requires an explicit Auth
+project reference matching the approved reference. The caller must
+supply a database connection verified against that same isolated target.
+The composition opens no listener by itself.
+
+The new in-process HTTPS route test passed from sign-in through review,
+authenticator verification, approval, replay rejection and list refresh
+with fictional adapters. The broader batch passed 214 checks. Its real
+certificate test was blocked before the handshake by the environment's
+loopback listener restriction. The earlier embedded SQL erasure test
+still passed in the wider run. A hosted run requires a named approved
+target, a server-side bootstrap with its database and Auth adapters,
+and a disposable enrolled account. No hosting or schema changes were made.
