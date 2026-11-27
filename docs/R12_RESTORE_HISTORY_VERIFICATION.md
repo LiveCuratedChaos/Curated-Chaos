@@ -83,3 +83,13 @@ can process them after unlinking. The combined suite passed all 25
 checks, with zero failures or skips. It exercised the revised cleanup
 SQL alongside note-erasure review, restore, and version-history checks
 using fictional data.
+
+The combined checkout includes the cleanup rollback from `4bc41c9`.
+All 25 fictional checks passed. The rollback test verifies that dropping
+the cleanup functions preserves the widget alias and note before cleanup,
+and preserves the saved DELETE version after a successful cleanup.
+
+The native widget-retention harness was carried over from `d3f167d`
+and passed syntax validation here. The owner's native PostgreSQL 19 pass
+is recorded at `7e81383` on the worker checkout. That run verified the
+concurrent association, unlink and retry against the same cleanup SQL.
