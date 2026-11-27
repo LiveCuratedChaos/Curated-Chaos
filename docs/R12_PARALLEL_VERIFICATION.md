@@ -432,3 +432,15 @@ candidate passed 59 focused erasure, retention, history and recovery
 checks plus eight isolated-configuration and document-recovery checks,
 with zero failures or skips. These runs used fictional data. The hosted
 retention scheduler remains inactive pending release-target acceptance.
+
+### Read-only release database preflight
+
+Checked the previously designated isolated R12 acceptance project
+`raiuyopzigtkorijzdrz` on PostgreSQL 17.12. Both the restore-window and
+history-capture triggers are enabled. Anonymous and authenticated roles
+cannot directly execute the erasure inventory, review, writer or restore
+guard. Authenticated can execute the restore-window predicate, and
+anonymous cannot. The cleanup functions and retention readiness function
+are absent. The pg_cron extension is also absent. Hosted retention
+acceptance therefore remains pending installation of the reviewed SQL
+and verification with fictional fixtures. No database changes were made.
