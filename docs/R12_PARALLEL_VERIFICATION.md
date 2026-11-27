@@ -790,3 +790,10 @@ the local tests identify the branch that refused the request. The runner
 passed syntax validation. Test passwords must be supplied in Mac Terminal;
 no hosted result is claimed yet. Provider-specific wrong-code disposition,
 direct revocation and source/history drift remain separate checks.
+
+The first runner invocation stopped at the read-only fixture assertion
+before sign-in. Its source digest matched. It compared a digest of an
+individual ledger row against the saved digest of a JSONB array of
+ledger rows. Aligned the query with the recorded aggregate digest and
+added an explicit one-version assertion. The corrected runner passed
+syntax validation; hosted approvals have yet to run.

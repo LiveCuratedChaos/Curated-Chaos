@@ -47,8 +47,10 @@ function snapshot() {
   const sql = `select json_build_object('source',(select md5(to_jsonb(r)::text)
   from public.cc_records r where owner_id='${owner}' and id='${fixture}'
     and deleted_at is not null and payload->>'fictional'='true' and payload->>'title'='R12 fictional note'),
-  'history',(select coalesce(json_agg(md5(to_jsonb(v)::text) order by id),'[]'::json)
-    from cc_private.record_versions v where owner_id='${owner}' and record_id='${fixture}'));`;
+  'history',(select md5(jsonb_agg(to_jsonb(v) order by id)::text)
+    from cc_private.record_versions v where owner_id='${owner}' and record_id='${fixture}'),
+  'versions',(select count(*) from cc_private.record_versions
+    where owner_id='${owner}' and record_id='${fixture}'));`;
   try {
     return JSON.parse(execFileSync('/Applications/Postgres.app/Contents/Versions/19/bin/psql',
       ['-XqAtw','-v','ON_ERROR_STOP=1','-c',sql],{
@@ -93,7 +95,8 @@ async function reject(label,call,approval) {
 const baseline = snapshot();
 assert.deepEqual(baseline,{
   source:'88a0661fbefc6e774c70f70a43d3af00',
-  history:['be1632db43da239bb8a0a9417264d6c9'],
+  history:'be1632db43da239bb8a0a9417264d6c9',
+  versions:1,
 });
 const primary=session(), separate=session();
 try {
