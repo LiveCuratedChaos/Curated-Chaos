@@ -667,3 +667,14 @@ checkout still has the launcher and localhost certificate. The rejection
 run needs that preview started with the isolated credentials entered in
 Mac Terminal. No additional hosted rejection result is claimed. The
 integration's application and SQL files still match b0c28b2.
+
+### Hosted incorrect authenticator attempt
+
+In the isolated preview, Sam reported “Permanent deletion could not be
+confirmed. Check Recently Deleted before starting another review.” after
+the incorrect-code test was staged. A read-only database check confirmed
+the comparison note remained soft-deleted with one saved version. Its
+full-row source digest 88a0661fbefc6e774c70f70a43d3af00 and history digest
+be1632db43da239bb8a0a9417264d6c9 matched the prior baseline exactly.
+The UI response is generic; HTTP status and provider reason were not
+captured. No additional approval was submitted by the integration session.
