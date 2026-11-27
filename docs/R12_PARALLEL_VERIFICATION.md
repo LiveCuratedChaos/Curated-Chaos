@@ -385,3 +385,15 @@ previous native passes now cover the exact integrated harness inputs.
 On the integrated candidate, 75 focused history, retention, restore,
 rollback and Undo checks passed with zero failures or skips. No hosted
 changes or scheduler activation occurred.
+
+### Integrated desktop and mobile Chromium rerun
+
+On 4e1280d, Playwright discovered all 12 selected R12 cases across desktop
+and mobile Chromium. It reported 12 launch failures and zero executed
+test bodies. macOS denied Chromium Mach port registration in this
+execution context. The 12 previously reported native passes remain
+valid at ebbbdc4. Comparison found the same browser configuration and
+fixture server, with changes in the workspace spec and shared browser
+and server modules, so the integrated browser run remains pending.
+The supporting focused run at 4e1280d passed all 69 durable-session,
+workspace client, Undo and note-erasure checks with no failures or skips.
