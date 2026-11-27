@@ -307,3 +307,12 @@ Terminal for the browser evidence on the changed revision:
 cd ~/Developer/Curated-Chaos/.local/r14-progress-actions &&
 npm run test:browser -- --grep 'larger project browses shared subproject tasks|typed project tasks open|manual project source opens|selected project fetches read-only|combined project progress keeps'
 ```
+
+The first Mac Chromium run passed eight of ten cases. Both original-course
+cases timed out at metadata approval. Commit `448d9c3` scopes standalone
+School events to their owning panel, allowing the Projects editor to receive
+its original-course changes. All 55 focused routing checks passed. Sam
+reported both desktop and mobile Chromium retests passed on `448d9c3`;
+the saved Playwright run status is passed with no failed tests. All ten
+selected workflows now have passing evidence across the initial run and
+targeted retests. Overall R14 remains Partial.
