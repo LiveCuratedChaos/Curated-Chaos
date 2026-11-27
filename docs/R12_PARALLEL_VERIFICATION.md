@@ -107,3 +107,37 @@ The owner reported all 12 targeted cases passed in Mac Terminal on
 `ebbbdc4`. The checkout's Playwright last-run record showed passed status
 and no failed test IDs. This verifies all six corrected workflows on both
 desktop and mobile Chromium for the isolated revision.
+
+## Parallel evidence reconciliation
+
+The corrected browser implementation at `ebbbdc4` differs from
+`7ce15b6` in the dashboard, event history panel, browser tests and
+fictional launcher. The server recovery service, SQL, and version storage
+did not change between these revisions. The 12 targeted Chromium passes
+apply to the corrected browser revision. The earlier broader run's 15
+passes remain recorded against its own checkout state.
+
+On the corrected revision, 220 integration checks passed with zero
+failures or skips. They cover the workspace launcher assets, workspace
+client and session handlers, and the recovery view and version panel.
+Some test files overlap previous batches, so these counts are not summed.
+
+```sh
+CC_TEST_HTTP_MODE=handler node --test tests/private-workspace-static.test.mjs tests/private-workspace-client.test.mjs tests/private-workspace-session-http.test.mjs tests/private-record-recovery-view.test.mjs tests/private-record-version-panel.test.mjs
+```
+
+The separate history checkpoint `63e9b74` has documentation-only changes
+from the same `7ce15b6` source. Its verification record covers restore
+dependencies, School recovery, workspace restore, document recovery, and
+operation receipts. The native PostgreSQL passes stay associated with
+their tested revisions: attachment retention concurrency and rollback
+(`675ddb2` records the result), and widget retention concurrency, unlink
+and retry (`d3f167d`, recorded at `7e81383`). The latter confirmed
+that cleanup waits for the competing widget reference and removes the
+record once after unlinking. These changes are on separate branches.
+The attachment branch also includes a regression for reattached originals
+invalidating a pending deletion at `1199d42`.
+
+Release acceptance still requires an integrated revision and an approved
+isolated database target. The parallel fresh-authentication integration
+remains pending. The `e3cc249` object is absent from this checkout.
