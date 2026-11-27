@@ -751,3 +751,23 @@ The rejection checkout was still at 1488908. Direct hosted expired,
 foreign or changed-session, and source or history drift rejection
 results remain pending with Verification Gap Testing. R12 stays
 Partial. The release branch and hosted preview were untouched.
+
+### Confirmed-revision rejection audit
+
+Reviewed the separate audit at 36a14cc. Compared with confirmed
+fb076b5, its only changes are documentation and one additive test in
+tests/private-note-erasure-http.test.mjs. Runtime, SQL and dependency
+inputs match. The audit's direct local HTTP pass at 72750e2 remains
+separately attributed: an independently signed-in session for the
+same fictional owner received 409 before reauthentication. The
+originating session reached the stubbed verifier. The integration
+checkout's non-documentation tree still matches fb076b5 exactly.
+
+The audit confirms the remaining direct hosted cases: missing or blank
+code, incorrect-code disposition, expired review, revoked or changed
+session, a separately authenticated session, and source or history
+drift. Existing hosted UI observations and preservation checks remain
+valid at their documented scope. Verification Gap Testing owns those
+submissions on port 5342. No release revision decision or scheduler
+rerun is needed. R12 remains Partial until direct hosted evidence is
+available for review against the confirmed revision.
