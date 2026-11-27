@@ -55,7 +55,7 @@ export function createPrivateNoteErasureReview({inventory, reauthenticate, erase
           verified.verifiedAt > time || !Number.isSafeInteger(verified.expiresAt) ||
           verified.expiresAt <= time || verified.expiresAt > verified.verifiedAt + reauthenticationLifetime ||
           reviews.get(sessionId) !== offer || offer.expiresAt <= time) return false;
-      return await erase({ownerId, sessionId, recordId: offer.recordId, ...offer.expected}) === true;
+      return await erase({ownerId, sessionId, recordId: offer.recordId, ...offer.expected}, verified) === true;
     } finally {
       if (reviews.get(sessionId) === offer) clear(sessionId);
     }

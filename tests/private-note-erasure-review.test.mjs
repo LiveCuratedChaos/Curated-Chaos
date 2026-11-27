@@ -61,3 +61,37 @@ test('wrong intent or a proof issued before approval cannot reach erasure',async
   }
   assert.equal(writes,0);
 });
+
+test('durable step-up binds erasure to the provider session and refuses a session change before writing',async()=>{
+  const {createPrivateNoteErasureSession}=await import('../server/private-note-erasure-session.mjs');
+  const provider='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const different='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const accessToken=session_id=>'fictional.'+Buffer.from(JSON.stringify({sub:actor.ownerId,session_id})).toString('base64url')+'.fixture';
+  const identity={ownerId:actor.ownerId,accessToken:accessToken(provider)};
+  const writes=[];
+  let change=false;
+  const sessions={
+    inspect:async()=>({user:{id:actor.ownerId}}),
+    readWithAccess:async(_id,read)=>read(identity),
+    upgradeWithAccess:async(_id,upgrade)=>(await upgrade(identity))?.proof,
+    writeWithAccess:async(_id,authorize,write)=>authorize(identity) &&
+      write(change?{...identity,accessToken:accessToken(different)}:identity),
+  };
+  const service=createPrivateNoteErasureSession({
+    sessions,now:()=>1,inventory:async()=>state,
+    verifyStepUp:async(assertion,intent)=>{
+      assert.equal(assertion,'fictional-code');
+      assert.equal(intent.action,'private_note_erasure');
+      assert.match(intent.sessionHash,/^[a-f0-9]{64}$/);
+      return {proof:fresh(intent,1),token:{accessToken:accessToken(provider)}};
+    },
+    erase:async request=>{writes.push(request);return true;},
+  });
+  for(const changed of [true,false]){
+    change=changed;
+    const {reviewId}=await service.prepare(actor.sessionId,recordId);
+    assert.equal(await service.approve(actor.sessionId,{reviewId,confirmed:true,proof:'fictional-code'}),!changed);
+  }
+  assert.deepEqual(writes,[{...actor,sessionId:provider,recordId,sourceState:'history-only',
+    retainedVersions:2,revisionDigest:state.revision_digest}]);
+});
