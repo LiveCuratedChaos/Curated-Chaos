@@ -150,7 +150,7 @@ test('scoped project search and exact-original selection recheck the Work lock',
  await actor(db,i.b,i.sb);
  await db.query('select public.cc_lock_scoped_search()');
  await actor(db,i.a,i.sa);
- assert.equal((await search()).length,1);
+ assert.equal((await reader.open('view',profile,selection.token)).title,title);
  await db.query('select public.cc_lock_scoped_search()');
  await assert.rejects(reader.open('view',profile,selection.token),/Source unavailable/);
  assert.deepEqual(await search(),[]);
