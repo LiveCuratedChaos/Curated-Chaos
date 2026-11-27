@@ -73,3 +73,5 @@ The widget-retention two-connection PostgreSQL harness is prepared. It checks th
 ```sh
 CC_RETENTION_PG_BIN=/Applications/Postgres.app/Contents/Versions/19/bin node tools/test-widget-retention-concurrency.mjs
 ```
+
+The owner ran the widget retention harness from checkpoint `d3f167d` in native Mac Terminal with Postgres.app 19 and reported `Widget retention concurrency, unlink and retry passed.` This closes the local two-connection check for the widget association lock. Cleanup refused while the concurrent insert was pending, preserved the committed alias, and after unlinking removed the note once while retaining one DELETE history version. The run used a temporary fictional database. Release-target verification and scheduler activation remain pending.
