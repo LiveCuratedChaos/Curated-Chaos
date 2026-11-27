@@ -320,3 +320,27 @@ The Mac direct connection returned one row for SELECT 1 with verify-full and the
 Sam reported completing the verified TOTP enrollment for the disposable R12 test user. Hosted preview startup and live deletion are still pending.
 
 Hosted verification seeded two fictional same-title notes and a Favorites link for the selected note in the isolated project. Chrome showed the disposable account signed in. Recently Deleted returned “Refresh this private sign-in page and try again.” after a page reload. Hosted deletion and replay remain pending.
+
+### Hosted Chrome permanent deletion result
+
+On the isolated project raiuyopzigtkorijzdrz at candidate 2ded8d8,
+Chrome listed both fictional notes after the workspace CSRF fix.
+The Favorites-linked note's review was refused; the comparison note's
+review opened and was cancelled. Removing the selected note's link
+allowed its own review. It showed the explicit irreversible action,
+an authenticator code field and one saved version. Sam submitted the
+code and explicit approval. Chrome showed “Note and saved versions
+permanently deleted.” Recently Deleted then showed one remaining note.
+
+The database confirmed that selected fixture 55555555-5555-4555-8555-555555555555
+had no source and zero saved versions. The same-title comparison fixture
+66666666-6666-4666-8666-666666666666 retained its source and one version.
+Both comparison digests matched the pre-delete values exactly
+(source 88a0661fbefc6e774c70f70a43d3af00, history be1632db43da239bb8a0a9417264d6c9).
+
+Replay of the same approval returned HTTP 409 in the local HTTPS
+integration suite. The hosted browser discarded the completed review;
+the identical hosted request was not replayed. The post-test local
+rerun passed 42 checks with zero failures or skips, including durable
+sessions, retention scheduling, rollback, Undo and saved history.
+No hosted retention scheduler was activated.
