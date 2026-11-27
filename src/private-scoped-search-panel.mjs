@@ -2,7 +2,7 @@ import {escapeHtml as e} from './core.mjs';
 
 const sections=['Home','Personal Life','Work','School','Calendar'];
 
-export function createScopedSearchPanel({client,canUse,onChange,allowUnlock=false}){
+export function createScopedSearchPanel({client,canUse,onChange,onLock=()=>{},allowUnlock=false}){
  let selectedHousehold=null,searchText='';
  let generation=0,choices=null,results=null,source=null,busy=false,locking=false,error='',notice='';
  function reset(){generation++;selectedHousehold=null;searchText='';choices=results=source=null;busy=locking=false;error=notice='';}
@@ -65,6 +65,7 @@ export function createScopedSearchPanel({client,canUse,onChange,allowUnlock=fals
    if(target.closest('#private-scoped-search-lock')){
     if(locking||!canUse())return true;
     reset();
+    onLock();
     locking=true;
     void run(async()=>{
      const current=generation;

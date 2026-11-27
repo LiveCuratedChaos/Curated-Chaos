@@ -256,9 +256,9 @@ export function createPrivateSessionHttp({origin,api,calendarSelectionIO=null,ma
  const noteAccess=noteReader?{current:(id,token)=>Boolean(selectedReader(id,token)),read:(id,actor,token)=>{const reader=selectedReader(id,token);if(!reader)throw Error('Note selection ended.');return reader.read(id,actor,token);},selection:(id,owner,token)=>{const reader=selectedReader(id,token);if(!reader)throw Error('Note selection ended.');return reader.selection(id,owner,token);},clear:id=>{noteReader.clear(id);searchNoteReader?.clear(id);favoriteNoteReader?.clear(id);}}:null;
  const noteEdits=allowNoteEdit?createPrivateNoteEdits({api,reader:noteAccess,now,allowLongNotes}):null;
  if(typeof allowSavedSearches!=='boolean'||allowSavedSearches&&(!allowSearch||!allowTaskPriorityLists||!allowSearchDates||!allowUndatedTasks))throw Error('Saved searches require all supported title filters.');
- const workTaskLists=allowSavedSearches?createWorkTaskLists({api,now}):null;
+ const workTaskLists=allowSavedSearches?createWorkTaskLists({api,now,unlockedSections:searchUnlockedSections}):null;
  if(typeof allowSavedSearchHistory!=='boolean'||allowSavedSearchHistory&&!allowSavedSearches)throw Error('Shortcut history requires saved searches.');
- const savedSearches=allowSavedSearches?createPrivateSavedSearches({api,now,idFactory:savedSearchIdFactory,allowSchool:allowSchoolRead,allowDocuments,allowHistory:allowSavedSearchHistory}):null;
+ const savedSearches=allowSavedSearches?createPrivateSavedSearches({api,now,unlockedSections:searchUnlockedSections,idFactory:savedSearchIdFactory,allowSchool:allowSchoolRead,allowDocuments,allowHistory:allowSavedSearchHistory}):null;
  if(typeof allowManualFinance!=='boolean'||allowManualFinance&&!allowBriefRead)throw Error('Manual accounts require the private workspace.');
  if(typeof allowRoutineStreaks!=='boolean'||allowRoutineStreaks&&(!allowRecurringChores||!allowTaskRead||typeof api.listRoutineOccurrences!=='function'))throw Error('Routine progress requires selected recurring task access.');
  if(typeof allowManualBudgets!=='boolean'||allowManualBudgets&&(!allowManualFinance||typeof api.getManualBudget!=='function'||typeof api.saveManualBudget!=='function'))throw Error('Reviewed budgets require manual finance storage.');
@@ -439,6 +439,7 @@ export function createPrivateSessionHttp({origin,api,calendarSelectionIO=null,ma
       c.scopedLockPending=true;
       c.scopedLockGeneration=(c.scopedLockGeneration??0)+1;
       scopedReader.clear(c.id);
+      savedSearches?.clear(c.id);
       try{
        await scopedSearch.lock(scopedActor);
        return {locked:true};
@@ -883,13 +884,15 @@ export function createPrivateSessionHttp({origin,api,calendarSelectionIO=null,ma
   if(savedSearchAction){
    if(!c.sessionId){send(res,401,{error:'Sign in to use saved searches.'});return true;}
    if(c.recordChanging||c.taskSaving||c.noteSaving||c.taskCreating||c.eventCreating||c.taskEditing||c.eventEditing||c.noteCreating||c.saving){send(res,409,{error:'A saved change is still being checked.'});return true;}
-   const n=c.sequence;let attempted=false,marker=null;
+   const n=c.sequence,lockGeneration=c.scopedLockGeneration;
+   const current=()=>live(c)&&c.sequence===n&&!c.scopedLockPending&&c.scopedLockGeneration===lockGeneration;
+   let attempted=false,marker=null;
    try{
     const action=path.split('/').at(-1),keys={'history-list':['savedSearchToken','offset'],'history-read':['historyReadToken'],'work-lists':['offset','expiresAt'],list:['removed','offset'],load:['savedSearchToken'],review:['action','name','saveSearchToken','savedSearchToken'],save:['reviewId','approved','offerUndo'],cancel:[]},values=await body(req,keys[action]);
-    if(!live(c)||c.sequence!==n||c.recordChanging)throw Error();
+    if(!current()||c.recordChanging)throw Error();
     if(action==='history-list'||action==='history-read'){
      const result=await sessions.readWithAccess(c.sessionId,actor=>action==='history-list'?savedSearches.listVersions(c.id,actor,values.savedSearchToken,values.offset??0):savedSearches.readVersion(c.id,actor,values.historyReadToken));
-     if(!live(c)||c.sequence!==n||result.expiresAt<=now())throw Error();
+     if(!current()||result.expiresAt<=now())throw Error();
      send(res,200,result);return true;
     }
     if(action==='cancel'){savedSearches.clear(c.id);send(res,200,{cancelled:true});return true;}
@@ -897,18 +900,18 @@ export function createPrivateSessionHttp({origin,api,calendarSelectionIO=null,ma
      if(values.approved!==true||!Object.hasOwn(values,'reviewId')||Object.hasOwn(values,'offerUndo')&&typeof values.offerUndo!=='boolean')throw Error();
      c.recordChanging=marker={};let claim;
      const result=await sessions.writeWithAccess(c.sessionId,async actor=>{
-      if(!live(c)||c.sequence!==n)return false;
+      if(!current())return false;
       claim=savedSearches.claim(c.id,actor.ownerId,values.reviewId);
       if(values.offerUndo&&claim.review.action!=='remove')return false;
       return savedSearches.authorize(claim,actor);
      },async actor=>{
-      if(!live(c)||c.sequence!==n)throw Error();
+      if(!current())throw Error();
       attempted=true;return savedSearches.save(claim,actor,{offerUndo:values.offerUndo});
      });
-     if(!live(c)||c.sequence!==n)throw Error();send(res,200,result);return true;
+     if(!current())throw Error();send(res,200,result);return true;
     }
     const result=await sessions.readWithAccess(c.sessionId,actor=>action==='work-lists'?workTaskLists.list(c.id,actor,c.expiresAt,values):action==='list'?savedSearches.list(c.id,actor,c.expiresAt,values):action==='load'?savedSearches.load(c.id,actor,values.savedSearchToken):savedSearches.prepare(c.id,actor,values));
-    if(!live(c)||c.sequence!==n||action==='list'&&!savedSearches.currentView(c.id,result.viewId)||action==='load'&&!savedSearches.hasAction(c.id,values.savedSearchToken)||action==='review'&&!result.noChanges&&!savedSearches.current(c.id,result.reviewId))throw Error();send(res,200,result);
+    if(!current()||action==='list'&&!savedSearches.currentView(c.id,result.viewId)||action==='load'&&!savedSearches.hasAction(c.id,values.savedSearchToken)||action==='review'&&!result.noChanges&&!savedSearches.current(c.id,result.reviewId))throw Error();send(res,200,result);
    }catch{send(res,attempted?503:409,{error:attempted?'This shortcut change could not be confirmed and may have completed. Check saved searches before reviewing again.':'Saved search or review changed. Check saved searches and review again.'});}
    finally{if(marker&&c.recordChanging===marker)c.recordChanging=false;}return true;
   }

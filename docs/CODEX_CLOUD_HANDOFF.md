@@ -642,3 +642,21 @@ serialization functions are unchanged from the earlier contention pass.
 Hosted authenticator verification and final revision confirmation remain
 open. Saved search, suggestions and history still require review against
 the approved lock requirements before R13 can be marked complete.
+
+### R13 saved-search locks
+
+Saved shortcut lists omit locked entries before counting and paging.
+Loading, reviewing, saving and reading a previous version recheck
+current section access. A history token can no longer reveal a prior
+shortcut name or filters if the earlier scope becomes locked. Named Work
+lists recheck both Personal Life and Work access. Scoped explicit lock
+clears the displayed search, local suggestions, selected detail and
+in-tab viewing choices. The HTTP shortcut route suppresses responses
+across a lock generation change.
+
+With scoped locking configured, all-area shortcuts with no single
+implied area require all supported search areas to be unlocked. Saved
+document shortcuts stay hidden because the current lock source does
+not report a document section. The focused suites passed 539/539.
+Independent document search/open paths, other suggestion surfaces,
+and final browser and hosted acceptance remain open.
