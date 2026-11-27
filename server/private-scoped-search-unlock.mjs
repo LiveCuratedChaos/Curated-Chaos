@@ -34,3 +34,19 @@ export async function unlockScopedSearch({sessions,verifyStepUp,readLockVersion,
   return {unlocked:true};
  });
 }
+
+export function createScopedSearchUnlockAdapter({query,verifyStepUp}){
+ if(typeof query!=='function'||typeof verifyStepUp!=='function')throw Error('Trusted scoped unlock configuration required.');
+ return {
+  verifyStepUp,
+  async readLockVersion({sessionId,ownerId}){
+   const {rows}=await query('select cc_private.scoped_search_lock_version($1,$2) as version',[sessionId,ownerId]);
+   return rows?.length===1?rows[0].version:null;
+  },
+  async issueUnlock({sessionId,ownerId,section,lockVersion}){
+   const {rows}=await query('select cc_private.grant_scoped_search_unlock($1,$2,$3,$4) as deadline',
+    [sessionId,ownerId,section,lockVersion]);
+   if(rows?.length!==1||!Number.isFinite(Date.parse(rows[0].deadline)))throw Error('Search unlock unavailable.');
+  }
+ };
+}

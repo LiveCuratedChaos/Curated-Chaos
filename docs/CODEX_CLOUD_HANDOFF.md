@@ -566,3 +566,13 @@ verified that a stale issuer is refused and fresh verification can
 obtain a grant. All 158 focused checks passed. Native concurrent SQL
 acceptance, privileged adapter configuration, the browser unlock form,
 and final release verification remain open.
+
+The isolated preview now accepts an explicit unlock configuration with
+durable sessions, the authenticator verifier and a privileged parameterized
+database query callback. This connects both lock-version lookup and grant
+issuance to the SQL draft. Only that configuration exposes the browser
+unlock form. The form clears the code immediately and suppresses late
+responses after reset. All 494 focused local tests passed. No isolated
+host has been configured in this checkpoint. Native browser and concurrent
+database acceptance, lock coverage across older search surfaces, and
+final release verification remain open.

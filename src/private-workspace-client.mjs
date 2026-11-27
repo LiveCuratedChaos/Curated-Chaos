@@ -9,6 +9,7 @@ export function createPrivateWorkspaceClient(fetcher=fetch){let csrf='',generati
  async function signIn(email,password){const n=++generation;if(!csrf)await request('status','GET',undefined,n);return request('login','POST',{email,password},n);}
  async function signOut(){const n=++generation;try{return await request('logout','POST',{},n);}finally{if(n===generation)csrf='';}}
  return{
+  unlockScopedSearch:(section,code)=>request('search/scoped-unlock','POST',{section,code}),
   lockScopedSearch:()=>request('search/scoped-lock','POST',{}),
   scopedHouseholds:()=>request('search/scoped-households','POST',{}),
   scopedTitleSearch:fields=>request('search/scoped','POST',fields),

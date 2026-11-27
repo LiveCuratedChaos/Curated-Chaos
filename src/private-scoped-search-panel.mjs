@@ -1,13 +1,15 @@
 import {escapeHtml as e} from './core.mjs';
 
-export function createScopedSearchPanel({client,canUse,onChange}){
+const sections=['Home','Personal Life','Work','School','Calendar'];
+
+export function createScopedSearchPanel({client,canUse,onChange,allowUnlock=false}){
  let selectedHousehold=null,searchText='';
- let generation=0,choices=null,results=null,source=null,busy=false,error='';
- function reset(){generation++;selectedHousehold=null;searchText='';choices=results=source=null;busy=false;error='';}
+ let generation=0,choices=null,results=null,source=null,busy=false,error='',notice='';
+ function reset(){generation++;selectedHousehold=null;searchText='';choices=results=source=null;busy=false;error=notice='';}
  async function run(work,apply){
   if(busy||!canUse())return;
   const current=++generation;
-  busy=true;error='';source=null;onChange();
+  busy=true;error=notice='';source=null;onChange();
   try{
    const value=await work();
    if(current===generation&&canUse())apply(value);
@@ -30,6 +32,20 @@ export function createScopedSearchPanel({client,canUse,onChange}){
    return true;
   },
   submit(event){
+   if(event.target.id==='private-scoped-unlock-form'){
+    event.preventDefault();
+    if(!allowUnlock||busy||!canUse())return true;
+    const {section,code}=event.target.elements;
+    const selected=section.value,value=code.value;
+    code.value='';
+    if(!sections.includes(selected)||!/^\d{6}$/.test(value))return true;
+    results=null;
+    void run(()=>client.unlockScopedSearch(selected,value),response=>{
+     if(response?.unlocked!==true)throw Error();
+     notice='Search unlocked for '+selected+'.';
+    });
+    return true;
+   }
    if(event.target.id!=='private-scoped-search-form')return false;
    event.preventDefault();
    if(!choices||busy||!canUse())return true;
@@ -79,8 +95,14 @@ export function createScopedSearchPanel({client,canUse,onChange}){
       (choice.id===selectedHousehold?' selected':'')+'>'+e(choice.name)+'</option>').join('')+
      '</select></label><label class="field-label">Title<input name="scoped-query" value="'+e(searchText)+
      '" maxlength="100" required'+disabled+'></label><button class="btn"'+disabled+'>Search selected scope</button></form>')+
+    (allowUnlock?'<form id="private-scoped-unlock-form"><label class="field-label">Section to unlock'+
+     '<select name="section"'+disabled+'>'+sections.map(section=>'<option>'+e(section)+'</option>').join('')+
+     '</select></label><label class="field-label">Authenticator code<input name="code" type="password" inputmode="numeric"'+
+     ' autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required'+disabled+
+     '></label><button class="btn"'+disabled+'>Unlock search section</button></form>':'')+
     '<button type="button" class="btn" id="private-scoped-search-lock"'+disabled+'>Lock scoped search</button>'+
     (busy?'<p role="status">Checking access…</p>':'')+
+    (notice?'<p role="status">'+e(notice)+'</p>':'')+
     (error?'<p role="alert">'+e(error)+'</p>':'')+
     (results?results.length?'<ul>'+results.map(item=>'<li><button type="button" class="btn" data-scoped-result="'+
      e(item.token)+'"'+disabled+'>'+e(item.title)+'</button> · '+e(item.section)+'</li>').join('')+'</ul>':'<p>No matching records.</p>':'')+

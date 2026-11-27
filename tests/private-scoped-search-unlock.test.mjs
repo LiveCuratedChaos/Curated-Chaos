@@ -38,3 +38,26 @@ test('scoped unlock requires a fresh authenticator proof for the exact profile, 
   }
  }
 });
+
+test('the opt-in browser form clears the code as it submits and ignores a reply after reset',async()=>{
+ const {createScopedSearchPanel}=await import('../src/private-scoped-search-panel.mjs');
+ let release;
+ const calls=[];
+ const client={unlockScopedSearch:(...args)=>{
+  calls.push(args);
+  return new Promise(resolve=>{release=resolve;});
+ }};
+ const base={client,canUse:()=>true,onChange:()=>{}};
+ assert.doesNotMatch(createScopedSearchPanel(base).render(),/Authenticator code/);
+ const panel=createScopedSearchPanel({...base,allowUnlock:true});
+ assert.match(panel.render(),/Authenticator code/);
+ const code={value:'123456'};
+ assert.equal(panel.submit({target:{id:'private-scoped-unlock-form',elements:{code,section:{value:'Work'}}},preventDefault(){}}),true);
+ assert.equal(code.value,'');
+ assert.deepEqual(calls,[['Work','123456']]);
+ assert.doesNotMatch(panel.render(),/123456/);
+ panel.reset();
+ release({unlocked:true});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.doesNotMatch(panel.render(),/Search unlocked for Work/);
+});
