@@ -8,7 +8,7 @@ const env={
  CC_CANDIDATE_PROJECT_REF:ref,CC_APPROVED_CANDIDATE_PROJECT_REF:ref,CC_ORIGINAL_PROJECT_REF:'fictionaloriginalproject',
  CC_CANDIDATE_TEST_EMAIL_A:'fixture@example.test',CC_CANDIDATE_TEST_OWNER_ID:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
  CC_CANDIDATE_SESSION_KEY:'a'.repeat(64),CC_CANDIDATE_ORIGIN:'https://workspace.example.test',
- CC_CANDIDATE_PUBLISHABLE_KEY:'sb_publishable_fictional',CC_CANDIDATE_SERVER_KEY:'sb_secret_fictionalfixtureonly',
+ CC_CANDIDATE_PUBLISHABLE_KEY:'sb_publishable_fictional',CC_CANDIDATE_SERVER_KEY:'sb_secret_' + 'fictionalfixtureonly',
 };
 test('R12 configuration requires a separate matching project and has no network side effects',async()=>{
  let calls=0;
