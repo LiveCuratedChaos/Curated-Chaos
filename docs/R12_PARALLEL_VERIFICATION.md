@@ -179,3 +179,15 @@ This checkpoint supplies the Recently Deleted selection producer. The
 owner-facing confirmation UI, production adapter mounting, provider-backed
 reauthentication and isolated release-target acceptance are still pending.
 No live records were erased.
+
+## Owner confirmation screen
+
+The explicitly enabled fictional preview now exposes a permanent-deletion
+review on Recently Deleted notes. It displays the selected title and
+version count, allows cancellation, and requires a six-digit authenticator
+code for explicit approval. The input is cleared when submitted, and the
+list refreshes after success. The default preview hides the controls.
+All 427 focused controller, static, HTTP, recovery and embedded database
+checks passed. This includes the review, cancel, submit, and refresh
+workflow with fictional authentication. Provider-backed mounting and
+acceptance on an approved isolated release target remain open.

@@ -82,6 +82,7 @@ test('erasure preparation resolves only the current tab’s selected deleted not
  assert.equal((await post('prepare',{selection:first},csrf)).status,409);
  assert.equal((await post('prepare',{selection:current},csrf)).status,200);
  assert.equal(calls.length,1);
+ assert.deepEqual((await post('cancel',{},csrf)).json(),{cancelled:true});
  const restore=await tab.client.reviewRecord(current);
  await tab.client.saveRecord(restore.reviewId);
  assert.equal((await post('prepare',{selection:current},csrf)).status,409);

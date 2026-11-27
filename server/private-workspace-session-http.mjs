@@ -325,7 +325,7 @@ export function createPrivateSessionHttp({origin,api,calendarSelectionIO=null,ma
   const macPreviewAction=Boolean(macOpenPreview)&&path==='/auth/workspace/calendar-source/open-preview';
   const calendarSelectionAction=Boolean(calendarSelection)&&path==='/auth/workspace/calendar-selection/prepare';
   const briefDateAction=allowBriefDates&&path==='/auth/workspace/brief-date';
-  const noteErasureAction=Boolean(noteErasure)&&['prepare','approve'].some(action=>path==='/auth/workspace/notes/erasure-'+action);
+  const noteErasureAction=Boolean(noteErasure)&&['prepare','approve','cancel'].some(action=>path==='/auth/workspace/notes/erasure-'+action);
   const recoveryAction=allowRecentlyDeleted&&['/auth/workspace/records/deleted','/auth/workspace/records/review','/auth/workspace/records/save','/auth/workspace/records/cancel'].includes(path);
   const hierarchyAction=allowProjectHierarchy&&['structure-list','structure-review','structure-save','structure-cancel'].some(action=>path==='/auth/workspace/projects/'+action);const projectTaskAction=allowProjectTaskLinks&&['tasks-list','tasks-review','tasks-save','tasks-cancel',...(allowCommonTaskLinks?['tasks-source-read']:[]),...(allowCommonTaskLinks&&(allowSchoolEdit||allowTaskEdit&&allowTaskDescriptionEdit)?['tasks-source-manage']:[])].some(action=>path==='/auth/workspace/projects/'+action);const projectAction=hierarchyAction||projectTaskAction||allowProjects&&['list','pipeline','profile','read','review','save','cancel',...(allowSavedMailRead?['mail-options','mail-review']:[]),...(allowNoteRead?['note-options','note-review','note-read']:[]),...(allowDocuments?['receipts','receipt-download']:[])].some(action=>path==='/auth/workspace/projects/'+action);
   const savedSearchAction=allowSavedSearches&&['work-lists','list','load','review','save','cancel',...(allowSavedSearchHistory?['history-list','history-read']:[])].some(action=>path==='/auth/workspace/saved-searches/'+action);
@@ -824,8 +824,10 @@ export function createPrivateSessionHttp({origin,api,calendarSelectionIO=null,ma
    let attempted=false;
    c.recordChanging=marker;
    try{
-    const values=await body(req,approving?['reviewId','approved','code']:['selection'],512);
+    const cancelling=path.endsWith('-cancel');
+    const values=await body(req,cancelling?[]:approving?['reviewId','approved','code']:['selection'],512);
     if(!current())throw Error();
+    if(cancelling){noteErasure.clear(sessionId);send(res,200,{cancelled:true});return true;}
     if(!approving){
      if(typeof values.selection!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(values.selection))throw Error();
      noteErasure.clear(sessionId);
