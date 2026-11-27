@@ -149,8 +149,18 @@ test('deleting an expired source retains its contents in protected history and r
  await assert.rejects(cleanup(),/permission denied/);
  await administrator(db);
  await db.exec('alter table public.cc_records disable trigger cc_capture_private_record_version');
- assert.equal(await cleanup(),false);
+ await assert.rejects(cleanup(),/requires enabled history capture/);
  await db.exec('alter table public.cc_records enable trigger cc_capture_private_record_version');
+ await db.exec('begin');
+ try{
+  await db.exec(`create or replace function cc_private.capture_record_version()
+    returns trigger language plpgsql as $$begin return old; end$$`);
+  await assert.rejects(cleanup(),/could not verify the saved source version/);
+ }finally{
+  await db.exec('rollback');
+ }
+ assert.deepEqual((await source()).rows,before);
+ assert.deepEqual((await history()).rows,[]);
  const referenceId=randomUUID();
  for(const [type,reference] of [
   ['project',{noteIds:[id]}],

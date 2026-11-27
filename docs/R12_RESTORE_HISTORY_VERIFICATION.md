@@ -93,3 +93,11 @@ The native widget-retention harness was carried over from `d3f167d`
 and passed syntax validation here. The owner's native PostgreSQL 19 pass
 is recorded at `7e81383` on the worker checkout. That run verified the
 concurrent association, unlink and retry against the same cleanup SQL.
+
+The combined checkout now includes the exact history capture safeguard
+from `1c82367`. Cleanup verifies the captured history against the removed
+source row before committing. All 25 combined fictional checks passed,
+including rollback when the recorded history does not match. A native
+PostgreSQL 19 rerun stopped at initdb because this workspace denies
+shared memory. The earlier native concurrency pass covers the previous
+SQL revision. The revised native run remains unverified.

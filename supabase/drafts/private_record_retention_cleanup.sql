@@ -7,7 +7,7 @@ create function cc_private.cleanup_expired_private_record(
 language plpgsql volatile
 set search_path = ''
 as $$
-declare did_remove boolean;
+declare deleted_source public.cc_records%rowtype;
 begin
   lock table public.cc_records in share row exclusive mode nowait;
   -- The alias table is optional. Its FK cascades on deletion, so preserve
@@ -20,8 +20,16 @@ begin
       return false;
     end if;
   end if;
-  with removed as (
-    delete from public.cc_records as source
+  if not exists (
+    select 1 from pg_catalog.pg_trigger
+    where tgrelid = 'public.cc_records'::regclass
+      and tgname = 'cc_capture_private_record_version'
+      and tgfoid = pg_catalog.to_regprocedure('cc_private.capture_record_version()')
+      and tgenabled = 'O'
+  ) then
+    raise exception 'Retention requires enabled history capture.';
+  end if;
+  delete from public.cc_records as source
     where id = expected_record and owner_id = expected_owner
       and version = expected_version and deleted_at = expected_removed_at
       and household_id is null and visibility = 'private'
@@ -50,17 +58,19 @@ begin
               pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('type',expected_type,'id',source.id::text))
           )
       )
-      and exists (
-        select 1 from pg_catalog.pg_trigger
-        where tgrelid = 'public.cc_records'::regclass
-          and tgname = 'cc_capture_private_record_version'
-          and tgfoid = pg_catalog.to_regprocedure('cc_private.capture_record_version()')
-          and tgenabled = 'O'
-      )
-    returning id
-  )
-  select exists(select 1 from removed) into did_remove;
-  return did_remove;
+    returning source.* into deleted_source;
+  if not found then
+    return false;
+  end if;
+  if (select count(*) from cc_private.record_versions as v
+      where v.owner_id = deleted_source.owner_id and v.record_id = deleted_source.id
+        and v.item_type = deleted_source.item_type and v.source_version = deleted_source.version
+        and v.operation = 'DELETE' and v.captured_at = pg_catalog.statement_timestamp()
+        and pg_catalog.jsonb_populate_record(null::public.cc_records,v.snapshot)
+          is not distinct from deleted_source) <> 1 then
+    raise exception 'Retention could not verify the saved source version.';
+  end if;
+  return true;
 end;
 $$;
 
