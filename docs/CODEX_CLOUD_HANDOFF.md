@@ -270,3 +270,66 @@ read completes. If a pending search or selected-record read spans a
 durable identity replacement, its previous-owner response is discarded.
 All 157 focused durable-session, private HTTP and Household policy
 checks passed with fictional data. No hosted changes ran.
+### R13 broader interpreted query coverage
+
+From device-history checkpoint `6085aeb`, interpreted search now accepts
+explicit trailing area, task priority, and task status filters together
+with existing title and date phrases. For example, `tasks about payroll
+in Work with high priority with status open` previews all four filters.
+Duplicate or unsupported filters are rejected, and quoted titles stay
+literal. The parser uses the existing scope flags and protected search
+endpoint. The fictional HTTP check confirmed one matching original, no
+record writes, and denial when priority scope was disabled.
+
+All 208 focused local search checks passed. The desktop and mobile
+Chromium retest stopped at launch because macOS denied Mach port
+registration. Native verification remains pending:
+
+```zsh
+cd ~/Developer/Curated-Chaos/.local/r13-query-coverage &&
+npm run test:browser -- --grep 'interpreted title search previews explicit filters'
+```
+
+R13 stays Partial. Broader categories, profiles, Household scopes, and
+additional record types remain outside this bounded grammar change.
+
+Sam reported both focused desktop and mobile Chromium cases passed in
+Mac Terminal on `a7d59e5`. Playwright's saved run status confirms pass
+with no failed tests. Browser verification is complete for the expanded
+interpreted query grammar, alongside 208 passing local search checks.
+
+### R13 task category interpretation
+
+Combined the native-verified task category filters from `cc8552d` with
+the interpreted area, priority and status work from `1be8f81`.
+Interpreted search now recognizes routines, groceries, cleaning tasks
+and deliveries. The preview uses the same category labels and submits
+the same existing protected filters after explicit confirmation.
+Home-specific categories bind to Home and reject conflicting areas.
+All 344 focused fictional search and session HTTP checks passed.
+The new interpreted category combinations have no native browser result.
+
+Profile and Household filters remain pending. The current search route
+and selected-record actions are private-owner scoped. Household browsing
+requires a separate authorized inventory and original-record opening
+path that validates active membership, record grants and lock state
+at both search and open. Caller-supplied profile or Household scope
+continues to be refused by the existing route. Additional approved
+record types still need their verified original readers and lock-safe
+routing. R13 remains Partial.
+
+Added a fictional browser case covering all four category previews and
+their confirmed request/response filters. Playwright reached both
+Chromium launches, but macOS denied Mach port registration (1100)
+before either test body ran. The independent parser, search and
+session HTTP rerun passed 177/177. Native acceptance remains pending:
+
+```zsh
+cd ~/Developer/Curated-Chaos/.local/r13-search-filters && npm run test:browser -- --grep 'interpreted task categories preview'
+```
+
+Sam reported both native Chromium projects passed the interpreted task
+categories case on `a9099e9e35ddda176828f98412d1407e40b69c73`. The clean
+checkout's Playwright last-run record shows passed status and no failed
+test IDs. Desktop and mobile Chromium coverage is complete for the four
+interpreted category filters on this checkpoint.

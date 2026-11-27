@@ -35,7 +35,7 @@ test('saved School reads current program progress and preserves official versus 
  let inventories=0,details=0;page.on('request',r=>{if(r.url().endsWith('/school/overview'))inventories++;if(r.url().endsWith('/school/read'))details++;});expect(inventories).toBe(0);await page.getByRole('button',{name:'View saved School',exact:true}).click();const school=page.locator('#private-school-panel');await expect(school).toContainText('1 / 2 (50%)');await expect(school).toContainText('4 courses');expect(inventories).toBe(1);expect(details).toBe(0);await expect(school.getByLabel('Course notes',{exact:true})).toHaveCount(0);await school.getByLabel('Course order',{exact:true}).selectOption('studyOrder');const courseTitles=await school.locator('ul').last().locator('li > strong').allTextContents();expect(courseTitles[0]).toBe('Fictional Values-Based Leadership');await school.getByRole('button',{name:'Open School record: Fictional Values-Based Leadership',exact:true}).click();await expect(school.getByLabel('Course notes',{exact:true})).toHaveText('Exact fictional course notes\n<literal> detail.');await expect(school).toContainText('Fictional objective assessment');await expect(school).toContainText('Fictional study block');expect(details).toBe(1);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await school.getByRole('button',{name:'Hide saved School',exact:true}).click();await expect(school).toHaveCount(0);
 });
 test('interpreted title search previews explicit filters and keeps ordinary searches literal',async({page})=>{
- let reads=0;page.on('request',r=>{if(r.url().endsWith('/auth/workspace/search'))reads++;});await page.getByRole('textbox',{name:'Search titles',exact:true}).fill('open work tasks due today');await page.getByRole('button',{name:'Interpret search',exact:true}).click();await expect(page.getByRole('heading',{name:'Interpreted search filters',exact:true})).toBeVisible();await expect(page.locator('#private-search-intent-panel')).toContainText('These proposed filters have not been searched');expect(reads).toBe(0);await page.getByRole('button',{name:'Search interpreted filters',exact:true}).click();await expect(page.locator('[aria-labelledby="private-search-results-title"]')).toContainText('Fictional plan for today');expect(reads).toBe(1);await expect(page.getByRole('combobox',{name:'Record type',exact:true})).toHaveValue('task');await expect(page.getByRole('combobox',{name:'Task status',exact:true})).toHaveValue('open');
+ let reads=0;page.on('request',r=>{if(r.url().endsWith('/auth/workspace/search'))reads++;});await page.getByRole('textbox',{name:'Search titles',exact:true}).fill('tasks due today in Work with status open');await page.getByRole('button',{name:'Interpret search',exact:true}).click();await expect(page.getByRole('heading',{name:'Interpreted search filters',exact:true})).toBeVisible();await expect(page.locator('#private-search-intent-panel')).toContainText('These proposed filters have not been searched');expect(reads).toBe(0);await page.getByRole('button',{name:'Search interpreted filters',exact:true}).click();await expect(page.locator('[aria-labelledby="private-search-results-title"]')).toContainText('Fictional plan for today');expect(reads).toBe(1);await expect(page.getByRole('combobox',{name:'Record type',exact:true})).toHaveValue('task');await expect(page.getByRole('combobox',{name:'Task status',exact:true})).toHaveValue('open');
  await page.getByRole('button',{name:'Clear search',exact:true}).click();await page.getByRole('textbox',{name:'Search titles',exact:true}).fill('open work tasks due today');await page.getByRole('button',{name:'Search saved titles',exact:true}).click();await expect(page.getByText('No matching saved titles. Try another word or filter.',{exact:true})).toBeVisible();expect(reads).toBe(2);
  await page.getByRole('textbox',{name:'Search titles',exact:true}).fill('find everything except private records');await page.getByRole('button',{name:'Interpret search',exact:true}).click();await expect(page.locator('#private-search-intent-status')).toContainText('could not be interpreted');expect(reads).toBe(2);await page.getByRole('button',{name:'Cancel interpreted search',exact:true}).click();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
@@ -1144,4 +1144,35 @@ test('category search opens the original grocery task',async({page})=>{
  await expect(results).not.toContainText('Fictional plan for today');
  await results.getByRole('button',{name:'Open task',exact:true}).click();
  await expect(page.locator('#private-task-details-title')).toHaveText('Fictional category oats');
+});
+
+test('interpreted task categories preview and apply all four protected filters',async({page})=>{
+ const path='/auth/workspace/search';
+ const calls=[];
+ page.on('request',request=>{
+  if(request.method()==='POST'&&new URL(request.url()).pathname===path)calls.push(request.postDataJSON());
+ });
+ const panel=page.locator('#private-search-intent-panel');
+ const cases=[
+  ['routines in Work','Routines',{type:'routine',section:'Work',status:'all',priority:'all'}],
+  ['open groceries','Groceries',{type:'home-grocery',section:'Home',status:'open',priority:'all'}],
+  ['find cleaning tasks in Home with high priority','Cleaning tasks',{type:'home-cleaning',section:'Home',status:'all',priority:'High'}],
+  ['completed deliveries','Deliveries',{type:'home-delivery',section:'Home',status:'completed',priority:'all'}],
+ ];
+ for(const [index,[phrase,label,filters]] of cases.entries()){
+  await page.getByRole('textbox',{name:'Search titles',exact:true}).fill(phrase);
+  await page.getByRole('button',{name:'Interpret search',exact:true}).click();
+  await expect(panel).toContainText(label);
+  await expect(panel).toContainText('These proposed filters have not been searched');
+  expect(calls).toHaveLength(index);
+  const response=page.waitForResponse(reply=>reply.request().method()==='POST'&&new URL(reply.url()).pathname===path);
+  await page.getByRole('button',{name:'Search interpreted filters',exact:true}).click();
+  const applied=await response;
+  expect(applied.status()).toBe(200);
+  expect(await applied.json()).toMatchObject({...filters,query:'',readOnly:true,providerRead:false});
+  await expect(page.locator('#private-search-results-title')).toBeVisible();
+  await expect(page.getByRole('combobox',{name:'Record type',exact:true})).toHaveValue(filters.type);
+  expect(calls).toHaveLength(index+1);
+  expect(calls[index]).toMatchObject({...filters,query:''});
+ }
 });
