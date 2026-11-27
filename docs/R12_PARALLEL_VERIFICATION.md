@@ -409,3 +409,16 @@ event history read-only behavior, and earlier event field correction.
 This resolves the integrated browser launch blocker recorded above.
 Hosted retention activation and final release-target verification
 remain pending.
+
+### Scheduled retention integration
+
+Integrated the scheduler, readiness checks, rollback SQL and focused
+coverage from the separate scheduled audit at f931b7c. The scheduler
+rotates notes, events, tasks and projects with separate cursors.
+The database checks history capture and cleanup grants before processing
+a batch. A fictional end-to-end run covered an uncertain committed batch,
+retry without duplicate history, and protection of linked records and
+the Work original. The combined suite passed 101 checks with zero
+failures or skips. The native PostgreSQL 19 Work and widget passes
+recorded at f931b7c carry forward: the harness, migrations and four
+loaded drafts match byte-for-byte. No hosted scheduler was activated.

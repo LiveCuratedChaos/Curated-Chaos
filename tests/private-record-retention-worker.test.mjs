@@ -58,3 +58,41 @@ test('scheduler never overlaps passes, retries failures and drains on shutdown',
   t.mock.timers.tick(1000);
   assert.equal(count,2);
 });
+
+test('a multi-type schedule isolates cursors and advances past a failed type',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const ownerId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const noteCursor=n=>`0000000${n}-aaaa-4aaa-8aaa-aaaaaaaaaaaa`;
+  const types=['note','event','task','project'];
+  const requests=[],outcomes=[];
+  let noteQueries=0;
+  const stop=startPrivateRecordRetentionWorker({
+    ownerId,recordTypes:types,intervalMs:100,
+    async query(_sql,[owner,limit,cursor,type]){
+      assert.equal(owner,ownerId);
+      assert.equal(limit,50);
+      requests.push([type,cursor]);
+      if(type==='event')throw Error('Fictional event interruption');
+      if(type==='note'&&++noteQueries<=4){
+        return {rows:[{examined:50,removed:0,last_examined:noteCursor(noteQueries)}]};
+      }
+      return {rows:[{examined:0,removed:0,last_examined:null}]};
+    },
+    onOutcome(outcome,type){outcomes.push([type,outcome.ok]);},
+  });
+  t.after(stop);
+  types.reverse();
+  for(let tick=0;tick<5;tick++){
+    t.mock.timers.tick(100);
+    await flush();
+  }
+  await stop();
+  assert.deepEqual(requests,[
+    ['note',null],['note',noteCursor(1)],['note',noteCursor(2)],['note',noteCursor(3)],
+    ['event',null],['task',null],['project',null],['note',noteCursor(4)],
+  ]);
+  assert.deepEqual(outcomes,[['note',true],['event',false],['task',true],['project',true],['note',true]]);
+  assert.throws(()=>startPrivateRecordRetentionWorker({
+    query:async()=>{},ownerId,intervalMs:100,recordTypes:['note','note'],
+  }),/configured/);
+});

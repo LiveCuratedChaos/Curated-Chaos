@@ -20,14 +20,8 @@ begin
       return false;
     end if;
   end if;
-  if not exists (
-    select 1 from pg_catalog.pg_trigger
-    where tgrelid = 'public.cc_records'::regclass
-      and tgname = 'cc_capture_private_record_version'
-      and tgfoid = pg_catalog.to_regprocedure('cc_private.capture_record_version()')
-      and tgenabled = 'O'
-  ) then
-    raise exception 'Retention requires enabled history capture.';
+  if not cc_private.private_record_retention_ready() then
+    raise exception 'Retention requires enabled history capture and restricted cleanup permissions.';
   end if;
   delete from public.cc_records as source
     where id = expected_record and owner_id = expected_owner
@@ -91,6 +85,9 @@ begin
     raise exception 'A supported type, owner and batch limit from 1 to 50 are required.';
   end if;
   lock table public.cc_records in share row exclusive mode nowait;
+  if not cc_private.private_record_retention_ready() then
+    raise exception 'Retention requires enabled history capture and restricted cleanup permissions.';
+  end if;
   examined := 0;
   removed := 0;
   for candidate in
@@ -122,4 +119,28 @@ end;
 $$;
 revoke all on function cc_private.cleanup_expired_private_record_batch(uuid,integer,uuid,text)
 from public, anon, authenticated;
+create function cc_private.private_record_retention_ready() returns boolean
+language sql stable
+set search_path = ''
+as $$
+  select pg_catalog.to_regclass('cc_private.record_versions') is not null
+    and exists (
+      select 1 from pg_catalog.pg_trigger
+      where tgrelid = 'public.cc_records'::regclass
+        and tgname = 'cc_capture_private_record_version'
+        and tgfoid = pg_catalog.to_regprocedure('cc_private.capture_record_version()')
+        and tgenabled = 'O' and tgtype = 27 and tgqual is null
+    )
+    and not exists (
+      select 1 from pg_catalog.pg_roles as caller
+      where caller.rolname in ('anon','authenticated')
+        and (
+          pg_catalog.has_function_privilege(caller.oid,
+            'cc_private.cleanup_expired_private_record(uuid,uuid,integer,timestamptz,text)', 'EXECUTE')
+          or pg_catalog.has_function_privilege(caller.oid,
+            'cc_private.cleanup_expired_private_record_batch(uuid,integer,uuid,text)', 'EXECUTE')
+        )
+    );
+$$;
+revoke all on function cc_private.private_record_retention_ready() from public, anon, authenticated;
 commit;

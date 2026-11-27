@@ -429,17 +429,38 @@ test('task and project retention keeps linked and specialized fixtures while pre
  const project=extra=>add('project','PRIVATE_COOKIE_PROJECT',{schemaVersion:1,...extra});
  const removedTask=await task(),linkedTask=await task(),recurringTask=await task({recurrence:{ordinal:0}});
  const removedProject=await project(),linkedProject=await project(),asset=await project({homeAsset:{}});
+ const documentId=randomUUID(),contentKey='a'.repeat(64);
+ await db.query('insert into public.cc_private_documents(owner_id,id,content_key,metadata,file_envelope) values($1,$2,$3,$4,$5)',
+  [identities.a,documentId,contentKey,'fictional sealed metadata','fictional original']);
+ const attachedProject=await project({workOriginal:{documentId,contentKey}});
  const ref=await add('common_task_link','FICTIONAL_FIXTURE',
   {task:{recordId:linkedTask.toUpperCase()},target:{recordId:linkedProject}},false);
  const pass=recordType=>runPrivateRecordRetentionPass({query:db.query.bind(db),ownerId:identities.a,recordType});
  assert.deepEqual(await pass('task'),{examined:2,removed:1,nextCursor:null});
  assert.deepEqual(await pass('project'),{examined:2,removed:1,nextCursor:null});
- const fixtureIds=[removedTask,linkedTask,recurringTask,removedProject,linkedProject,asset,ref];
+ const direct=await db.query(`select cc_private.cleanup_expired_private_record(
+  $1,id,version,deleted_at,'project') as removed from public.cc_records where id=$2`,
+  [identities.a,attachedProject]);
+ assert.deepEqual(direct.rows,[{removed:false}]);
+ const fixtureIds=[removedTask,linkedTask,recurringTask,removedProject,linkedProject,asset,attachedProject,ref];
  const present=(await db.query('select id from public.cc_records where id=any($1::uuid[]) order by id',
   [fixtureIds])).rows.map(row=>row.id);
- assert.deepEqual(present,[linkedTask,recurringTask,linkedProject,asset,ref].sort());
+ assert.deepEqual(present,[linkedTask,recurringTask,linkedProject,asset,attachedProject,ref].sort());
+ assert.deepEqual((await db.query("select file_envelope from public.cc_private_documents where owner_id=$1 and id=$2",
+  [identities.a,documentId])).rows,[{file_envelope:"fictional original"}]);
  assert.deepEqual((await db.query("select record_id from cc_private.record_versions where operation='DELETE' order by record_id")).rows,
   [removedTask,removedProject].sort().map(record_id=>({record_id})));
+
+ // This checkout predates the Work picker. Model the resulting unlink in the fixture
+ // and let the actual retention worker re-evaluate the expired project.
+ await db.query("update public.cc_records set payload=payload-'workOriginal' where id=$1",[attachedProject]);
+ assert.deepEqual(await pass('project'),{examined:2,removed:1,nextCursor:null});
+ assert.deepEqual(await pass('project'),{examined:1,removed:0,nextCursor:null});
+ assert.deepEqual((await db.query('select id from public.cc_records where id=$1',[attachedProject])).rows,[]);
+ assert.deepEqual((await db.query('select file_envelope from public.cc_private_documents where owner_id=$1 and id=$2',
+  [identities.a,documentId])).rows,[{file_envelope:'fictional original'}]);
+ assert.equal((await db.query("select count(*)::int as count from cc_private.record_versions where record_id=$1 and operation='DELETE'",
+  [attachedProject])).rows[0].count,1);
 });
 
 test('retention preserves an expired note and its widget alias until unlinked',async t=>{
@@ -477,7 +498,6 @@ test('retention preserves an expired note and its widget alias until unlinked',a
  assert.deepEqual((await db.query("select record_id from cc_private.record_versions where operation='DELETE'")).rows,
   [{record_id:note}]);
 });
-
 
 test('a later failure rolls back every earlier deletion in the same retention batch',async t=>{
  const {runPrivateRecordRetentionPass}=await import('../server/private-record-retention-worker.mjs');
@@ -521,4 +541,143 @@ test('a later failure rolls back every earlier deletion in the same retention ba
  assert.deepEqual(await records(),[]);
  assert.deepEqual(await history(),ids.map(record_id=>({record_id,operation:'DELETE'})));
  assert.deepEqual(await pass(),{examined:0,removed:0,nextCursor:null});
+});
+
+test('scheduled cleanup rotates across four record types and retries an uncertain committed batch',async t=>{
+ const {startPrivateRecordRetentionWorker}=await import('../server/private-record-retention-worker.mjs');
+ const {setImmediate:flush}=await import('node:timers/promises');
+ const db=await createIsolatedDevelopmentDatabase();
+ t.after(()=>db.close());
+ for(const name of ['private_record_restore_window','private_record_versions',
+  'private_widget_source_associations','private_record_retention_cleanup']){
+  await db.exec(await draft(name));
+ }
+ const shapes={
+  note:['Personal Life','PRIVATE_COOKIE_NOTE_CREATE'],
+  event:['Calendar','PRIVATE_COOKIE_EVENT_CREATE'],
+  task:['Work','PRIVATE_COOKIE_TASK_CREATE'],
+  project:['Work','PRIVATE_COOKIE_PROJECT'],
+ };
+ async function add(type,age,extra={}){
+  const id=randomUUID(),[section,origin]=shapes[type];
+  const payload={fictional:true,title:'Fictional scheduled '+type,...(type==='project'?{schemaVersion:1}:{}),...extra};
+  await db.query(`insert into public.cc_records(id,owner_id,visibility,section,item_type,origin,payload,deleted_at)
+   values ($1,$2,'private',$3,$4,$5,$6,clock_timestamp()-$7::int*interval '1 day')`,
+   [id,identities.a,section,type,origin,JSON.stringify(payload),age]);
+  return {id,payload};
+ }
+ const types=Object.keys(shapes),expired=[];
+ for(const type of types)expired.push(await add(type,91));
+ const widget=await add('note',91),favorite=await add('event',91),recent=await add('task',1);
+ const documentId=randomUUID(),contentKey='a'.repeat(64);
+ await db.query('insert into public.cc_private_documents(owner_id,id,content_key,metadata,file_envelope) values($1,$2,$3,$4,$5)',
+  [identities.a,documentId,contentKey,'fictional metadata','fictional original']);
+ const linked=await add('project',91,{workOriginal:{documentId,contentKey}});
+ await db.query(`insert into cc_private.widget_source_associations(owner_id,association_id,record_id,item_type)
+  values ($1,$2,$3,'note')`,[identities.a,randomUUID(),widget.id]);
+ await db.query(`insert into public.cc_records(owner_id,visibility,section,item_type,payload)
+  values ($1,'private','Personal Life','preferences',$2)`,
+  [identities.a,JSON.stringify({favoriteItems:{items:[{type:'event',id:favorite.id}]}})]);
+ t.mock.timers.enable({apis:['setTimeout']});
+ let loseEventAck=true,complete;
+ const stop=startPrivateRecordRetentionWorker({
+  ownerId:identities.a,recordTypes:types,intervalMs:100,
+  async query(sql,params){
+   const result=await db.query(sql,params);
+   if(params[3]==='event'&&loseEventAck){
+    loseEventAck=false;
+    throw Error('Fictional lost commit acknowledgement');
+   }
+   return result;
+  },
+  onOutcome(outcome,type){complete({type,...outcome});},
+ });
+ try{
+  const outcomes=[];
+  for(let tick=0;tick<8;tick++){
+   const next=new Promise(resolve=>{complete=resolve;});
+   t.mock.timers.tick(100);
+   outcomes.push(await next);
+   await flush();
+  }
+  assert.deepEqual(outcomes.map(({type,ok,removed})=>[type,ok,removed]),[
+   ['note',true,1],['event',false,undefined],['task',true,1],['project',true,1],
+   ['note',true,0],['event',true,0],['task',true,0],['project',true,0],
+  ]);
+ }finally{
+  await stop();
+  t.mock.timers.reset();
+ }
+ const sources=[widget,favorite,recent,linked];
+ const ids=[...expired,...sources].map(row=>row.id);
+ assert.deepEqual((await db.query('select id from public.cc_records where id=any($1::uuid[]) order by id',[ids])).rows,
+  sources.map(row=>row.id).sort().map(id=>({id})));
+ assert.deepEqual((await db.query(`select record_id,snapshot->'payload' as payload
+  from cc_private.record_versions where record_id=any($1::uuid[]) and operation='DELETE' order by record_id`,[ids])).rows,
+  expired.map(({id,payload})=>({record_id:id,payload})).sort((a,b)=>a.record_id.localeCompare(b.record_id)));
+ assert.deepEqual((await db.query('select file_envelope from public.cc_private_documents where id=$1',[documentId])).rows,
+  [{file_envelope:'fictional original'}]);
+ assert.deepEqual((await db.query('select record_id from cc_private.widget_source_associations where record_id=$1',[widget.id])).rows,
+  [{record_id:widget.id}]);
+});
+
+test('retention retry preserves a completed batch when the next batch fails',async t=>{
+ const {runPrivateRecordRetentionPass}=await import('../server/private-record-retention-worker.mjs');
+ const db=await createIsolatedDevelopmentDatabase();
+ t.after(()=>db.close());
+ for(const name of ['private_record_restore_window','private_record_versions','private_record_retention_cleanup']){
+  await db.exec(await draft(name));
+ }
+ const ids=Array.from({length:51},()=>randomUUID()).sort();
+ const last=ids.at(-1);
+ await db.query(`insert into public.cc_records(id,owner_id,visibility,section,item_type,origin,payload,deleted_at)
+  select id,$2,'private','Personal Life','note','PRIVATE_COOKIE_NOTE_CREATE',
+   jsonb_build_object('fictional',true,'title','Fictional batch checkpoint'),
+   clock_timestamp()-interval '91 days'
+  from unnest($1::uuid[]) as id`,[ids,identities.a]);
+ await db.exec(`create function cc_private.reject_later_fixture() returns trigger language plpgsql as $$
+  begin raise exception 'Fictional second batch failure'; end $$;
+  create trigger reject_later_fixture before delete on public.cc_records for each row
+  when (old.id='${last}') execute function cc_private.reject_later_fixture();`);
+ const sourceIds=async()=>(await db.query('select id from public.cc_records where id=any($1::uuid[]) order by id',[ids])).rows.map(row=>row.id);
+ const versionIds=async()=>(await db.query(`select record_id from cc_private.record_versions
+  where record_id=any($1::uuid[]) and operation='DELETE' order by record_id`,[ids])).rows.map(row=>row.record_id);
+ const pass=()=>runPrivateRecordRetentionPass({query:db.query.bind(db),ownerId:identities.a});
+ await assert.rejects(pass(),/Fictional second batch failure/);
+ assert.deepEqual(await sourceIds(),[last]);
+ assert.deepEqual(await versionIds(),ids.slice(0,-1));
+ await db.exec('drop trigger reject_later_fixture on public.cc_records');
+ assert.deepEqual(await pass(),{examined:1,removed:1,nextCursor:null});
+ assert.deepEqual(await sourceIds(),[]);
+ assert.deepEqual(await versionIds(),ids);
+ assert.deepEqual(await pass(),{examined:0,removed:0,nextCursor:null});
+});
+
+test('retention readiness refuses a disabled capture trigger or public-facing execution grant even for an empty batch',async t=>{
+ const {runPrivateRecordRetentionPass}=await import('../server/private-record-retention-worker.mjs');
+ const db=await createIsolatedDevelopmentDatabase();
+ t.after(()=>db.close());
+ for(const name of ['private_record_restore_window','private_record_versions','private_record_retention_cleanup']){
+  await db.exec(await draft(name));
+ }
+ const ready=async()=>(await db.query('select cc_private.private_record_retention_ready() as ready')).rows[0].ready;
+ const pass=()=>runPrivateRecordRetentionPass({query:db.query.bind(db),ownerId:identities.a,recordType:'project'});
+ assert.equal(await ready(),true);
+ for(const change of [
+  'alter table public.cc_records disable trigger cc_capture_private_record_version',
+  'grant execute on function cc_private.cleanup_expired_private_record_batch(uuid,integer,uuid,text) to authenticated',
+ ]){
+  await db.exec('begin');
+  try{
+   await db.exec(change);
+   assert.equal(await ready(),false);
+   await assert.rejects(pass(),/requires enabled history capture and restricted cleanup permissions/);
+  }finally{
+   await db.exec('rollback');
+  }
+ }
+ assert.equal(await ready(),true);
+ assert.deepEqual(await pass(),{examined:0,removed:0,nextCursor:null});
+ await db.exec(await draft('private_record_retention_cleanup_rollback'));
+ await assert.rejects(ready(),/does not exist/);
 });
