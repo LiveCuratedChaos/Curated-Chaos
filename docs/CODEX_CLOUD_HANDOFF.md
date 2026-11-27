@@ -261,3 +261,8 @@ npm run test:browser -- --grep 'interpreted title search previews explicit filte
 
 R13 stays Partial. Broader categories, profiles, Household scopes, and
 additional record types remain outside this bounded grammar change.
+
+Sam reported both focused desktop and mobile Chromium cases passed in
+Mac Terminal on `a7d59e5`. Playwright's saved run status confirms pass
+with no failed tests. Browser verification is complete for the expanded
+interpreted query grammar, alongside 208 passing local search checks.
