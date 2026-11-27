@@ -46,7 +46,7 @@ async function run() {
   };
   const preview = configureIsolatedNoteErasureCandidate({
     ...env, CC_APPROVED_CANDIDATE_PROJECT_REF: projectRef, CC_CANDIDATE_ORIGIN: origin,
-  }, {root, database});
+  }, {root, database, allowR12Loopback: true});
   const {rows: [ready]} = await database.query(
     `select exists (
       select 1 from auth.users u join auth.mfa_factors f on f.user_id = u.id

@@ -1,12 +1,13 @@
 import {createHash} from 'node:crypto';
 const outerCookie='__Host-cc_workspace';
-export function exactHttpsOrigin(origin){
+export function exactHttpsOrigin(origin,{allowR12Loopback=false}={}){
+ if(allowR12Loopback===true&&origin==='https://localhost:5342')return new URL(origin);
  let allowed;try{allowed=new URL(origin);}catch{throw Error('An exact HTTPS app origin is required.');}
  if(typeof origin!=='string'||allowed.origin!==origin||allowed.protocol!=='https:'||allowed.username||allowed.password||allowed.port||allowed.pathname!=='/'||allowed.search||allowed.hash||!/^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$/.test(allowed.hostname)||allowed.hostname.endsWith('.localhost'))throw Error('An exact dedicated HTTPS app origin is required.');
  return allowed;
 }
-export function createHttpsWorkspaceTransport({origin,innerOrigin,cookieName,handleInner,disposeInner,routeAllowed,now=Date.now,recovery=null}){
- const allowed=exactHttpsOrigin(origin);
+export function createHttpsWorkspaceTransport({origin,innerOrigin,cookieName,handleInner,disposeInner,routeAllowed,now=Date.now,recovery=null,allowR12Loopback=false}){
+ const allowed=exactHttpsOrigin(origin,{allowR12Loopback});
  if(!['http://127.0.0.1:5312','http://127.0.0.1:5313'].includes(innerOrigin)||!['cc_workspace_staging','cc_workspace_preview'].includes(cookieName)||[handleInner,disposeInner,routeAllowed,now].some(v=>typeof v!=='function'))throw Error('Explicit private workspace bridge required.');
  const attempts=new Map();let disposed=false;
  const secureHeaders={'Cache-Control':'no-store','Strict-Transport-Security':'max-age=31536000','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'};
