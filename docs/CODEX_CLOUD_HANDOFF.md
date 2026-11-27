@@ -229,3 +229,7 @@ The direct hosted rejection runner at e8fa851 returned HTTP 409 with
 exact fixture preservation for missing and blank codes, a separate
 session, a replacement session and an expired review. See the R12
 verification record for the remaining hosted controls.
+
+The hosted follow-up preserved the fictional note and saved version
+after revoked-session HTTP 403 and fresh-review incorrect-code HTTP 409.
+Post-review source and history changes still need hosted verification.

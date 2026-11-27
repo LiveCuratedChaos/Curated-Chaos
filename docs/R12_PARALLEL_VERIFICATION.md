@@ -822,3 +822,14 @@ The matched local tests establish the specific guard reached.
 Provider-specific incorrect-code disposition, direct revoked-session
 submission and stale approval after a source or history change still
 need direct hosted evidence. R12 remains Partial.
+
+### Hosted revocation and incorrect-code follow-up
+
+Sam ran the follow-up helper at deeba39 on the isolated matched
+deletion preview. Provider logout reported remoteRevoked=true before
+the old-session submission returned HTTP 403. A fresh review with the
+deliberately incorrect code returned HTTP 409. The exact source and
+history digests matched before and after both requests. The public
+response is generic and does not expose the provider's internal status.
+Post-review source and history drift remain the only direct hosted cases
+open. R12 is Partial on confirmed revision fb076b5.
