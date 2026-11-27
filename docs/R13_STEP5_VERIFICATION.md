@@ -64,3 +64,10 @@ The new browser case covers opt-in, retention selection, reload, clearing
 and sign-out on desktop and mobile. Playwright found both cases, but
 macOS denied Chromium Mach port registration before either body ran.
 Run the two cases in Mac Terminal with the command in the handoff.
+
+Sam reported two native Chromium passes for the device activity case
+on f4d065491302d7ab9896a0e5e05f0da226f55753. The checkout's Playwright
+last-run record showed passed status with no failed test IDs.
+This closes desktop and mobile browser acceptance for the implemented
+timestamp controls. Searchable history and authorized reopening across
+eligible surfaces remain open. Step 5 remains Partial.
