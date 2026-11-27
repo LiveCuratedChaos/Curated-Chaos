@@ -102,3 +102,8 @@ validation. The project case now waits on actions scoped to the saved row.
 All 337 focused history, dashboard and Undo checks passed. Playwright
 discovered 12 targeted cases across both profiles, but local fixture startup
 still blocked execution. Mac Chromium acceptance for the corrections is pending.
+
+The owner reported all 12 targeted cases passed in Mac Terminal on
+`ebbbdc4`. The checkout's Playwright last-run record showed passed status
+and no failed test IDs. This verifies all six corrected workflows on both
+desktop and mobile Chromium for the isolated revision.
