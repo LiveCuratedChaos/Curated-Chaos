@@ -698,3 +698,13 @@ The authenticator field disappeared. After Sam signed back in as the
 disposable owner, the old review stayed closed and Recently Deleted
 listed the fictional note. No stale approval request was submitted
 to the hosted API; direct changed-session rejection is covered locally.
+
+### Hosted second-tab review visibility
+
+Opened a fictional deletion review in one in-app browser tab and opened
+the same HTTPS preview in a second tab. The second tab reused the
+disposable sign-in and had no authenticator field, before or after
+opening Recently Deleted. The fictional note was listed in that tab.
+Closed the second tab and cancelled the first review. No approval was
+submitted. This verifies tab-local UI state with a shared cookie; direct
+foreign-session approval rejection remains covered by the local matrix.
