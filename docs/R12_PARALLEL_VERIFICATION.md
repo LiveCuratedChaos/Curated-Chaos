@@ -164,3 +164,18 @@ retention concurrency, unlink, and retry scenarios in
 already-existing schema message was a PostgreSQL notice. This native
 result applies to the reconciled worker checkout. The integrated
 release revision and isolated release database still need verification.
+
+## Permanent note deletion selection
+
+The opt-in erasure route can now resolve an opaque Recently Deleted note
+selection inside the authenticated workspace. The selected note is reread
+and must still match the original owner, revision and removal timestamp.
+The route emits only the sparse review. The fictional HTTP regression
+rejects active, replaced, restored and cross-tab selections before they
+reach the erasure adapter. All 171 focused handler and embedded database
+checks passed.
+
+This checkpoint supplies the Recently Deleted selection producer. The
+owner-facing confirmation UI, production adapter mounting, provider-backed
+reauthentication and isolated release-target acceptance are still pending.
+No live records were erased.

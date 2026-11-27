@@ -5,8 +5,8 @@ import {privateWorkspaceFixture} from './support/private-workspace-fixture.mjs';
 const selection = 's'.repeat(43);
 const reviewId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
-async function setup(t, fixtureNoteErasure) {
-  const tab = privateWorkspaceFixture(t,{fixtureNoteErasure}).tab();
+async function setup(t, fixtureNoteErasure, options={}) {
+  const tab = privateWorkspaceFixture(t,{fixtureNoteErasure,...options}).tab();
   const status = await tab.client.status();
   const post = (action, value, csrf, origin) => tab.fetcher('/auth/workspace/notes/erasure-'+action,{
     method:'POST',
@@ -57,4 +57,33 @@ test('fictional erasure route enforces sign-in, origin, CSRF, opaque review and 
     ['approve',session,{reviewId,confirmed:true,proof:{code:'123456'}}]]);
   await tab.client.signOut();
   assert.deepEqual(calls.at(-1),['clear',session]);
+});
+
+test('erasure preparation resolves only the current tab’s selected deleted note',async t=>{
+ const calls=[];
+ const adapter={
+  clear(){},
+  async prepare(sessionId,recordId){
+   calls.push({sessionId,recordId});
+   return {reviewId,expiresAt:Date.now()+1000,sourceState:'recently-deleted',retainedVersions:1};
+  },
+ };
+ const {tab,post}=await setup(t,adapter,{allowRecentlyDeleted:true});
+ const {csrf}=await tab.login();
+ const source=(await tab.client.brief()).notes[0];
+ assert.equal((await post('prepare',{selection:source.recordToken},csrf)).status,409);
+ const removal=await tab.client.reviewRecord(source.recordToken);
+ await tab.client.saveRecord(removal.reviewId);
+ const first=(await tab.client.deletedRecords()).records[0].recordToken;
+ const other=await setup(t,adapter,{allowRecentlyDeleted:true});
+ const otherLogin=await other.tab.login();
+ assert.equal((await other.post('prepare',{selection:first},otherLogin.csrf)).status,409);
+ const current=(await tab.client.deletedRecords()).records[0].recordToken;
+ assert.equal((await post('prepare',{selection:first},csrf)).status,409);
+ assert.equal((await post('prepare',{selection:current},csrf)).status,200);
+ assert.equal(calls.length,1);
+ const restore=await tab.client.reviewRecord(current);
+ await tab.client.saveRecord(restore.reviewId);
+ assert.equal((await post('prepare',{selection:current},csrf)).status,409);
+ assert.equal(calls.length,1);
 });

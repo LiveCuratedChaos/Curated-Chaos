@@ -71,5 +71,14 @@ export function createPrivateRecordRecovery({api,now=Date.now,allowWidgetViews=f
   if(ack.version<=review.record.version||!same(ack,expected))throw Error('Recovery acknowledgement unverified.');
   const latest=await get(actor,review.record.id);if(!alive(state)||state.review!==review||!same(latest,ack))throw Error('Recovery reread unverified.');clear(state.contextId);if(deletedAt!==null)onRemoved?.(latest);return{saved:true,restored:deletedAt===null};
  }
- return{begin,add,list,prepare,claim,authorize,save,clear,cancelReview(id){const state=contexts.get(id);if(state)state.review=null;},hasAction(id,token){const state=contexts.get(id);return Boolean(state&&alive(state)&&state.actions.has(token)&&state.actionExpiries.get(token)>now());},current(id,reviewId){const state=contexts.get(id);return Boolean(state&&alive(state)&&state.review?.expiresAt>now()&&!state.review.claimed&&state.review.reviewId===reviewId);},dispose(){disposed=true;for(const id of contexts.keys())clear(id);}};
+ async function selectDeletedNote(contextId,actor,token){
+  const state=contexts.get(contextId),selected=state?.actions.get(token);
+  const current=()=>state&&alive(state)&&state.ownerId===actor.ownerId&&state.actionExpiries.get(token)>now();
+  if(!current()||selected?.item_type!=='note'||!selected.deleted_at)throw Error('Choose a recently deleted note.');
+  const row=await get(actor,selected.id);
+  if(!current()||!same(row,selected)||row.deleted_at!==selected.deleted_at)throw Error('Selected note changed. Fetch latest.');
+  eligible(row);
+  return row.id;
+ }
+ return{begin,add,list,prepare,selectDeletedNote,claim,authorize,save,clear,cancelReview(id){const state=contexts.get(id);if(state)state.review=null;},hasAction(id,token){const state=contexts.get(id);return Boolean(state&&alive(state)&&state.actions.has(token)&&state.actionExpiries.get(token)>now());},current(id,reviewId){const state=contexts.get(id);return Boolean(state&&alive(state)&&state.review?.expiresAt>now()&&!state.review.claimed&&state.review.reviewId===reviewId);},dispose(){disposed=true;for(const id of contexts.keys())clear(id);}};
 }

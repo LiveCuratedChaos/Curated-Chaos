@@ -829,7 +829,9 @@ export function createPrivateSessionHttp({origin,api,calendarSelectionIO=null,ma
     if(!approving){
      if(typeof values.selection!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(values.selection))throw Error();
      noteErasure.clear(sessionId);
-     const recordId=await noteErasure.resolveSelection({sessionId,selection:values.selection});
+     const recordId=await (recoveryServices[2]
+       ? sessions.readWithAccess(sessionId,actor=>recoveryServices[2].selectDeletedNote(c.id,actor,values.selection))
+       : noteErasure.resolveSelection?.({sessionId,selection:values.selection}));
      if(!recordId||!current())throw Error();
      const result=await noteErasure.prepare(sessionId,recordId);
      if(!current()){noteErasure.clear(sessionId);throw Error();}
