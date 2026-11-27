@@ -59,3 +59,9 @@ household membership, section grants and lock state again when a result
 is opened. Remaining record types without a protected search and
 original-read adapter are still open. No database or release change
 was made.
+
+Sam reported two native Chromium passes for the original grocery task
+case on e8ae344899420b574fdd8030331f52ab76c5ee1a. The clean checkout's
+Playwright last-run record showed passed status with no failed test IDs.
+This closes desktop and mobile browser acceptance for private category
+search. The remaining Step 1 scope above stays open.
