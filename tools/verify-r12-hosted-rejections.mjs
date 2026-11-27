@@ -60,8 +60,19 @@ function snapshot() {
           PGCONNECT_TIMEOUT:'8',PGPASSWORD:dbPassword,
         },
       }));
-  } catch {
-    throw Error('Read-only isolated database comparison failed.');
+  } catch (error) {
+    const details = String(error.stderr ?? '');
+    const reason = [
+      [/password authentication failed/i, 'database password rejected'],
+      [/certificate|SSL error/i, 'TLS certificate verification failed'],
+      [/could not translate host name/i, 'database hostname could not be resolved'],
+      [/timeout|network is unreachable|connection refused/i, 'database connection unavailable'],
+      [/permission denied/i, 'database role lacks access'],
+    ].find(([pattern]) => pattern.test(details))?.[1]
+      ?? (error.code === 'ENOENT' ? 'Postgres.app psql was not found'
+        : error.code === 'ETIMEDOUT' ? 'database connection or query timed out'
+        : 'query failed or returned an unexpected result');
+    throw Error(`Read-only isolated database comparison failed: ${reason}.`);
   }
 }
 
