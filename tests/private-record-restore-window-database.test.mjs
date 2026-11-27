@@ -493,6 +493,7 @@ test('retention preserves an expired note and its widget alias until unlinked',a
  assert.deepEqual((await db.query("select record_id from cc_private.record_versions where operation='DELETE'")).rows,
   [{record_id:note}]);
  await db.exec(rollback);
+ await db.exec(rollback);
  await assert.rejects(pass(),/does not exist/);
  assert.equal((await db.query('select count(*)::int as n from public.cc_records where id=$1',[note])).rows[0].n,0);
  assert.deepEqual((await db.query("select record_id from cc_private.record_versions where operation='DELETE'")).rows,
@@ -678,6 +679,12 @@ test('retention readiness refuses a disabled capture trigger or public-facing ex
  }
  assert.equal(await ready(),true);
  assert.deepEqual(await pass(),{examined:0,removed:0,nextCursor:null});
- await db.exec(await draft('private_record_retention_cleanup_rollback'));
+ const rollback=await draft('private_record_retention_cleanup_rollback');
+ await db.exec(rollback);
+ await db.exec(rollback);
  await assert.rejects(ready(),/does not exist/);
+ await assert.rejects(pass(),/does not exist/);
+ await db.exec(await draft('private_record_retention_cleanup'));
+ assert.equal(await ready(),true);
+ assert.deepEqual(await pass(),{examined:0,removed:0,nextCursor:null});
 });

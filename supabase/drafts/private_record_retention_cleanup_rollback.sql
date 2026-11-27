@@ -3,7 +3,7 @@
 begin;
 set local lock_timeout = '3s';
 lock table public.cc_records in share row exclusive mode nowait;
-drop function cc_private.cleanup_expired_private_record_batch(uuid,integer,uuid,text);
-drop function cc_private.cleanup_expired_private_record(uuid,uuid,integer,timestamptz,text);
-drop function cc_private.private_record_retention_ready();
+drop function if exists cc_private.cleanup_expired_private_record_batch(uuid,integer,uuid,text);
+drop function if exists cc_private.cleanup_expired_private_record(uuid,uuid,integer,timestamptz,text);
+drop function if exists cc_private.private_record_retention_ready();
 commit;
