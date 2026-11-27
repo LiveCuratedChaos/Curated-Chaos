@@ -85,7 +85,8 @@ rerun filters.
 Choosing a search checks that the entry still exists for the current
 profile and is available in the current workspace, then runs the normal
 authenticated search with fresh results. No result cache or historical
-read handles are stored. All 511 focused checks passed. The controller and storage checks cover exact
+read handles are stored. All 511 focused checks passed after the final search-controller edit.
+The full suite run started before that edit and passed 3,637/3,637. The controller and storage checks cover exact
 rerun filters, clearing stale buttons, profile separation, expiry and
 exclusion of private text.
 
