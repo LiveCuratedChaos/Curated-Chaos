@@ -382,6 +382,13 @@ body[data-density="spacious"] .cc-dashboard-root .metric{padding:19px 23px}
 
 #private-calendar-day-panel { position:fixed; z-index:80; right:16px; top:16px; bottom:16px; width:min(420px,calc(100vw - 32px)); overflow:auto; box-shadow:0 12px 40px #0003; overflow-wrap:anywhere; }
 #private-calendar-day-close { position:sticky; top:0; background:var(--surface); z-index:1; }
+/* Keep active Favorites controls clickable while the original day stays open. */
+@media (min-width:701px) {
+  main:has(#private-calendar-day-panel) [aria-labelledby="private-favorites-title"] {
+    position: relative;
+    z-index: 81;
+  }
+}
 @media(max-width:700px) { #private-calendar-day-panel { top:auto; bottom:12px; right:12px; width:calc(100vw - 24px); max-height:65vh; } }
 #private-school-panel { min-width:0; overflow-wrap:anywhere; }
 #private-school-panel .btn { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
