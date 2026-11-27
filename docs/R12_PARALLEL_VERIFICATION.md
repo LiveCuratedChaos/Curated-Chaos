@@ -568,3 +568,20 @@ whitespace and launcher checks. Subsequent changes are documentation only.
 Read-only isolated database recheck found no retention batch function
 and no pg_cron extension. No hosted scheduler rehearsal result was
 available from the separate checkout at this checkpoint.
+
+### Final revision decision checkpoint
+
+Rechecked GitHub release-readiness at ee868748301dccd0ec3baed3c982d05be887b3e7.
+The proposed integration implementation at 5612641 is byte-identical
+to the implementation at b0c28b2. The intervening changes are two
+test-only corrections and documentation. The full offline gate was
+verified at b0c28b2; the follow-up focused configuration, convergence,
+erasure, session, scheduler and restore database run passed 44/44 on
+the same code. Recommend b0c28b276dc7d3bf5cb6174bbe313bf150d5f4c4 for
+the R12 candidate decision so both test corrections are included.
+
+The isolated migration ledger showed only the earlier bounded retention
+install and rollback, with the cleanup batch function absent. No newer
+completed hosted scheduler or rejection-test result was available to
+incorporate. The hosted linked-note, blank-code and replay results
+already recorded above remain applicable. No release or hosted writes ran.

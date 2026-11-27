@@ -198,3 +198,7 @@ candidate and adds retryable retention rollback. The R12 parallel
 verification handoff records test results and the differences from the
 observed release-readiness snapshot. Final release-revision selection
 and the separate hosted scheduler rehearsal remain open.
+
+Final R12 decision pending for b0c28b276dc7d3bf5cb6174bbe313bf150d5f4c4.
+The independent follow-up passed 44/44. The hosted scheduler and any
+additional rejection evidence should be attached when available.
