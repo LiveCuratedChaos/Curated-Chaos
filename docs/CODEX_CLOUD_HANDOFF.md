@@ -253,5 +253,10 @@ Chromium. This closes Step 2 browser verification for canonical manual
 task membership, academic step links, opening and unlinking typed tasks,
 inherited subproject tasks and progress, and Daily Brief project summaries.
 
+The follow-up `node --test tests/*project*.test.mjs` run at `4a035c7`
+passed all 376 tests with zero failures, skips or cancellations. This
+includes project hierarchy storage and rollback, canonical task membership,
+and the original editor and combined-reader boundaries.
+
 R14 stays Partial. This run establishes local evidence for the implemented
 paths. The remaining checklist scope and hosted acceptance stay open.
