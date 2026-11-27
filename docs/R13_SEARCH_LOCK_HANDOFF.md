@@ -61,3 +61,21 @@ fictional database target and deployed revision. The signed-in test
 must use the enrolled disposable account and verify original content,
 absence of results after relock, and rejection of the earlier selection.
 No hosted test or schema mutation was performed in this preflight.
+
+The isolated HTTPS launcher now accepts `--r13-scoped-search`. It binds
+loopback port 5343, requires an explicitly approved fictional project
+and a dedicated exact HTTPS origin, and uses the disposable account's
+verified authenticator. It checks enrollment and scoped SQL readiness
+before listening. The R13 outer transport exposes scoped search and
+does not expose note erasure. This launcher verifies scoped originals
+such as fictional notes. Document Library browser acceptance uses the
+document-enabled candidate separately.
+
+The entry point is
+`node tools/start-r12-isolated-preview.mjs --r13-scoped-search` with the
+isolated server environment variables set privately. It needs the
+reviewed SQL already installed and dedicated host routing and TLS.
+The readiness query checks object availability and the Documents
+constraint. Compare the reviewed SQL fingerprint with the installed
+revision as part of hosted acceptance. The 40 local configuration,
+transport and scoped SQL tests passed. No hosted database was changed.
