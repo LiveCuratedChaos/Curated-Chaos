@@ -509,3 +509,18 @@ remained listed. The local HTTP and durable-session checks exercise
 missing confirmation, invalid authentication and changed sessions.
 Hosted scheduler activation and final release-revision acceptance
 remain open. The isolated retention migration remains rolled back.
+
+### Release revision and scheduler scope
+
+The Mac repository's local tracking ref origin/codex/release-readiness
+resolves to ee86874. That snapshot lacks the isolated erasure entry
+point, the retention worker, and the cleanup and rollback drafts.
+The tested isolated candidate contains those files. The tracking ref
+has not been confirmed as the intended final release revision, so its
+comparison is an integration finding rather than release acceptance.
+
+The hosted approval covered installation, a bounded fictional batch,
+and rollback while scheduling was inactive. A hosted scheduler rehearsal
+would be a separate run on the isolated project with an explicit
+disposable owner, automatic stop and drain, and rollback. No scheduler
+was activated and no release branch was changed during this review.
