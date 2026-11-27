@@ -219,3 +219,8 @@ evidence and the direct hosted rejection cases still open.
 Rejection audit 36a14cc matches the confirmed runtime, SQL and dependencies.
 Its additional local HTTP cross-session result is recorded separately
 from the pending hosted cases owned by Verification Gap Testing.
+
+Sam confirmed that Verification Gap Testing retains sole ownership of
+the isolated preview on port 5342. Release integration will incorporate
+its direct hosted rejection results against confirmed revision fb076b5
+when a checkpoint is available. The matched scheduler pass needs no rerun.
