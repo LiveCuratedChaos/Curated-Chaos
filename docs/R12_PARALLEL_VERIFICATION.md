@@ -422,3 +422,13 @@ the Work original. The combined suite passed 101 checks with zero
 failures or skips. The native PostgreSQL 19 Work and widget passes
 recorded at f931b7c carry forward: the harness, migrations and four
 loaded drafts match byte-for-byte. No hosted scheduler was activated.
+
+### Integrated candidate cross-check
+
+Verified that the retention worker, cleanup and rollback drafts,
+retention tests and native concurrency harness match the corresponding
+files in native-tested checkpoint `a4a66b0` byte-for-byte. The integrated
+candidate passed 59 focused erasure, retention, history and recovery
+checks plus eight isolated-configuration and document-recovery checks,
+with zero failures or skips. These runs used fictional data. The hosted
+retention scheduler remains inactive pending release-target acceptance.
