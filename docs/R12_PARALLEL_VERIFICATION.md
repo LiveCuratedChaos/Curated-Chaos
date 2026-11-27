@@ -397,3 +397,15 @@ fixture server, with changes in the workspace spec and shared browser
 and server modules, so the integrated browser run remains pending.
 The supporting focused run at 4e1280d passed all 69 durable-session,
 workspace client, Undo and note-erasure checks with no failures or skips.
+
+### Integrated native Mac Chromium result
+
+Sam reported 12 passes from the targeted command on af890dc. The
+checkout's Playwright last-run record confirmed passed status and no
+failed test IDs. Six workflows passed in each of desktop and mobile
+Chromium: project removal and restore, note history review, task
+history read-only behavior, earlier task description correction,
+event history read-only behavior, and earlier event field correction.
+This resolves the integrated browser launch blocker recorded above.
+Hosted retention activation and final release-target verification
+remain pending.
