@@ -627,3 +627,18 @@ regression confirms a previously issued Calendar selection is refused
 without another source read after locking. All 186 focused checks passed.
 Other search-linked action coverage and configured hosted acceptance
 remain open.
+
+### R13 integrated legacy search and scoped relock
+
+Revision `424494b` combines scoped relock with R02's committed legacy
+title-search and Calendar protections through `4573d17`. All 230 scoped,
+session HTTP, Calendar HTTP, HTTPS and browser client checks passed.
+The scoped panel and browser case match the two native Chromium passes
+recorded in `190d8f9` byte for byte. Those passes exercised a fictional
+route fixture. The draft's added unlocked-sections RPC requires its own
+acceptance on the final SQL revision. The native lock and unlock
+serialization functions are unchanged from the earlier contention pass.
+
+Hosted authenticator verification and final revision confirmation remain
+open. Saved search, suggestions and history still require review against
+the approved lock requirements before R13 can be marked complete.
