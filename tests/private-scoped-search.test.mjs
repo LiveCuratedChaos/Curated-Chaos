@@ -170,3 +170,55 @@ test('scoped project search and exact-original selection recheck the Work lock',
  await actor(db,i.a,i.sa);
  assert.equal((await search()).length,1);
 });
+
+test('configured unlock adapter grants access after fresh proof and refuses proof superseded by relock',async t=>{
+ const {createScopedSearchUnlockAdapter,unlockScopedSearch}=await import('../server/private-scoped-search-unlock.mjs');
+ const db=await createIsolatedDevelopmentDatabase();
+ t.after(()=>db.close());
+ await db.exec(await draft('private_scoped_search'));
+ await db.exec("update public.cc_records set payload=payload || jsonb_build_object('title','Fictional ' || (payload->>'label'))");
+ const profile={ownerId:i.b,accessToken:'fixture.'+Buffer.from(JSON.stringify({sub:i.b,session_id:i.sb})).toString('base64url')+'.fixture'};
+ const readAsProfile=async statement=>{
+  await actor(db,i.b,i.sb);
+  try{return await db.query(statement);}
+  finally{await administrator(db);}
+ };
+ const search=async()=>(await readAsProfile(`select * from public.cc_search_scoped_titles('${i.home}','shared-home')`)).rows;
+ const lock=()=>readAsProfile('select public.cc_lock_scoped_search()');
+ const open=async id=>(await readAsProfile(`select * from public.cc_open_scoped_search_source('${i.home}','${id}')`)).rows;
+ const sessions={
+  inspect:async()=>({user:{id:i.b}}),
+  upgradeWithAccess:async(_id,upgrade)=>(await upgrade(profile))?.proof,
+  writeWithAccess:async(_id,authorize,write)=>{
+   assert.equal(authorize(profile),true);
+   return write(profile);
+  }
+ };
+ const now=()=>100;
+ let relockBeforeIssue=false;
+ const adapter=createScopedSearchUnlockAdapter({
+  query:(sql,args)=>db.query(sql,args),
+  async verifyStepUp({code},intent){
+   if(code!=='012345')return null;
+   if(relockBeforeIssue)await lock();
+   return {token:profile,proof:{...intent,method:'authenticator',verifiedAt:now(),expiresAt:now()+1000}};
+  }
+ });
+ const unlock=code=>unlockScopedSearch({sessions,sessionId:'fictional verified cookie',
+  verifyStepUp:adapter.verifyStepUp,readLockVersion:adapter.readLockVersion,issue:adapter.issueUnlock,
+  section:'Home',code,current:()=>true,now});
+ assert.deepEqual(await search(),[]);
+ await assert.rejects(unlock('000000'),/Search unlock unavailable/);
+ assert.deepEqual(await search(),[]);
+ assert.deepEqual(await unlock('012345'),{unlocked:true});
+ const [result]=await search();
+ assert.equal(result.title,'Fictional shared-home');
+ assert.equal((await open(result.record_id))[0].detail_text,'Fictional preserved text\n<literal>');
+ relockBeforeIssue=true;
+ await assert.rejects(unlock('012345'),/Search was locked/);
+ assert.deepEqual(await open(result.record_id),[]);
+ assert.deepEqual(await search(),[]);
+ relockBeforeIssue=false;
+ assert.deepEqual(await unlock('012345'),{unlocked:true});
+ assert.equal((await search()).length,1);
+});

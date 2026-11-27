@@ -601,3 +601,14 @@ checkpoint `fbde982` also records contention, rollback, retry and stale
 issuance passes. Its install and rollback SQL match this checkout byte
 for byte. Hosted configuration, lock enforcement on older search
 surfaces and final release acceptance remain open.
+### R13 configured unlock and SQL verification
+
+The focused SQL and protected HTTP run passed 144/144. The new embedded
+database case connects the real privileged adapter to the draft SQL with
+a fictional verifier. An incorrect code leaves search hidden. A fresh
+proof reveals the authorized original, relock during proof rejects
+issuance and hides the earlier original, and fresh verification restores
+access. The SQL and rollback files match the native PostgreSQL 19
+concurrency pass recorded at `fbde982` byte for byte.
+
+The configured hosted verifier and its end-to-end acceptance remain open.
