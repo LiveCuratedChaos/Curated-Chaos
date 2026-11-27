@@ -657,3 +657,13 @@ d4d41088ef94eae213dea5be19abb191, respectively.
 The isolated hosted scheduler gate is satisfied for the matched inputs.
 The hosted rejection follow-up and final release revision selection
 remain open.
+
+Scheduler owner checkpoint 2322217 independently records the hosted pass;
+the worker and SQL still match the integration. The rejection owner
+checkpoint 1488908 records that the isolated HTTPS preview was unavailable
+and contains its read-only before/after fixture comparison query. Port 5342
+had no listener in this workspace recheck. The persistent hosted-resume
+checkout still has the launcher and localhost certificate. The rejection
+run needs that preview started with the isolated credentials entered in
+Mac Terminal. No additional hosted rejection result is claimed. The
+integration's application and SQL files still match b0c28b2.
