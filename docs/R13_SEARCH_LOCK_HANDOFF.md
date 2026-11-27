@@ -16,7 +16,7 @@ Search-origin record readers recheck the section for original task, note, School
 
 ## Remaining verification
 
-Verify browser relock behavior for open views and drafts across tabs and verify remaining suggestion entry points against the confirmed release revision. Positive document search in lock-aware mode needs an approved authoritative document lock scope. Hosted acceptance and release revision confirmation are pending.
+Carry the cross-tab relock and suggestion evidence forward to the confirmed release revision and rerun affected checks there if its code or configuration differs. Positive document search in lock-aware mode needs an approved authoritative document lock scope. Hosted acceptance and release revision confirmation are pending.
 
 No hosted environment or production data was used.
 
@@ -25,3 +25,5 @@ No hosted environment or production data was used.
 A same-origin broadcast sends only the lock signal. Receiving tabs clear search details, interpreted filters and existing-record drafts and ignore earlier UI responses. The browser fixture stages an open scoped result, an interpreted query, and an unsaved note edit in a second tab. It checks that relock clears them and a fresh scoped search omits the result.
 
 188 focused Node checks passed, including signed-in HTTP lock checks, document filing and content search, and interpreted-filter checks. All six selected Playwright cases stopped at Chromium startup with macOS Mach port permission denied before any browser test body ran. The local directory named final candidate is at 4573d17 and predates these changes. Release acceptance remains open until the intended revision includes the changes and the selected browser cases pass there.
+
+The subsequent Mac Terminal rerun reported all six selected Playwright cases passing on ee82b46. It covered desktop and mobile Chromium for cross-tab relock, scoped-search controls, and interpreted title search. The scoped browser cases use fictional route fixtures. The local final candidate remains at 4573d17, so these results are recorded against ee82b46.
