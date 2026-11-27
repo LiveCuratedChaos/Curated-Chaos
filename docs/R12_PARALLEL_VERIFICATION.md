@@ -372,3 +372,16 @@ The integrated native concurrency rerun stopped at Postgres initdb
 before executing test bodies because the Mac execution sandbox denied
 shared-memory allocation. The prior native Work attachment and widget
 passes remain recorded at 62a9ff6.
+
+### Integrated Work attachment retention
+
+Compared all 25 inputs used by the native concurrency harness with the
+Mac-passed checkout at 62a9ff6. Twenty-three were already byte-identical.
+Integrated the other two from that checkout: the Work attachment
+exclusion in both selection and locked recheck of the retention SQL,
+and the native harness covering both Work attachments and widget links.
+Both imported files match the tested originals byte-for-byte. The
+previous native passes now cover the exact integrated harness inputs.
+On the integrated candidate, 75 focused history, retention, restore,
+rollback and Undo checks passed with zero failures or skips. No hosted
+changes or scheduler activation occurred.

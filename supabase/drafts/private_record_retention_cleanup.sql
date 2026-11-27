@@ -40,7 +40,7 @@ begin
           and origin = 'PRIVATE_COOKIE_TASK_CREATE' and not payload ? 'recurrence')
         or (expected_type = 'project' and section in ('Home','Personal Life','Work','School')
           and origin = 'PRIVATE_COOKIE_PROJECT' and payload->'schemaVersion' = '1'::jsonb
-          and not payload ?| array['noteIds','homeAsset','career','documentId','applicationMail']))
+          and not payload ?| array['noteIds','homeAsset','career','documentId','applicationMail','workOriginal']))
       and payload->'fictional' = 'true'::jsonb
       and pg_catalog.isfinite(deleted_at)
       and deleted_at < pg_catalog.clock_timestamp()
@@ -104,7 +104,7 @@ begin
           and origin = 'PRIVATE_COOKIE_TASK_CREATE' and not payload ? 'recurrence')
         or (expected_type = 'project' and section in ('Home','Personal Life','Work','School')
           and origin = 'PRIVATE_COOKIE_PROJECT' and payload->'schemaVersion' = '1'::jsonb
-          and not payload ?| array['noteIds','homeAsset','career','documentId','applicationMail']))
+          and not payload ?| array['noteIds','homeAsset','career','documentId','applicationMail','workOriginal']))
       and payload->'fictional' = 'true'::jsonb
       and pg_catalog.isfinite(deleted_at)
       and deleted_at < pg_catalog.statement_timestamp()
