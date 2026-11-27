@@ -771,3 +771,22 @@ valid at their documented scope. Verification Gap Testing owns those
 submissions on port 5342. No release revision decision or scheduler
 rerun is needed. R12 remains Partial until direct hosted evidence is
 available for review against the confirmed revision.
+
+### Preview ownership transfer and direct rejection runner
+
+Sam transferred sole ownership of port 5342 to release integration.
+The active listener's working directory was the isolated hosted candidate
+at 68d577a. Its application, dependencies, fixtures and erasure SQL match
+fb076b5. The only runtime-directory difference is the retention rollback
+draft, which the deletion preview does not load. No newer hosted rejection
+checkpoint was available.
+
+Prepared tools/verify-r12-hosted-rejections.mjs for the known fictional
+comparison note. It checks exact source and history digests immediately
+before and after each request and records status and preservation for
+missing code, blank code, separate session, changed session and expired
+review. The last three use a synthetic code and establish request refusal;
+the local tests identify the branch that refused the request. The runner
+passed syntax validation. Test passwords must be supplied in Mac Terminal;
+no hosted result is claimed yet. Provider-specific wrong-code disposition,
+direct revocation and source/history drift remain separate checks.

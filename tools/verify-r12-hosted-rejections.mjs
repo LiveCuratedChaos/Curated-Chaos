@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {readFile} from 'node:fs/promises';
+import {request} from 'node:https';
+import {setTimeout as delay} from 'node:timers/promises';
+
+const owner = '9fa8bf0a-a077-4cc4-89cc-5831f37584e4';
+const fixture = '66666666-6666-4666-8666-666666666666';
+const origin = 'https://localhost:5342';
+const ca = await readFile(new URL('../../r12-hosted-resume/tls/localhost.crt', import.meta.url));
+const dbPassword = process.env.CC_R12_DB_PASSWORD;
+const accountPassword = process.env.CC_R12_ACCOUNT_PASSWORD;
+if (!dbPassword || !accountPassword) throw Error('Both isolated test passwords are required.');
+delete process.env.CC_R12_DB_PASSWORD;
+delete process.env.CC_R12_ACCOUNT_PASSWORD;
+
+function session() {
+  let cookie = "", csrf = "";
+  async function call(path, values) {
+    const body = values === undefined ? undefined : JSON.stringify(values);
+    const result = await new Promise((resolve, reject) => {
+      const req = request(origin + '/auth/workspace/' + path, {
+        ca,
+        method: body === undefined ? 'GET' : 'POST',
+        headers: {'X-CC-Request': 'workspace-session', ...(cookie ? {Cookie: cookie} : {}),
+          ...(body === undefined ? {} : {Origin: origin, 'X-CC-CSRF': csrf,
+            'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body)})},
+      }, async res => {
+        try {
+          let raw = '';
+          for await (const chunk of res) raw += chunk;
+          if (res.headers['set-cookie']?.[0]) cookie = res.headers['set-cookie'][0].split(';')[0];
+          resolve({status: res.statusCode, data: JSON.parse(raw)});
+        } catch (error) { reject(error); }
+      });
+      req.on('error', reject);
+      req.setTimeout(15000, () => req.destroy(new Error('Preview request timed out.')));
+      req.end(body);
+    });
+    if (typeof result.data.csrf === 'string') csrf = result.data.csrf;
+    return result;
+  }
+  return call;
+}
+
+function snapshot() {
+  const sql = `select json_build_object('source',(select md5(to_jsonb(r)::text)
+  from public.cc_records r where owner_id='${owner}' and id='${fixture}'
+    and deleted_at is not null and payload->>'fictional'='true' and payload->>'title'='R12 fictional note'),
+  'history',(select coalesce(json_agg(md5(to_jsonb(v)::text) order by id),'[]'::json)
+    from cc_private.record_versions v where owner_id='${owner}' and record_id='${fixture}'));`;
+  try {
+    return JSON.parse(execFileSync('/Applications/Postgres.app/Contents/Versions/19/bin/psql',
+      ['-XqAtw','-v','ON_ERROR_STOP=1','-c',sql],{
+        encoding:'utf8',timeout:12000,stdio:['ignore','pipe','pipe'],env:{
+          PGHOST:'db.raiuyopzigtkorijzdrz.supabase.co',PGUSER:'postgres',PGDATABASE:'postgres',
+          PGSSLMODE:'verify-full',PGSSLROOTCERT:'/Users/sam/Downloads/prod-ca-2021 (3).crt',
+          PGCONNECT_TIMEOUT:'8',PGPASSWORD:dbPassword,
+        },
+      }));
+  } catch {
+    throw Error('Read-only isolated database comparison failed.');
+  }
+}
+
+async function login(call) {
+  assert.equal((await call('status')).status,200);
+  const result = await call('login',{email:'r12-note-erasure@example.com',password:accountPassword});
+  if(result.status!==200||result.data.user?.id!==owner) throw Error('Disposable sign-in failed.');
+}
+
+async function prepare(call) {
+  const list = await call('records/deleted',{offset:0});
+  assert.equal(list.status,200);
+  const matches = list.data.records.filter(item=>item.type==='note'&&item.title==='R12 fictional note');
+  assert.equal(matches.length,1);
+  const review = await call('notes/erasure-prepare',{selection:matches[0].recordToken});
+  assert.equal(review.status,200);
+  assert.equal(review.data.retainedVersions,1);
+  return review.data;
+}
+
+async function reject(label,call,approval) {
+  const before = snapshot();
+  assert.deepEqual(before,baseline);
+  const response = await call('notes/erasure-approve',approval);
+  const preserved = JSON.stringify(snapshot())===JSON.stringify(before);
+  console.log(JSON.stringify({case:label,http:response.status,preserved}));
+  assert.equal(preserved,true);
+  assert.equal(response.status,409);
+}
+
+const baseline = snapshot();
+assert.deepEqual(baseline,{
+  source:'88a0661fbefc6e774c70f70a43d3af00',
+  history:['be1632db43da239bb8a0a9417264d6c9'],
+});
+const primary=session(), separate=session();
+try {
+  await login(primary);
+  const {reviewId}=await prepare(primary);
+  await reject('missing-code',primary,{reviewId,approved:true});
+  await reject('blank-code',primary,{reviewId,approved:true,code:''});
+  // A well-formed synthetic code exercises stale review routing without using a live code.
+  // A 409 in these cases documents request refusal; local tests identify the guard.
+  const oldApproval={reviewId,approved:true,code:'000000'};
+  await login(separate);
+  await reject('separate-session',separate,oldApproval);
+  assert.equal((await primary('logout',{})).status,200);
+  await login(primary);
+  await reject('changed-session',primary,oldApproval);
+  const expired=await prepare(primary);
+  const remaining=expired.expiresAt-Date.now();
+  assert.ok(remaining>0&&remaining<=300000);
+  console.log('Waiting for the hosted review to expire. This can take five minutes.');
+  await delay(remaining+1000);
+  await reject('expired-review',primary,{...oldApproval,reviewId:expired.reviewId});
+} finally {
+  await Promise.allSettled([primary('logout',{}),separate('logout',{})]);
+}
