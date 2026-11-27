@@ -1248,3 +1248,50 @@ test('scoped search browser controls clear protected details and deny an old res
  await expect(panel.getByRole('button',{name:'Search profile or Household'})).toBeEnabled();
  await expect(panel.getByText('Search unlocked for Home.',{exact:true})).toHaveCount(0);
 });
+
+test('scoped relock clears an open view, an edit draft and interpreted filters across tabs',async({context,page})=>{
+ await context.route('**/dev-config.json',async route=>{
+  const response=await route.fetch();
+  await route.fulfill({response,json:{...await response.json(),privateScopedSearch:true}});
+ });
+ let locked=false;
+ const token='m'.repeat(43),title='Fictional cross-tab note',detail='Fictional cross-tab detail';
+ await context.route('**/auth/workspace/search/scoped*',route=>{
+  const action=new URL(route.request().url()).pathname.split('/').at(-1);
+  if(action==='scoped-lock'){locked=true;return route.fulfill({json:{locked:true}});}
+  if(action==='scoped-households')return route.fulfill({json:{choices:[]}});
+  if(action==='scoped')return route.fulfill({json:{results:locked?[]:[{token,title,type:'note',section:'Personal Life'}]}});
+  expect(action).toBe('scoped-open');
+  return locked?route.fulfill({status:409,json:{error:'Source unavailable.'}}):
+   route.fulfill({json:{source:{title,type:'note',section:'Personal Life',detailText:detail}}});
+ });
+ await page.reload();
+ const other=await context.newPage();
+ try{
+  await other.goto('/dev-dashboard.html');
+  const scoped=other.getByRole('region',{name:'Profile and Household search'});
+  await scoped.getByRole('button',{name:'Search profile or Household'}).click();
+  await scoped.getByLabel('Title',{exact:true}).fill(title);
+  await scoped.getByRole('button',{name:'Search selected scope'}).click();
+  await scoped.getByRole('button',{name:title}).click();
+  await expect(scoped.getByText(detail,{exact:true})).toBeVisible();
+  await other.getByRole('textbox',{name:'Search titles',exact:true}).fill('tasks due today in Work with status open');
+  await other.getByRole('button',{name:'Interpret search',exact:true}).click();
+  await expect(other.getByRole('heading',{name:'Interpreted search filters'})).toBeVisible();
+  await other.locator('li').filter({has:other.getByText('Fictional planning note',{exact:true})}).getByRole('button',{name:'Open note',exact:true}).click();
+  await other.getByRole('button',{name:'Edit note',exact:true}).click();
+  const draft=other.getByRole('textbox',{name:'Note text',exact:true});
+  await draft.fill('Fictional unsaved draft');
+  const response=page.waitForResponse(r=>r.url().endsWith('/search/scoped-lock'));
+  await page.getByRole('button',{name:'Lock scoped search'}).click();
+  expect((await response).status()).toBe(200);
+  await expect(draft).toHaveCount(0);
+  await expect(scoped.getByText(detail,{exact:true})).toHaveCount(0);
+  await expect(scoped.getByRole('button',{name:title})).toHaveCount(0);
+  await expect(other.getByRole('heading',{name:'Interpreted search filters'})).toHaveCount(0);
+  await scoped.getByRole('button',{name:'Search profile or Household'}).click();
+  await scoped.getByLabel('Title',{exact:true}).fill(title);
+  await scoped.getByRole('button',{name:'Search selected scope'}).click();
+  await expect(scoped.getByText('No matching records.',{exact:true})).toBeVisible();
+ }finally{await other.close();}
+});

@@ -19,3 +19,9 @@ Search-origin record readers recheck the section for original task, note, School
 Verify browser relock behavior for open views and drafts across tabs and verify remaining suggestion entry points against the confirmed release revision. Positive document search in lock-aware mode needs an approved authoritative document lock scope. Hosted acceptance and release revision confirmation are pending.
 
 No hosted environment or production data was used.
+
+## Cross-tab browser follow-up
+
+A same-origin broadcast sends only the lock signal. Receiving tabs clear search details, interpreted filters and existing-record drafts and ignore earlier UI responses. The browser fixture stages an open scoped result, an interpreted query, and an unsaved note edit in a second tab. It checks that relock clears them and a fresh scoped search omits the result.
+
+188 focused Node checks passed, including signed-in HTTP lock checks, document filing and content search, and interpreted-filter checks. All six selected Playwright cases stopped at Chromium startup with macOS Mach port permission denied before any browser test body ran. The local directory named final candidate is at 4573d17 and predates these changes. Release acceptance remains open until the intended revision includes the changes and the selected browser cases pass there.
