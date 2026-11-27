@@ -251,7 +251,9 @@ test('bounded cleanup pass advances past referenced notes and preserves committe
  await administrator(db);
  await assert.rejects(batch(null,51),/batch limit/);
  assert.deepEqual(await batch(),{examined:1,removed:0,last_examined:ids[0]});
- assert.deepEqual(await batch(ids[0]),{examined:1,removed:1,last_examined:ids[1]});
+ const {runPrivateNoteRetentionPass}=await import('../server/private-note-retention-worker.mjs');
+ const pass=()=>runPrivateNoteRetentionPass({query:db.query.bind(db),ownerId:identities.a});
+ assert.deepEqual(await pass(),{examined:2,removed:1,nextCursor:null});
  assert.deepEqual(await inventory(ids[1]),[{source_state:'history-only',retained_versions:1,blocked_by_references:false}]);
  assert.deepEqual(await inventory(ids[1],identities.b),[]);
  assert.equal(await recheck(ids[1],'recently-deleted',1),false);

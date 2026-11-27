@@ -1,0 +1,35 @@
+const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const batchSize = 50;
+
+// Each query must commit independently. A caller may retry from its last
+// confirmed cursor because the SQL operation only removes eligible source rows.
+export async function runPrivateNoteRetentionPass({query, ownerId, afterRecord = null, maxBatches = 4}) {
+  if (typeof query !== 'function' || typeof ownerId !== 'string' || !uuid.test(ownerId) ||
+      (afterRecord !== null && (typeof afterRecord !== 'string' || !uuid.test(afterRecord))) ||
+      !Number.isInteger(maxBatches) || maxBatches < 1 || maxBatches > 4) {
+    throw Error('A bounded private note retention pass is required.');
+  }
+
+  let cursor = afterRecord;
+  let examined = 0;
+  let removed = 0;
+  for (let batch = 0; batch < maxBatches; batch++) {
+    const result = await query(
+      'select * from cc_private.cleanup_expired_private_note_batch($1,$2,$3)',
+      [ownerId,batchSize,cursor],
+    );
+    const row = result?.rows?.[0];
+    if (result?.rows?.length !== 1 || !Number.isInteger(row?.examined) ||
+        row.examined < 0 || row.examined > batchSize || !Number.isInteger(row.removed) ||
+        row.removed < 0 || row.removed > row.examined ||
+        (row.examined === 0 ? row.last_examined !== null : !uuid.test(row.last_examined) ||
+          (cursor !== null && row.last_examined <= cursor))) {
+      throw Error('Retention outcome could not be verified. Retry from the last confirmed cursor.');
+    }
+    examined += row.examined;
+    removed += row.removed;
+    if (row.examined < batchSize) return {examined,removed,nextCursor:null};
+    cursor = row.last_examined;
+  }
+  return {examined,removed,nextCursor:cursor};
+}
