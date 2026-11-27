@@ -17,7 +17,12 @@ begin
       and household_id is null and visibility = 'private'
       and item_type = expected_type
       and ((expected_type = 'note' and section = 'Personal Life' and origin = 'PRIVATE_COOKIE_NOTE_CREATE')
-        or (expected_type = 'event' and section = 'Calendar' and origin = 'PRIVATE_COOKIE_EVENT_CREATE'))
+        or (expected_type = 'event' and section = 'Calendar' and origin = 'PRIVATE_COOKIE_EVENT_CREATE')
+        or (expected_type = 'task' and section in ('Home','Personal Life','Work','School')
+          and origin = 'PRIVATE_COOKIE_TASK_CREATE' and not payload ? 'recurrence')
+        or (expected_type = 'project' and section in ('Home','Personal Life','Work','School')
+          and origin = 'PRIVATE_COOKIE_PROJECT' and payload->'schemaVersion' = '1'::jsonb
+          and not payload ?| array['noteIds','homeAsset','career','documentId','applicationMail']))
       and payload->'fictional' = 'true'::jsonb
       and pg_catalog.isfinite(deleted_at)
       and deleted_at < pg_catalog.clock_timestamp()
@@ -27,6 +32,10 @@ begin
         where referenced_by.owner_id = source.owner_id
           and (
             (expected_type = 'note' and referenced_by.item_type = 'project' and (referenced_by.payload->'noteIds') ? source.id::text)
+            -- Task and project identifiers occur in both legacy and nested
+            -- relationships. Conservatively retain exact UUID references.
+            or (expected_type in ('task','project') and referenced_by.id <> source.id
+              and strpos(lower(referenced_by.payload::text), '"' || source.id::text || '"') > 0)
             or referenced_by.payload->'favoriteItems'->'items' @>
               pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('type',expected_type,'id',source.id::text))
           )
@@ -58,7 +67,7 @@ as $$
 declare candidate record;
 begin
   if expected_owner is null or batch_limit is null or batch_limit not between 1 and 50
-     or expected_type is null or expected_type not in ('note','event') then
+     or expected_type is null or expected_type not in ('note','event','task','project') then
     raise exception 'A supported type, owner and batch limit from 1 to 50 are required.';
   end if;
   lock table public.cc_records in share row exclusive mode nowait;
@@ -70,7 +79,12 @@ begin
       and household_id is null and visibility = 'private'
       and item_type = expected_type
       and ((expected_type = 'note' and section = 'Personal Life' and origin = 'PRIVATE_COOKIE_NOTE_CREATE')
-        or (expected_type = 'event' and section = 'Calendar' and origin = 'PRIVATE_COOKIE_EVENT_CREATE'))
+        or (expected_type = 'event' and section = 'Calendar' and origin = 'PRIVATE_COOKIE_EVENT_CREATE')
+        or (expected_type = 'task' and section in ('Home','Personal Life','Work','School')
+          and origin = 'PRIVATE_COOKIE_TASK_CREATE' and not payload ? 'recurrence')
+        or (expected_type = 'project' and section in ('Home','Personal Life','Work','School')
+          and origin = 'PRIVATE_COOKIE_PROJECT' and payload->'schemaVersion' = '1'::jsonb
+          and not payload ?| array['noteIds','homeAsset','career','documentId','applicationMail']))
       and payload->'fictional' = 'true'::jsonb
       and pg_catalog.isfinite(deleted_at)
       and deleted_at < pg_catalog.statement_timestamp()

@@ -4,7 +4,7 @@ const batchSize = 50;
 // Each query must commit independently. A caller may retry from its last
 // confirmed cursor because the SQL operation only removes eligible source rows.
 export async function runPrivateRecordRetentionPass({query, ownerId, recordType = 'note', afterRecord = null, maxBatches = 4}) {
-  if (typeof query !== 'function' || typeof ownerId !== 'string' || !uuid.test(ownerId) || !['note','event'].includes(recordType) ||
+  if (typeof query !== 'function' || typeof ownerId !== 'string' || !uuid.test(ownerId) || !['note','event','task','project'].includes(recordType) ||
       (afterRecord !== null && (typeof afterRecord !== 'string' || !uuid.test(afterRecord))) ||
       !Number.isInteger(maxBatches) || maxBatches < 1 || maxBatches > 4) {
     throw Error('A bounded private record retention pass is required.');
@@ -36,7 +36,7 @@ export async function runPrivateRecordRetentionPass({query, ownerId, recordType 
 
 // Start only from an explicitly configured isolated worker process.
 export function startPrivateRecordRetentionWorker({query, ownerId, recordType = 'note', intervalMs, onOutcome = () => {}}) {
-  if (typeof query !== 'function' || typeof ownerId !== 'string' || !uuid.test(ownerId) || !['note','event'].includes(recordType) ||
+  if (typeof query !== 'function' || typeof ownerId !== 'string' || !uuid.test(ownerId) || !['note','event','task','project'].includes(recordType) ||
       !Number.isInteger(intervalMs) || intervalMs < 1 || intervalMs > 2_147_483_647 ||
       typeof onOutcome !== 'function') {
     throw Error('A configured private record retention schedule is required.');

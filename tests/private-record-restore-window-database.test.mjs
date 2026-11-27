@@ -399,3 +399,35 @@ test('retention cleans eligible native Calendar fixtures without touching provid
   [{record_id:rows[0][0],payload:JSON.parse(payload)}]);
  assert.deepEqual(await pass(),{examined:1,removed:0,nextCursor:null});
 });
+
+test('task and project retention keeps linked and specialized fixtures while preserving history',async t=>{
+ const {runPrivateRecordRetentionPass}=await import('../server/private-record-retention-worker.mjs');
+ const db=await createIsolatedDevelopmentDatabase();
+ t.after(()=>db.close());
+ for(const name of ['private_record_restore_window','private_record_versions','private_record_retention_cleanup']){
+  await db.exec(await draft(name));
+ }
+ async function add(type,origin,extra={},removed=true){
+  const id=randomUUID();
+  await db.query(`insert into public.cc_records(id,owner_id,visibility,section,item_type,origin,payload,deleted_at)
+   values ($1,$2,'private','Work',$3,$4,$5,
+    case when $6::boolean then clock_timestamp()-interval '91 days' end)`,
+   [id,identities.a,type,origin,JSON.stringify({fictional:true,title:'Fictional retention',...extra}),removed]);
+  return id;
+ }
+ const task=extra=>add('task','PRIVATE_COOKIE_TASK_CREATE',extra);
+ const project=extra=>add('project','PRIVATE_COOKIE_PROJECT',{schemaVersion:1,...extra});
+ const removedTask=await task(),linkedTask=await task(),recurringTask=await task({recurrence:{ordinal:0}});
+ const removedProject=await project(),linkedProject=await project(),asset=await project({homeAsset:{}});
+ const ref=await add('common_task_link','FICTIONAL_FIXTURE',
+  {task:{recordId:linkedTask.toUpperCase()},target:{recordId:linkedProject}},false);
+ const pass=recordType=>runPrivateRecordRetentionPass({query:db.query.bind(db),ownerId:identities.a,recordType});
+ assert.deepEqual(await pass('task'),{examined:2,removed:1,nextCursor:null});
+ assert.deepEqual(await pass('project'),{examined:2,removed:1,nextCursor:null});
+ const fixtureIds=[removedTask,linkedTask,recurringTask,removedProject,linkedProject,asset,ref];
+ const present=(await db.query('select id from public.cc_records where id=any($1::uuid[]) order by id',
+  [fixtureIds])).rows.map(row=>row.id);
+ assert.deepEqual(present,[linkedTask,recurringTask,linkedProject,asset,ref].sort());
+ assert.deepEqual((await db.query("select record_id from cc_private.record_versions where operation='DELETE' order by record_id")).rows,
+  [removedTask,removedProject].sort().map(record_id=>({record_id})));
+});
