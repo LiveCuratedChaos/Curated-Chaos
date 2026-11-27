@@ -76,7 +76,8 @@ export function createScopedSearchPanel({client,canUse,onChange}){
     (error?'<p role="alert">'+e(error)+'</p>':'')+
     (results?results.length?'<ul>'+results.map(item=>'<li><button type="button" class="btn" data-scoped-result="'+
      e(item.token)+'"'+disabled+'>'+e(item.title)+'</button> · '+e(item.section)+'</li>').join('')+'</ul>':'<p>No matching records.</p>':'')+
-    (source?'<section aria-label="Verified original record"><h3>'+e(source.title)+'</h3><p>'+e(source.type)+' · '+e(source.section)+'</p></section>':'')+
+    (source?'<section aria-label="Verified original record"><h3>'+e(source.title)+'</h3><p>'+e(source.type)+' · '+e(source.section)+'</p>'+
+     (typeof source.detailText==='string'?'<pre class="private-note-body">'+e(source.detailText)+'</pre>':'')+'</section>':'')+
     '</section>';
   }
  };

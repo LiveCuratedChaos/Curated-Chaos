@@ -518,3 +518,16 @@ boundary and transport checks passed.
 R13 stays Partial. Full original details, trusted issuance and revocation
 of app/section unlock grants, lock coverage on existing search surfaces,
 and native acceptance on the confirmed release revision remain open.
+
+Scoped opening now retrieves the original note body or task, event or
+project description from the same SQL statement that verifies current
+membership, record permission and the section unlock. Search results
+stay title-only. The preview renders the allowlisted display text as
+escaped plain text. The database and HTTP tests confirm original text
+is returned only on authorized open and a stale selection is refused
+after access is lost. All 497 focused tests passed. The change remains
+opt-in in the isolated preview.
+
+Trusted unlock issuance and revocation, coverage for additional eligible
+record types and existing search surfaces, and final native acceptance
+remain open.

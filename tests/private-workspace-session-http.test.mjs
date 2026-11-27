@@ -513,7 +513,7 @@ test('opt-in scoped search binds opaque selections to the verified profile and r
    assert.deepEqual(actor,{ownerId:owner,sessionId,accessToken});
    assert.deepEqual(scope,{householdId,recordId:original.record_id});
    opens++;
-   return allowed?[original]:[];
+   return allowed?[{...original,detail_text:'Fictional original detail'}]:[];
   }
  }});
  const search=()=>request(s,'scoped',{householdId,query:'fictional'});
@@ -531,11 +531,11 @@ test('opt-in scoped search binds opaque selections to the verified profile and r
  const open=()=>request(s,'scoped-open',{token});
  const selected=await open();
  assert.equal(selected.status,200);
- assert.deepEqual(JSON.parse(selected.body).source,{type:'note',section:'Home',title:original.title});
+ assert.deepEqual(JSON.parse(selected.body).source,{type:'note',section:'Home',title:original.title,detailText:'Fictional original detail'});
  allowed=false;
  const denied=await open();
  assert.equal(denied.status,409);
- assert.doesNotMatch(denied.body,/Fictional shared note/);
+ assert.doesNotMatch(denied.body,/Fictional shared note|Fictional original detail/);
  assert.equal(opens,2);
  assert.equal((await open()).status,409);
  assert.equal(opens,2);

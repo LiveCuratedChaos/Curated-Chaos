@@ -86,13 +86,17 @@ as $$
   limit 50;
 $$;
 
--- Re-resolve an exact original against current permissions and lock state.
--- Returns sparse source metadata for the server's eventual original-reader handoff.
+-- Original title and type-specific display text, checked in the same read.
 create function public.cc_open_scoped_search_source(p_household uuid, p_record uuid)
-returns table(record_id uuid, record_type text, section text, title text)
+returns table(record_id uuid, record_type text, section text, title text, detail_text text)
 language sql stable security invoker set search_path=''
 as $$
-  select r.* from cc_private.current_scoped_search_records(p_household) r
+  select r.*, case when jsonb_typeof(d.value)='string'
+      and char_length(d.value #>> '{}')<=10000 then d.value #>> '{}' else null end
+  from cc_private.current_scoped_search_records(p_household) r
+  join public.cc_records original on original.id=r.record_id
+  cross join lateral (select case when r.record_type='note' then original.payload->'body'
+    else original.payload->'description' end as value) d
   where r.record_id=p_record;
 $$;
 

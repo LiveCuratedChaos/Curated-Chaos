@@ -4,8 +4,10 @@ const uuid=value=>typeof value==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9
 const types=['task','note','event','project'];
 const sections=['Home','Personal Life','Work','School','Calendar'];
 
-function validRow(row){
- return Boolean(row&&Object.keys(row).sort().join(',')==='record_id,record_type,section,title'&&
+function validRow(row,{detail=false}={}){
+ return Boolean(row&&(Object.keys(row).sort().join(',')==='record_id,record_type,section,title'||
+  detail&&Object.keys(row).sort().join(',')==='detail_text,record_id,record_type,section,title'&&
+    (row.detail_text===null||typeof row.detail_text==='string'&&[...row.detail_text].length<=10000))&&
   uuid(row.record_id)&&types.includes(row.record_type)&&sections.includes(row.section)&&
   typeof row.title==='string'&&row.title.trim()&&[...row.title].length<=200);
 }
@@ -57,12 +59,13 @@ export function createPrivateScopedSearchReader({searchTitles,openSource,now=Dat
    throw Error('Source unavailable.');
   }
   const row=Array.isArray(rows)&&rows.length===1?rows[0]:null;
-  if(!current()||!validRow(row)||row.record_id!==selected.id||row.record_type!==selected.type||
+  if(!current()||!validRow(row,{detail:true})||row.record_id!==selected.id||row.record_type!==selected.type||
      row.section!==selected.section){
    state.actions.delete(token);
    throw Error('Source unavailable.');
   }
-  return {type:row.record_type,section:row.section,title:row.title};
+  return {type:row.record_type,section:row.section,title:row.title,
+   ...(typeof row.detail_text==='string'?{detailText:row.detail_text}:{})};
  }
 
  return {search,open,clear,dispose:()=>selections.clear()};

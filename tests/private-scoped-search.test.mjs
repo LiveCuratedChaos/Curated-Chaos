@@ -40,7 +40,8 @@ test('scoped search and original resolution enforce current profile, Household g
  const shared=await search(i.home);
  assert.deepEqual(shared.map(row=>row.title),['Fictional shared-by-b','Fictional shared-home','Fictional shared-school']);
  const original=shared[1],school=shared[2];
- assert.deepEqual(await open(i.home,original.record_id),[original]);
+ const detailText='Fictional preserved text\n<literal>';
+ assert.deepEqual(await open(i.home,original.record_id),[{...original,detail_text:detailText}]);
  assert.deepEqual(await open(null,original.record_id),[]);
  assert.deepEqual(Object.keys(original).sort(),['record_id','record_type','section','title']);
 
@@ -49,7 +50,7 @@ test('scoped search and original resolution enforce current profile, Household g
  const schoolSelection=results.find(item=>item.title===school.title);
  assert.deepEqual(Object.keys(homeSelection).sort(),['section','title','token','type']);
  assert.doesNotMatch(JSON.stringify(results),new RegExp(original.record_id));
- assert.deepEqual(await readOriginal(homeSelection.token),{type:original.record_type,section:original.section,title:original.title});
+ assert.deepEqual(await readOriginal(homeSelection.token),{type:original.record_type,section:original.section,title:original.title,detailText});
  await assert.rejects(reader.open('session context',{...profile,sessionId:i.sa},homeSelection.token),/Source unavailable/);
 
  await administrator(db);
@@ -144,7 +145,7 @@ test('scoped project search and exact-original selection recheck the Work lock',
  const [selection]=await search();
  assert.equal(selection.type,'project');
  assert.doesNotMatch(JSON.stringify(selection),/protected body|aaaaaaaa-1111/);
- assert.deepEqual(await reader.open('view',profile,selection.token),{type:'project',section:'Work',title});
+ assert.deepEqual(await reader.open('view',profile,selection.token),{type:'project',section:'Work',title,detailText:'Fictional protected body'});
 
  await administrator(db);
  await db.query('delete from cc_private.search_unlocks where session_id=$1',[i.sa]);
