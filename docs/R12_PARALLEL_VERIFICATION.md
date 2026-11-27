@@ -344,3 +344,16 @@ the identical hosted request was not replayed. The post-test local
 rerun passed 42 checks with zero failures or skips, including durable
 sessions, retention scheduling, rollback, Undo and saved history.
 No hosted retention scheduler was activated.
+
+### Hosted approval replay result
+
+On Nov 27, 2026, Sam ran the Mac HTTPS replay check from fa4c3b1 against
+the approved isolated project and reported “Hosted deletion HTTP 200;
+identical replay HTTP 409.” The helper requires explicit confirmation
+and a fresh authenticator code, then repeats the exact approved request
+in the same session. The separate replay fixture started with one saved
+version. A post-run read confirmed zero source rows and zero saved
+versions for fixture 88888888-8888-4888-8888-888888888888. The comparison
+note's source and history digests still matched the prior checkpoint.
+This closes hosted permanent note deletion and approval replay evidence.
+Retention scheduling remains verified locally.
