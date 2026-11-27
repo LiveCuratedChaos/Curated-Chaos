@@ -316,3 +316,5 @@ Hosted database access, account enrollment and browser flow remain
 pending.
 
 The Mac direct connection returned one row for SELECT 1 with verify-full and the downloaded Supabase CA. Set CC_CANDIDATE_DB_CA to that certificate path for the launcher.
+
+Sam reported completing the verified TOTP enrollment for the disposable R12 test user. Hosted preview startup and live deletion are still pending.
