@@ -613,3 +613,19 @@ verification on this Mac. The previously verified certificate is
 stderr, so the exact reason for the closure is unconfirmed. The
 follow-up read-only Supabase verification was declined. No hosted result
 or post-attempt database baseline is claimed.
+
+### Confirmed scheduler TLS blocker and cross-tab Undo
+
+The diagnostic rerun at 6c4c6c7 reported “read-only baseline: TLS
+certificate verification failed.” This stage precedes the fixture
+transaction. The candidate CA file in Downloads parses as Supabase
+Root 2021 CA and is unexpired. The harness passes syntax validation
+and supports a read-only --check-connection run with that CA and
+verify-full. No hosted baseline or scheduler pass is claimed.
+
+Integrated the test-only cross-tab Undo regression from 2e28a02.
+A second signed-in tab restored and removed the fictional note again.
+The first tab's open approval was refused, the newer removal remained
+listed, and a fresh review restored it. All eight integrated Undo
+and erasure HTTP tests passed. Final revision selection and hosted
+scheduler and rejection acceptance remain open.

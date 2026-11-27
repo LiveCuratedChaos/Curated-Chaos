@@ -76,3 +76,28 @@ test('sign-out invalidates an unused Undo selection before a later sign-in',asyn
  await assert.rejects(tab.client.reviewRecord(ack.undo.recordToken));
  assert.equal((await tab.client.deletedRecords(0)).matchCount,1);
 });
+
+test('an open Undo approval cannot restore a newer removal made in another tab',async t=>{
+ const {tab,fixture,remove}=await setup(t);
+ const original=(await tab.client.brief()).notes[0];
+ const removed=await remove(original);
+ const openUndo=await tab.client.reviewRecord(removed.undo.recordToken);
+
+ const other=fixture.tab();
+ await other.client.status();
+ await other.login();
+ const firstRemoval=(await other.client.deletedRecords(0)).records[0];
+ const restored=await other.client.reviewRecord(firstRemoval.recordToken);
+ await other.client.saveRecord(restored.reviewId);
+ const newerRemoval=await other.client.reviewRecord((await other.client.brief()).notes[0].recordToken);
+ await other.client.saveRecord(newerRemoval.reviewId);
+
+ await assert.rejects(tab.client.saveRecord(openUndo.reviewId));
+ assert.equal((await other.client.brief()).notes.length,0);
+ const current=await other.client.deletedRecords(0);
+ assert.equal(current.matchCount,1);
+ assert.equal(current.records[0].title,original.title);
+ const currentReview=await other.client.reviewRecord(current.records[0].recordToken);
+ await other.client.saveRecord(currentReview.reviewId);
+ assert.equal((await other.client.brief()).notes[0].title,original.title);
+});
