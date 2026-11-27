@@ -10,8 +10,12 @@ Independent document search, extraction, download and filing suggestions fail cl
 
 Search-origin record readers recheck the section for original task, note, School and project selections. This reaches history source resolution and reused selection readers. Search-origin task and note edit approvals, task completion and reopening, and removal review and save use current section checks. Search-origin project task summaries reject a linked task or project in a locked section before returning titles or counts.
 
+## Project editor follow-up
+
+231 focused Node tests passed with fictional fixtures after adding search-origin project editor checks. The general editor now rechecks its project section for a direct read. Linked-record and mutation routes require all named sections to be unlocked because they can expose or update more than one section. The new HTTP case opens the editor, stages a review, relocks, then verifies that direct reads, receipt reads and approval are refused and the original row stays unchanged. The browser clears the general project editor on explicit relock.
+
 ## Remaining verification
 
-Audit tokens created when search hands off to the general project editor, including linked file and structure actions. Verify browser relock behavior for open views and drafts across tabs and verify remaining suggestion entry points against the confirmed release revision. Positive document search in lock-aware mode needs an approved authoritative document lock scope. Hosted acceptance and release revision confirmation are pending.
+Verify browser relock behavior for open views and drafts across tabs and verify remaining suggestion entry points against the confirmed release revision. Positive document search in lock-aware mode needs an approved authoritative document lock scope. Hosted acceptance and release revision confirmation are pending.
 
 No hosted environment or production data was used.

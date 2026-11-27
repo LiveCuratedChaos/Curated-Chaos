@@ -265,7 +265,7 @@ test('selected project history is separately gated and keeps original source CSR
  const again=JSON.parse((await post('projects/history-list',{projectReadToken:token})).body);row.version++;assert.equal((await post('projects/history-read',{historyReadToken:again.versions[0].historyReadToken})).status,409);
 });
 
-async function projectHistoryHandoffFixture(t,{enabled=true}={}){const s=await setup(t,{allowBriefRead:true,allowProjects:true,allowProjectHistory:enabled}),stamp='2026-11-01T12:00:00.000001Z',row={id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',owner_id:owner,household_id:null,visibility:'private',section:'Work',item_type:'project',origin:'PRIVATE_COOKIE_PROJECT',version:2,created_at:stamp,updated_at:stamp,deleted_at:null,payload:{fictional:true,schemaVersion:1,title:'Fictional handoff project',description:'Current project details',status:'Active',separateRecurring:true}};let writes=0;s.api.listPrivateProjects=async()=>[structuredClone(row)];s.api.getPrivateProject=async()=>[structuredClone(row)];s.api.updatePrivateProject=async(_token,record,who,proposed)=>{assert.equal(who,owner);assert.equal(record.id,row.id);assert.equal(record.version,row.version);writes++;Object.assign(row,{section:proposed.section,payload:structuredClone(proposed.payload),version:row.version+1,updated_at:new Date().toISOString()});return[structuredClone(row)];};await call(s.router,'/auth/workspace/login',{method:'POST',headers:s.headers,body:{email:'fictional@example.test',password:'fixture'}});const post=(path,body,headers=s.headers)=>call(s.router,'/auth/workspace/'+path,{method:'POST',headers,body}),overview=JSON.parse((await post('projects/overview',{})).body);return{...s,row,post,source:overview.projects[0].projectReadToken,writes:()=>writes};}
+async function projectHistoryHandoffFixture(t,{enabled=true,...options}={}){const s=await setup(t,{allowBriefRead:true,allowProjects:true,allowProjectHistory:enabled,...options}),stamp='2026-11-01T12:00:00.000001Z',row={id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',owner_id:owner,household_id:null,visibility:'private',section:'Work',item_type:'project',origin:'PRIVATE_COOKIE_PROJECT',version:2,created_at:stamp,updated_at:stamp,deleted_at:null,payload:{fictional:true,schemaVersion:1,title:'Fictional handoff project',description:'Current project details',status:'Active',separateRecurring:true}};let writes=0;s.api.listPrivateProjects=async()=>[structuredClone(row)];s.api.getPrivateProject=async()=>[structuredClone(row)];s.api.updatePrivateProject=async(_token,record,who,proposed)=>{assert.equal(who,owner);assert.equal(record.id,row.id);assert.equal(record.version,row.version);writes++;Object.assign(row,{section:proposed.section,payload:structuredClone(proposed.payload),version:row.version+1,updated_at:new Date().toISOString()});return[structuredClone(row)];};await call(s.router,'/auth/workspace/login',{method:'POST',headers:s.headers,body:{email:'fictional@example.test',password:'fixture'}});const post=(path,body,headers=s.headers)=>call(s.router,'/auth/workspace/'+path,{method:'POST',headers,body}),overview=JSON.parse((await post('projects/overview',{})).body);return{...s,row,post,source:overview.projects[0].projectReadToken,writes:()=>writes};}
 test('project history handoff opens the original owner editor and its one-use approval without an early write',async t=>{const s=await projectHistoryHandoffFixture(t);assert.equal((await s.post('projects/history-manage',{projectReadToken:s.source,id:s.row.id})).status,409);assert.equal((await s.post('projects/history-manage',{projectReadToken:s.source},{...s.headers,origin:'https://outside.example.test'})).status,403);const managed=await s.post('projects/history-manage',{projectReadToken:s.source});assert.equal(managed.status,200);assert.doesNotMatch(managed.body,/cccccccc|owner_id|payload|household/);const value=JSON.parse(managed.body);assert.match(value.projectToken,/^[A-Za-z0-9_-]{43}$/);assert.equal(s.writes(),0);const fields={title:'Earlier reviewed project',description:'Earlier exact\n<literal>',section:'School',status:'Planned',separateRecurring:value.separateRecurring},review=await s.post('projects/review',{action:'edit',projectToken:value.projectToken,fields});assert.equal(review.status,200);assert.equal(s.writes(),0);const reviewId=JSON.parse(review.body).reviewId,saved=await s.post('projects/save',{reviewId,approved:true});assert.equal(saved.status,200);assert.equal(s.writes(),1);assert.equal(s.row.payload.description,fields.description);assert.equal(s.row.payload.separateRecurring,true);assert.equal((await s.post('projects/save',{reviewId,approved:true})).status,409);assert.equal(s.writes(),1);});
 test('project history manage is separately gated and cancellation suppresses a pending source handoff',async t=>{const off=await projectHistoryHandoffFixture(t,{enabled:false});assert.equal((await off.post('projects/history-manage',{projectReadToken:off.source})).status,404);const s=await projectHistoryHandoffFixture(t);let release;s.api.getPrivateProject=()=>new Promise(resolve=>release=resolve);const pending=s.post('projects/history-manage',{projectReadToken:s.source});while(!release)await new Promise(resolve=>setImmediate(resolve));assert.equal((await s.post('projects/cancel',{})).status,200);release([structuredClone(s.row)]);const result=await pending;assert.equal(result.status,409);assert.doesNotMatch(result.body,/projectToken|Current project details|cccccccc/);assert.equal(s.writes(),0);});
 
@@ -635,4 +635,31 @@ test('relocking a searched note rejects its pending edit and hides its already-o
  assert.equal((await s.open(noteToken)).status,409);
  assert.equal((await post('notes/save',{reviewId:JSON.parse(review.body).reviewId,approved:true})).status,409);
  assert.deepEqual(s.row,source);
+});
+
+test('relocking rejects an open search project editor and pending approval',async t=>{
+ let sections=['Home','Personal Life','Work','School','Calendar'];
+ const s=await projectHistoryHandoffFixture(t,{enabled:false,allowSearch:true,allowDocuments:true,scopedSearch:{
+  searchTitles:async()=>[],openSource:async()=>[],unlockedSections:async()=>sections
+ }});
+ const query={query:'Fictional handoff',type:'project',section:'all'};
+ const search=await s.post('search',query);
+ const {projectReadToken}=JSON.parse(search.body).results[0];
+ const opened=await s.post('search/project-manage',{projectReadToken});
+ assert.equal(opened.status,200);
+ const project=JSON.parse(opened.body);
+ const reference={projectToken:project.projectToken};
+ assert.equal((await s.post('projects/read',reference)).status,200);
+ const fields={title:project.title,description:'Fictional change',section:'Work',status:'On hold',separateRecurring:true};
+ const review=await s.post('projects/review',{...reference,action:'edit',fields});
+ assert.equal(review.status,200);
+ const original=structuredClone(s.row);
+ sections=[];
+ for(const path of ['projects/read','projects/receipts','projects/receipt-download']){
+  assert.equal((await s.post(path,reference)).status,409,path);
+ }
+ assert.equal((await s.post('projects/save',{reviewId:JSON.parse(review.body).reviewId,approved:true})).status,409);
+ assert.equal(s.writes(),0);
+ assert.deepEqual(s.row,original);
+ assert.deepEqual(JSON.parse((await s.post('search',query)).body).results,[]);
 });
