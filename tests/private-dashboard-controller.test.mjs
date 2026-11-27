@@ -1302,7 +1302,10 @@ test('signed-in device activity controls persist only opted-in timestamps and hi
  };
  s.events.input({target:{name:'search-query',value:''}});
  s.events.input({target:{name:'search-type',value:'task'}});
+ s.root.querySelector=selector=>selector==='#private-device-activity'&&s.root.innerHTML.includes('id="private-device-activity"')
+  ?{open:true}:null;
  await s.events.submit({preventDefault(){},target:{id:'private-title-search'}});
+ assert.match(s.root.innerHTML,/<details id="private-device-activity" open>/);
  assert.match(s.root.innerHTML,/Run a past search/);
  const row=JSON.parse([...saved.values()][0]).searches.replays[0];
  const rerun=()=>s.events.click({target:{closest:selector=>selector==='[data-private-device-search]'?{dataset:{privateDeviceSearch:JSON.stringify(row)}}:null}});

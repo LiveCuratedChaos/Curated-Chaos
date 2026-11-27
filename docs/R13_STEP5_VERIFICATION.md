@@ -103,3 +103,10 @@ cd /Users/sam/Developer/Curated-Chaos/.local/r13-step5 && npm run test:browser -
 
 R13 Step 5 remains Partial pending browser acceptance and authorized
 reopening for Recently Viewed.
+
+The native desktop and mobile runs both reached the filter-only search
+and received results. Both stopped at the rerun button visibility
+assertion because the activity panel collapsed during the busy render.
+The controller now retains the panel's open state across that render.
+All 511 focused checks passed, including an assertion for the open panel
+after search. Native Chromium rerun acceptance remains pending.

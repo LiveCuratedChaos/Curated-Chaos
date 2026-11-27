@@ -291,6 +291,7 @@ export function mountPrivateBrief(root,{client=createPrivateWorkspaceClient(),cl
  function renderTaskChecklist(){if(!taskDetails)return '';const all=taskDetails.subtasks,completed=all.filter(item=>item.done).length,rows=all.filter(item=>taskChecklistFilter==='all'||item.done===(taskChecklistFilter==='completed'));return `<h3>Checklist</h3><p class="tiny muted">${completed} of ${all.length} displayed steps complete · ${taskDetails.subtaskCount} saved step(s)${taskDetails.omittedSubtasks?' · '+taskDetails.omittedSubtasks+' additional or unsupported steps are not shown. Progress covers displayed steps only.':''}</p>${all.length?`<div class="widget-toolbar" role="group" aria-label="Displayed checklist steps">${[['all','All'],['open','Open'],['completed','Completed']].map(([value,label])=>`<button type="button" class="btn btn-small" data-private-checklist-filter="${value}" aria-pressed="${taskChecklistFilter===value}" ${dateBlocked()?'disabled':''}>${label} (${value==='all'?all.length:value==='open'?all.length-completed:completed})</button>`).join('')}</div><p role="status" id="private-checklist-status">Showing ${rows.length} ${taskChecklistFilter==='all'?'displayed':taskChecklistFilter} step(s).</p>${rows.length?`<ul class="item-list">${rows.map(item=>`<li class="item"><strong>${e(item.title)}</strong><span>${item.done?'Completed':'Open'}</span></li>`).join('')}</ul>`:`<p class="empty">No ${taskChecklistFilter} steps among the displayed checklist.</p>`}`:taskDetails.subtaskCount?'<p class="empty">Checklist steps are unavailable in this view.</p>':'<p class="empty">No checklist steps saved.</p>'}`;}
  function filterTaskChecklist(value){if(!allowTaskRead||!taskDetails||!user||disposed||dateBlocked()||!['all','open','completed'].includes(value))return;if(taskDetails.expiresAt<=clock()){clearSelected();error='Task view expired. Fetch latest before opening it again.';render();return;}taskChecklistFilter=value;focusTarget='[data-private-checklist-filter="'+value+'"]';render();}
  function renderBackground(){const field=document.activeElement,within=field&&(!root.contains||root.contains(field)),widgetField=field?.dataset?.widgetLayoutField,widgetId=field?.dataset?.widgetId,widgetSelector=within&&['title','size','filter','limit','clockMode'].includes(widgetField)&&/^[A-Za-z0-9_-]{3,70}$/.test(widgetId||'')?'[data-widget-layout-field="'+widgetField+'"][data-widget-id="'+widgetId+'"]':null,selector=widgetSelector??(within&&/^[A-Za-z][A-Za-z0-9_-]*$/.test(field.id||'')?'#'+field.id:within&&/^[A-Za-z][A-Za-z0-9_-]*$/.test(field.name||'')?'[name="'+field.name+'"]':null),selection=selector&&['INPUT','TEXTAREA','SELECT'].includes(field.tagName)?{value:field.value,start:field.selectionStart,end:field.selectionEnd,direction:field.selectionDirection}:null;render();if(!selection||disposed||!user||document.activeElement!==document.body)return;const next=root.querySelector?.(selector);if(!next||next.disabled||next.value!==selection.value)return;next.focus();if(Number.isInteger(selection.start)&&Number.isInteger(selection.end))next.setSelectionRange?.(selection.start,selection.end,selection.direction);}
+ let activityOpen=false;
  const deviceActivity=createPrivateDeviceActivity({now:clock,storage:(()=>{
   try{return globalThis.localStorage;}catch{return undefined;}
  })()});
@@ -308,8 +309,7 @@ export function mountPrivateBrief(root,{client=createPrivateWorkspaceClient(),cl
   if(!activityAvailable())return '';
   const value=deviceActivity.read(user.id);
   if(!value)return '';
-  const wasOpen=root.querySelector?.('#private-device-activity')?.open;
-  return `<details id="private-device-activity" ${wasOpen?'open':''}><summary>Device search and viewing activity</summary>
+  return `<details id="private-device-activity" ${activityOpen?'open':''}><summary>Device search and viewing activity</summary>
    <p>Activity stays in this profile on this device. Eligible filter-only searches can be run again here.</p>
    ${[['searches','Search activity'],['views','Viewing activity']].map(([type,label])=>{
     const entry=value[type];
@@ -418,6 +418,8 @@ export function mountPrivateBrief(root,{client=createPrivateWorkspaceClient(),cl
   error='';notice='';focusTarget='[name="search-query"]';
  }
  function render(){if(disposed)return;if(noteErasureReview?.expiresAt<=clock())noteErasureReview=null;retireExpiredRecovery();if(removalUndo&&removalUndo.expiresAt<=clock())clearRemovalUndo();
+  if(!activityAvailable())activityOpen=false;
+  else activityOpen=root.querySelector?.('#private-device-activity')?.open??activityOpen;
   if(pendingWidgetSearch&&user&&data&&!busy&&!dateBlocked()&&navigator.onLine!==false){
    const section=pendingWidgetSearch;pendingWidgetSearch=null;selectWidgetSearch(section);
   }
