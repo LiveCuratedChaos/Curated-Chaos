@@ -238,3 +238,26 @@ R12 acceptance is complete on fb076b56bd63be91d42dfaaeb11f82a704a75acb.
 The final hosted restored-source and advanced-history cases each returned
 HTTP 409 after authenticator step-up and preserved exact post-change
 records. No deployment or release-branch merge occurred.
+
+### R13 broader interpreted query coverage
+
+From device-history checkpoint `6085aeb`, interpreted search now accepts
+explicit trailing area, task priority, and task status filters together
+with existing title and date phrases. For example, `tasks about payroll
+in Work with high priority with status open` previews all four filters.
+Duplicate or unsupported filters are rejected, and quoted titles stay
+literal. The parser uses the existing scope flags and protected search
+endpoint. The fictional HTTP check confirmed one matching original, no
+record writes, and denial when priority scope was disabled.
+
+All 208 focused local search checks passed. The desktop and mobile
+Chromium retest stopped at launch because macOS denied Mach port
+registration. Native verification remains pending:
+
+```zsh
+cd ~/Developer/Curated-Chaos/.local/r13-query-coverage &&
+npm run test:browser -- --grep 'interpreted title search previews explicit filters'
+```
+
+R13 stays Partial. Broader categories, profiles, Household scopes, and
+additional record types remain outside this bounded grammar change.

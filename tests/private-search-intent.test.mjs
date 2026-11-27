@@ -99,3 +99,16 @@ test('previous calendar periods use the configured week start and preserve month
  assert.throws(()=>parse('tasks last month',{allowDates:false}));
  assert.throws(()=>parse('tasks last week',{now:Date.parse('2000-01-02T12:00:00Z')}));
 });
+
+test('explicit trailing area, priority and status combine with existing title and date filters',()=>{
+ assert.deepEqual(parse('find tasks about "Work in Home" due tomorrow in Work with high priority with status open').fields,
+  fields({query:'Work in Home',section:'Work',priority:'High',status:'open',dateFrom:'2026-11-18',dateTo:'2026-11-18'}));
+ assert.deepEqual(parse('projects about launch in School').fields,fields({type:'project',query:'launch',section:'School'}));
+ assert.deepEqual(parse('notes in Personal Life').fields,fields({type:'note',section:'Personal Life'}));
+ assert.deepEqual(parse('tasks with status completed in Home').fields,fields({status:'completed',section:'Home'}));
+ assert.equal(parse('tasks about "Launch in Work with high priority"').fields.query,'Launch in Work with high priority');
+ for(const phrase of ['work tasks in Work','tasks in Home in Work','open tasks with status completed',
+  'high priority tasks with low priority','projects with status completed','events in Work',
+  'notes in School','tasks in Finance','tasks with status pending'])assert.throws(()=>parse(phrase));
+ assert.throws(()=>parse('tasks with urgent priority',{allowPriority:false}));
+});

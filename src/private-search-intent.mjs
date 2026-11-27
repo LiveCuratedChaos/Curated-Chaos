@@ -15,11 +15,13 @@ const boundPattern=new RegExp('^('+boundOperator+')\\s+('+singleDay+')$','i');
 const calendarPeriod='(?:this|next|last)\\s+(?:week|month)';
 const calendarPeriodPattern=new RegExp('^'+calendarPeriod+'$');
 const datePhrase='(?:'+singleDay+'|'+calendarPeriod+'|'+intervalPhrase+'|'+boundPhrase+')';
+const areas={'home':'Home','personal life':'Personal Life','work':'Work','school':'School'};
+const trailingFilter=/(?:^|\s)(?:in\s+(home|personal\s+life|work|school)|with\s+(low|normal|high|urgent)\s+priority|with\s+status\s+(open|completed))$/i;
 const completeDate=new RegExp('^(?:(?:due|on)\\s+)?('+datePhrase+')$','i');
 const trailingDate=new RegExp('(?:^|\\s)(?:(due|on)\\s+)?('+datePhrase+')$','i');
 // Reserved filter language in an unquoted title would have two meanings. A
 // quoted `about` phrase deliberately remains literal, including these words.
-const reserved=/\b(?:show|find|open|completed|all|overdue|home|personal\s+life|work|school|low|normal|high|urgent|priority|tasks?|events?|notes?|projects?|today|tomorrow|yesterday|this|next|last|days?|weeks?|months?|years?|date|dated|due|on|by|before|after|between|until|since|in|without|not|except|excluding|but|and|or|active|done|finished|unfinished|sunday|monday|tuesday|wednesday|thursday|friday|saturday|january|february|march|april|may|june|july|august|september|october|november|december)\b/i;
+const reserved=/\b(?:show|find|open|completed|all|overdue|home|personal\s+life|work|school|low|normal|high|urgent|priority|with\s+status|tasks?|events?|notes?|projects?|today|tomorrow|yesterday|this|next|last|days?|weeks?|months?|years?|date|dated|due|on|by|before|after|between|until|since|in|without|not|except|excluding|but|and|or|active|done|finished|unfinished|sunday|monday|tuesday|wednesday|thursday|friday|saturday|january|february|march|april|may|june|july|august|september|october|november|december)\b/i;
 function dates(phrase,anchor,weekStart){
  const normalized=phrase.toLowerCase().replace(/\s+/g,' '),timestamp=Date.parse(anchor+'T00:00:00Z');let from,to;
  const bound=normalized.match(boundPattern);
@@ -76,10 +78,27 @@ export function parsePrivateSearchIntent(text,options={}){
    if(record){type=record[1].toLowerCase().replace(/s$/,'');remaining=remaining.slice(record[0].length).trim();break;}
    const personal=remaining.match(/^personal\s+life\b\s*/i),word=remaining.match(/^([a-z]+)\b\s*/i);if(!word)fail();
    const lower=word[1].toLowerCase();
-   if(personal||['home','work','school'].includes(lower)){if(section!==undefined)fail();section=personal?'Personal Life':({home:'Home',work:'Work',school:'School'}[lower]);remaining=remaining.slice((personal??word)[0].length);}
+   if(personal||['home','work','school'].includes(lower)){if(section!==undefined)fail();section=areas[personal?'personal life':lower];remaining=remaining.slice((personal??word)[0].length);}
    else if(['open','completed','all','overdue'].includes(lower)){if(status!==undefined)fail();status=lower==='overdue'?'open':lower;overdue=lower==='overdue';remaining=remaining.slice(word[0].length);}
    else if(['low','normal','high','urgent'].includes(lower)){if(priority!==undefined)fail();priority=lower[0].toUpperCase()+lower.slice(1);remaining=remaining.slice(word[0].length).replace(/^priority\b\s*/i,'');}
    else fail();
+  }
+  // Explicit suffixes can follow the title or date. Repeated filters are ambiguous.
+  while(remaining){
+   const filter=remaining.match(trailingFilter);
+   if(!filter)break;
+   const [,area,level,state]=filter;
+   if(area){
+    if(section!==undefined)fail();
+    section=areas[area.toLowerCase().replace(/\s+/g,' ')];
+   }else if(level){
+    if(priority!==undefined)fail();
+    priority=level[0].toUpperCase()+level.slice(1).toLowerCase();
+   }else{
+    if(status!==undefined)fail();
+    status=state.toLowerCase();
+   }
+   remaining=remaining.slice(0,filter.index).trim();
   }
   if(!type||type==='project'&&!allowProjects||priority!==undefined&&!allowPriority||type!=='task'&&(status!==undefined&&status!=='all'||priority!==undefined||overdue)||type==='event'&&section!==undefined||type==='note'&&section!==undefined&&section!=='Personal Life')fail();
   const fields={query:'',type,section:type==='event'?'Calendar':section??'all',status:status??'all',...(allowPriority?{priority:priority??'all'}:{}),...(allowDates?{dateFrom:'',dateTo:''}:{}),...(allowUndated?{dateStatus:'all'}:{})};

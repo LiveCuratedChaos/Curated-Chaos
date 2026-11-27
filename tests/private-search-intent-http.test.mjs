@@ -5,10 +5,10 @@ const owner='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',other='bbbbbbbb-bbbb-4bbb-8bb
 const id=n=>'11111111-1111-4111-a111-'+String(n).padStart(12,'0');
 const row=n=>({id:id(n),owner_id:owner,household_id:null,visibility:'private',section:'Calendar',item_type:'event',version:1,created_at:'2026-11-01T12:00:00Z',updated_at:'2026-11-02T12:00:00Z',deleted_at:null,payload:{fictional:true,title:'Fictional event '+String(n).padStart(2,'0'),day:'2026-11-17',time:'10:00',description:'PRIVATE_DESCRIPTION',location:'PRIVATE_LOCATION'}});
 
-async function setup(t,{dates=true}={}){
+async function setup(t,{dates=true,priority=false}={}){
  const state={active:true,reads:0,selected:0,writes:0,rows:[row(1)]};
  const api={signIn:async()=>({accessToken:'FICTIONAL_ACCESS_TOKEN',refreshToken:'FICTIONAL_REFRESH_TOKEN',expiresAt:now+3600000}),getUser:async()=>({id:owner,email:'demo@example.test'}),isSessionActive:async()=>state.active,signOutLocal:async()=>{},refreshSession:async()=>{throw Error('Unexpected refresh');},listPrivateBriefRecords:async()=>{state.reads++;return structuredClone(state.rows);},getPrivateEvent:async(_token,selected,who)=>{assert.equal(who,owner);state.selected++;return structuredClone(state.rows.filter(r=>r.id===selected));},addFictionalEvent:async()=>{state.writes++;throw Error('Unexpected insert');},updatePrivateEvent:async()=>{state.writes++;throw Error('Unexpected write');}};
- const router=createPrivateSessionHttp({origin,api,now:()=>now,allowBriefRead:true,allowSearch:true,allowSearchDates:dates});t.after(()=>router.dispose());let cookie='',csrf='';
+ const router=createPrivateSessionHttp({origin,api,now:()=>now,allowBriefRead:true,allowSearch:true,allowSearchDates:dates,allowTaskPriorityLists:priority});t.after(()=>router.dispose());let cookie='',csrf='';
  async function call(path,body,extra={},method=body===undefined?'GET':'POST'){
   const req={url:'/auth/workspace/'+path,method,headers:{host:'127.0.0.1:5312',origin,cookie,'content-type':'application/json','x-cc-request':'workspace-session','x-cc-csrf':csrf,...extra},async *[Symbol.asyncIterator](){yield JSON.stringify(body);}},res={writeHead(status,headers){this.status=status;this.headers=headers;return this;},end(body){this.body=body;}};
   assert.equal(await router.handle(req,res),true);const data=JSON.parse(res.body);if(res.headers['Set-Cookie'])cookie=res.headers['Set-Cookie'].split(';')[0];if(data.csrf)csrf=data.csrf;return{status:res.status,data,text:res.body};
@@ -83,4 +83,26 @@ test('the signed-in search uses the exact previous-week filters without touching
  assert.equal(result.data.dateTo,'2026-11-14');
  assert.deepEqual(result.data.results.map(item=>item.title),['Last week']);
  assert.equal(s.state.writes,0);
+});
+
+test('explicit area, priority and status narrow the existing protected task search',async t=>{
+ const phrase='tasks about payroll in Work with high priority with status open';
+ const fields=parsePrivateSearchIntent(phrase,{now,allowPriority:true}).fields;
+ const allowed=await setup(t,{priority:true});
+ allowed.state.rows=[
+  task(1,'Payroll original',{priority:'High'}),
+  task(2,'Payroll complete',{priority:'High',done:true}),
+  task(3,'Payroll normal',{priority:'Normal'}),
+  {...task(4,'Payroll at home',{priority:'High'}),section:'Home'},
+  task(5,'Different title',{priority:'High'})
+ ];
+ const before=structuredClone(allowed.state.rows);
+ const result=await allowed.call('search',fields);
+ assert.equal(result.status,200);
+ assert.deepEqual(result.data.results.map(item=>item.title),['Payroll original']);
+ assert.deepEqual(allowed.state.rows,before);
+ assert.equal(allowed.state.writes,0);
+ const denied=await setup(t);
+ assert.equal((await denied.call('search',fields)).status,409);
+ assert.equal(denied.state.reads,0);
 });
