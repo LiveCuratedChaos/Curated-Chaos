@@ -10,6 +10,16 @@ as $$
 declare did_remove boolean;
 begin
   lock table public.cc_records in share row exclusive mode nowait;
+  -- The alias table is optional. Its FK cascades on deletion, so preserve
+  -- any association and serialize this check with association writers.
+  if expected_type in ('note','project')
+      and pg_catalog.to_regclass('cc_private.widget_source_associations') is not null then
+    lock table cc_private.widget_source_associations in share row exclusive mode nowait;
+    if exists (select 1 from cc_private.widget_source_associations
+        where record_id = expected_record) then
+      return false;
+    end if;
+  end if;
   with removed as (
     delete from public.cc_records as source
     where id = expected_record and owner_id = expected_owner

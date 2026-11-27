@@ -431,3 +431,27 @@ test('task and project retention keeps linked and specialized fixtures while pre
  assert.deepEqual((await db.query("select record_id from cc_private.record_versions where operation='DELETE' order by record_id")).rows,
   [removedTask,removedProject].sort().map(record_id=>({record_id})));
 });
+
+test('retention preserves an expired note and its widget alias until unlinked',async t=>{
+ const {runPrivateRecordRetentionPass}=await import('../server/private-record-retention-worker.mjs');
+ const db=await createIsolatedDevelopmentDatabase();
+ t.after(()=>db.close());
+ for(const name of ['private_record_restore_window','private_record_versions',
+  'private_widget_source_associations','private_record_retention_cleanup']){
+  await db.exec(await draft(name));
+ }
+ const note=randomUUID(),alias=randomUUID();
+ await db.query(`insert into public.cc_records(id,owner_id,visibility,section,item_type,origin,payload,deleted_at)
+  values ($1,$2,'private','Personal Life','note','PRIVATE_COOKIE_NOTE_CREATE',$3,clock_timestamp()-interval '91 days')`,
+  [note,identities.a,JSON.stringify({fictional:true,title:'Fictional linked note'})]);
+ await db.query(`insert into cc_private.widget_source_associations(owner_id,association_id,record_id,item_type)
+  values ($1,$2,$3,'note')`,[identities.a,alias,note]);
+ const pass=()=>runPrivateRecordRetentionPass({query:db.query.bind(db),ownerId:identities.a});
+ assert.deepEqual(await pass(),{examined:1,removed:0,nextCursor:null});
+ assert.deepEqual((await db.query('select record_id from cc_private.widget_source_associations where association_id=$1',[alias])).rows,
+  [{record_id:note}]);
+ await db.query('delete from cc_private.widget_source_associations where association_id=$1',[alias]);
+ assert.deepEqual(await pass(),{examined:1,removed:1,nextCursor:null});
+ assert.deepEqual((await db.query("select record_id from cc_private.record_versions where operation='DELETE'")).rows,
+  [{record_id:note}]);
+});
