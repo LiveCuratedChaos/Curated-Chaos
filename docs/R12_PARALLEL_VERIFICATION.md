@@ -154,3 +154,13 @@ The earlier Mac browser and native PostgreSQL passes remain tied to their
 original revisions. The attachment worker diverges across 744 files from
 its common base, so its checks remain separate evidence at this checkpoint.
 No release branch or live database was changed.
+
+## Combined native retention harness result
+
+Mac Terminal with Postgres.app 19 passed both Work attachment and widget
+retention concurrency, unlink, and retry scenarios in
+`/tmp/r12-worker-attachments.UHDHtW`. The harness changes are at
+`7f5aad6`; the worker records the result at `62a9ff6`. The
+already-existing schema message was a PostgreSQL notice. This native
+result applies to the reconciled worker checkout. The integrated
+release revision and isolated release database still need verification.
