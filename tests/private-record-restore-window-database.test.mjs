@@ -123,3 +123,347 @@ test('confirmed removal and its explicit Undo preserve exact payloads, source id
  assert.deepEqual(await row(expired.id),expired);
  assert.deepEqual(await versions(expired.id),[]);
 });
+
+test('deleting an expired source retains its contents in protected history and rollback restores the source',async t=>{
+ const db=await createIsolatedDevelopmentDatabase();
+ t.after(()=>db.close());
+ await db.exec(await draft('private_record_restore_window'));
+ await db.exec(await draft('private_record_versions'));
+ await db.exec(await draft('private_record_retention_cleanup'));
+ const id=randomUUID();
+ const payload={fictional:true,title:'Fictional expired note',body:'Fictional retained text'};
+ await db.query(`insert into public.cc_records
+  (id,owner_id,visibility,section,item_type,origin,payload,deleted_at)
+  values ($1,$2,'private','Personal Life','note','PRIVATE_COOKIE_NOTE_CREATE',$3,clock_timestamp()-interval '91 days')`,
+  [id,identities.a,JSON.stringify(payload)]);
+ const source=()=>db.query('select to_jsonb(r) as row from public.cc_records r where id=$1',[id]);
+ const history=()=>db.query('select operation,snapshot from cc_private.record_versions where record_id=$1',[id]);
+ const cleanup=async (version=1)=>(await db.query(
+  'select cc_private.cleanup_expired_private_record($1,$2,$3,(select deleted_at from public.cc_records where id=$2)) as removed',
+  [identities.a,id,version]
+ )).rows[0].removed;
+ const before=(await source()).rows;
+ assert.equal(before.length,1);
+ assert.equal(await cleanup(2),false);
+ await actor(db,identities.a,identities.sa);
+ await assert.rejects(cleanup(),/permission denied/);
+ await administrator(db);
+ await db.exec('alter table public.cc_records disable trigger cc_capture_private_record_version');
+ assert.equal(await cleanup(),false);
+ await db.exec('alter table public.cc_records enable trigger cc_capture_private_record_version');
+ const referenceId=randomUUID();
+ for(const [type,reference] of [
+  ['project',{noteIds:[id]}],
+  ['preferences',{favoriteItems:{items:[{type:'note',id}]}}],
+ ]){
+  await db.exec('begin');
+  try{
+   // Simulate a legacy reference that predates current link validation.
+   await db.exec('alter table public.cc_records disable trigger user');
+   await db.query(`insert into public.cc_records
+    (id,owner_id,visibility,section,item_type,origin,payload)
+    values ($1,$2,'private','Work',$3,'PRIVATE_COOKIE_PROJECT',$4)`,
+    [referenceId,identities.a,type,JSON.stringify(reference)]);
+   await db.exec('alter table public.cc_records enable trigger user');
+   assert.equal(await cleanup(),false);
+   assert.deepEqual((await source()).rows,before);
+   assert.deepEqual((await history()).rows,[]);
+  }finally{
+   await db.exec('rollback');
+  }
+ }
+
+ await db.exec('begin');
+ try{
+  assert.equal(await cleanup(),true);
+  assert.deepEqual((await source()).rows,[]);
+  const versions=(await history()).rows;
+  assert.equal(versions.length,1);
+  assert.equal(versions[0].operation,'DELETE');
+  assert.deepEqual(versions[0].snapshot.payload,payload);
+ }finally{
+  await db.exec('rollback');
+ }
+ assert.deepEqual((await source()).rows,before);
+ assert.deepEqual((await history()).rows,[]);
+ await db.exec('begin');
+ try{
+  assert.equal(await cleanup(),true);
+  await db.exec('commit');
+ }catch(error){
+  await db.exec('rollback');
+  throw error;
+ }
+ assert.equal(await cleanup(),false);
+ assert.deepEqual((await source()).rows,[]);
+ const retained=(await history()).rows;
+ assert.equal(retained.length,1);
+ assert.deepEqual(retained[0].snapshot.payload,payload);
+});
+
+test('bounded cleanup pass advances past referenced notes and preserves committed history on retry',async t=>{
+ const db=await createIsolatedDevelopmentDatabase();
+ t.after(()=>db.close());
+ await db.exec(await draft('private_record_restore_window'));
+ await db.exec(await draft('private_record_versions'));
+ await db.exec(await draft('private_record_retention_cleanup'));
+ await db.exec(await draft('private_note_erasure_inventory'));
+ const ids=Array.from({length:4},randomUUID).sort();
+ for(const [index,id] of ids.entries()){
+  await db.query(`insert into public.cc_records
+   (id,owner_id,visibility,section,item_type,origin,payload,deleted_at)
+   values ($1,$2,'private','Personal Life','note','PRIVATE_COOKIE_NOTE_CREATE',$3,
+           clock_timestamp()-$4::integer*interval '1 day')`,
+   [id,index===2?identities.b:identities.a,JSON.stringify({fictional:true,title:'Fictional batch note'}),index===3?1:91]);
+ }
+ await db.query(`insert into public.cc_records(owner_id,visibility,section,item_type,payload)
+  values ($1,'private','Personal Life','preferences',$2)`,
+  [identities.a,JSON.stringify({favoriteItems:{items:[{type:'note',id:ids[0]}]}})]);
+ const batch=async (after=null,limit=1)=>(await db.query(
+  'select * from cc_private.cleanup_expired_private_record_batch($1,$2,$3)',[identities.a,limit,after]
+ )).rows[0];
+ const inventoryRaw=async (id,owner=identities.a)=>(await db.query(
+  'select * from cc_private.private_note_erasure_inventory($1,$2)',[owner,id]
+ )).rows;
+ const inventory=async (id,owner)=>(await inventoryRaw(id,owner))
+  .map(({revision_digest,...summary})=>summary);
+ const recheck=async (id,state,versions,owner=identities.a,digest)=>(await db.query(
+  'select cc_private.check_private_note_erasure_review($1,$2,$3,$4,$5) as eligible',
+  [owner,id,state,versions,digest ?? (await inventoryRaw(id,owner))[0]?.revision_digest ?? '0'.repeat(64)]
+ )).rows[0].eligible;
+ assert.deepEqual(await inventory(ids[0]),[{source_state:'recently-deleted',retained_versions:0,blocked_by_references:true}]);
+ await db.exec('begin');
+ try{
+  await db.query(`update public.cc_records set payload=payload-'favoriteItems'
+   where owner_id=$1 and item_type='preferences'`,[identities.a]);
+  assert.deepEqual(await inventory(ids[0]),[{source_state:'recently-deleted',retained_versions:0,blocked_by_references:false}]);
+ }finally{
+  await db.exec('rollback');
+ }
+ assert.deepEqual(await inventory(ids[0]),[{source_state:'recently-deleted',retained_versions:0,blocked_by_references:true}]);
+ assert.deepEqual(await inventory(ids[2]),[]);
+ assert.equal(await recheck(ids[0],'recently-deleted',0),false);
+ assert.equal(await recheck(ids[3],'recently-deleted',0),true);
+ assert.equal(await recheck(ids[3],'recently-deleted',1),false);
+ await actor(db,identities.a,identities.sa);
+ await assert.rejects(inventory(ids[0]),/permission denied/);
+ await assert.rejects(recheck(ids[0],'recently-deleted',0,identities.a,'0'.repeat(64)),/permission denied/);
+ await administrator(db);
+ await assert.rejects(batch(null,51),/batch limit/);
+ assert.deepEqual(await batch(),{examined:1,removed:0,last_examined:ids[0]});
+ const {runPrivateRecordRetentionPass}=await import('../server/private-record-retention-worker.mjs');
+ const pass=()=>runPrivateRecordRetentionPass({query:db.query.bind(db),ownerId:identities.a});
+ assert.deepEqual(await pass(),{examined:2,removed:1,nextCursor:null});
+ assert.deepEqual(await inventory(ids[1]),[{source_state:'history-only',retained_versions:1,blocked_by_references:false}]);
+ assert.deepEqual(await inventory(ids[1],identities.b),[]);
+ assert.equal(await recheck(ids[1],'recently-deleted',1),false);
+ assert.equal(await recheck(ids[1],'history-only',1),true);
+ assert.equal(await recheck(ids[1],'history-only',1,identities.b),false);
+ const [reviewed]=await inventoryRaw(ids[1]);
+ assert.match(reviewed.revision_digest,/^[0-9a-f]{64}$/);
+ await db.exec('begin');
+ try{
+  await db.exec('alter table cc_private.record_versions disable trigger cc_immutable_private_record_version');
+  await db.query(`update cc_private.record_versions set snapshot=jsonb_set(snapshot,'{payload,title}','"Fictional changed history"')
+   where record_id=$1`,[ids[1]]);
+  assert.equal(await recheck(ids[1],'history-only',1,identities.a,reviewed.revision_digest),false);
+ }finally{
+  await db.exec('rollback');
+ }
+ assert.equal(await recheck(ids[1],'history-only',1,identities.a,reviewed.revision_digest),true);
+ await db.query(`update public.cc_records set payload=$2
+  where owner_id=$1 and item_type='preferences'`,
+  [identities.a,JSON.stringify({favoriteItems:{items:[{type:'note',id:ids[1]}]}})]);
+ assert.equal(await recheck(ids[1],'history-only',1),false);
+ assert.deepEqual(await batch(ids[0]),{examined:0,removed:0,last_examined:null});
+ assert.deepEqual((await db.query('select id from public.cc_records where id=any($1::uuid[]) order by id',[ids])).rows,
+  [ids[0],ids[2],ids[3]].map(id=>({id})));
+ assert.deepEqual((await db.query("select record_id from cc_private.record_versions where operation='DELETE'")).rows,[{record_id:ids[1]}]);
+});
+
+test('fictional erasure commits note and history together and restores both on failure',async t=>{
+ const {createPrivateNoteErasureReview}=await import('../server/private-note-erasure-review.mjs');
+ const db=await createIsolatedDevelopmentDatabase();
+ t.after(()=>db.close());
+ for(const name of ['private_record_restore_window','private_record_versions','private_note_erasure_inventory','private_note_erasure','private_record_retention_cleanup']){
+  await db.exec(await draft(name));
+ }
+ const ownerId=identities.a,sessionId=identities.sa,id=randomUUID(),unrelated=randomUUID(),expired=randomUUID();
+ const payload=JSON.stringify({fictional:true,title:'Fictional erasure drill'});
+ for(const record of [id,unrelated,expired]){
+  await db.query(`insert into public.cc_records(id,owner_id,visibility,section,item_type,origin,payload)
+    values($1,$2,'private','Personal Life','note','PRIVATE_COOKIE_NOTE_CREATE',$3)`,[record,ownerId,payload]);
+  await db.query("update public.cc_records set deleted_at=clock_timestamp()-$2::int*interval '1 day' where id=$1",[record,record===expired?91:0]);
+ }
+ const counts=async record=>(await db.query(`select
+    (select count(*)::int from public.cc_records where id=$1) as sources,
+    (select count(*)::int from cc_private.record_versions where record_id=$1) as versions`,[record])).rows[0];
+ let failDuringErase=true;
+ const service=createPrivateNoteErasureReview({
+  now:()=>1,
+  inventory:async(owner,record)=>{
+   const [inventory]=(await db.query('select * from cc_private.private_note_erasure_inventory($1,$2)',[owner,record])).rows;
+   return inventory&&{...inventory,retained_versions:Number(inventory.retained_versions)};
+  },
+  reauthenticate:async(binding,proof)=>proof==='fictional-proof'
+   ? {...binding,method:'authenticator',verifiedAt:1,expiresAt:60_001}:null,
+  erase:async request=>{
+   await db.exec('begin');
+   try{
+    const [check]=(await db.query('select cc_private.erase_reviewed_fictional_note($1,$2,$3,$4,$5,$6) as allowed',
+     [request.ownerId,request.sessionId,request.recordId,request.sourceState,request.retainedVersions,request.revisionDigest])).rows;
+    if(!check.allowed){
+     await db.exec('rollback');
+     return false;
+    }
+    if(failDuringErase)throw Error('Fictional transaction interruption');
+    await db.exec('commit');
+    return true;
+   }catch(error){
+    await db.exec('rollback');
+    throw error;
+   }
+  },
+ });
+ const identity={ownerId,sessionId};
+ async function approve(record=id,requester=identity){
+  const review=await service.prepare(requester,record);
+  return service.approve(requester,{reviewId:review.reviewId,confirmed:true,proof:'fictional-proof'});
+ }
+ await assert.rejects(approve(),/Fictional transaction interruption/);
+ assert.deepEqual(await counts(id),{sources:1,versions:1});
+ failDuringErase=false;
+ assert.equal(await approve(),true);
+ assert.deepEqual(await counts(id),{sources:0,versions:0});
+ assert.deepEqual(await counts(unrelated),{sources:1,versions:1});
+ assert.deepEqual((await db.query('select count(*)::int as count from cc_private.note_erasure_scope')).rows,[{count:0}]);
+ assert.equal(await approve(unrelated,{ownerId,sessionId:identities.sb}),false);
+ assert.deepEqual(await counts(unrelated),{sources:1,versions:1});
+ assert.equal((await db.query(
+  'select cc_private.cleanup_expired_private_record($1,$2,2,(select deleted_at from public.cc_records where id=$2)) as removed',
+  [ownerId,expired]
+ )).rows[0].removed,true);
+ assert.deepEqual(await counts(expired),{sources:0,versions:2});
+ assert.equal(await approve(expired),true);
+ assert.deepEqual(await counts(expired),{sources:0,versions:0});
+ await actor(db,ownerId,sessionId);
+ const ready=async()=>(await db.query('select public.cc_private_record_versions_ready() as ready')).rows[0].ready;
+ assert.equal(await ready(),true);
+ await assert.rejects(db.query('select cc_private.erase_reviewed_fictional_note($1,$2,$3,$4,$5,$6)',
+  [ownerId,sessionId,unrelated,'recently-deleted',1,'0'.repeat(64)]),/permission denied/);
+ await administrator(db);
+ await db.exec('begin');
+ try{
+  await db.exec('grant insert on cc_private.note_erasure_scope to authenticated');
+  await actor(db,ownerId,sessionId);
+  assert.equal(await ready(),false);
+ }finally{
+  await db.exec('rollback');
+ }
+ await administrator(db);
+
+ await assert.rejects(db.query('delete from cc_private.record_versions where record_id=$1',[unrelated]),/cannot be edited or deleted/);
+ await db.query('delete from auth.sessions where id=$1',[sessionId]);
+ assert.equal(await approve(unrelated),false);
+ assert.deepEqual(await counts(unrelated),{sources:1,versions:1});
+});
+
+test('retention cleans eligible native Calendar fixtures without touching provider or referenced copies',async t=>{
+ const {runPrivateRecordRetentionPass}=await import('../server/private-record-retention-worker.mjs');
+ const db=await createIsolatedDevelopmentDatabase();
+ t.after(()=>db.close());
+ for(const name of ['private_record_restore_window','private_record_versions','private_record_retention_cleanup']){
+  await db.exec(await draft(name));
+ }
+ const rows=[
+  [randomUUID(),'event','PRIVATE_COOKIE_EVENT_CREATE',91],
+  [randomUUID(),'event','PRIVATE_COOKIE_EVENT_CREATE',91],
+  [randomUUID(),'event','PRIVATE_COOKIE_EVENT_CREATE',1],
+  [randomUUID(),'provider_mac_event','apple_import_qa',91],
+ ];
+ const payload=JSON.stringify({fictional:true,title:'Fictional Calendar retention'});
+ for(const [id,type,origin,age] of rows){
+  await db.query(`insert into public.cc_records
+   (id,owner_id,visibility,section,item_type,origin,payload,deleted_at)
+   values ($1,$2,'private','Calendar',$3,$4,$5,clock_timestamp()-$6::integer*interval '1 day')`,
+   [id,identities.a,type,origin,payload,age]);
+ }
+ await db.query(`insert into public.cc_records(owner_id,visibility,section,item_type,payload)
+  values ($1,'private','Personal Life','preferences',$2)`,
+  [identities.a,JSON.stringify({favoriteItems:{items:[{type:'event',id:rows[1][0]}]}})]);
+ const pass=()=>runPrivateRecordRetentionPass({query:db.query.bind(db),ownerId:identities.a,recordType:'event'});
+ assert.deepEqual(await pass(),{examined:2,removed:1,nextCursor:null});
+ assert.equal((await db.query('select count(*)::int as n from public.cc_records where id=any($1::uuid[])',
+  [rows.slice(1).map(([id])=>id)])).rows[0].n,3);
+ assert.deepEqual((await db.query("select record_id,snapshot->'payload' as payload from cc_private.record_versions where operation='DELETE'")).rows,
+  [{record_id:rows[0][0],payload:JSON.parse(payload)}]);
+ assert.deepEqual(await pass(),{examined:1,removed:0,nextCursor:null});
+});
+
+test('task and project retention keeps linked and specialized fixtures while preserving history',async t=>{
+ const {runPrivateRecordRetentionPass}=await import('../server/private-record-retention-worker.mjs');
+ const db=await createIsolatedDevelopmentDatabase();
+ t.after(()=>db.close());
+ for(const name of ['private_record_restore_window','private_record_versions','private_record_retention_cleanup']){
+  await db.exec(await draft(name));
+ }
+ async function add(type,origin,extra={},removed=true){
+  const id=randomUUID();
+  await db.query(`insert into public.cc_records(id,owner_id,visibility,section,item_type,origin,payload,deleted_at)
+   values ($1,$2,'private','Work',$3,$4,$5,
+    case when $6::boolean then clock_timestamp()-interval '91 days' end)`,
+   [id,identities.a,type,origin,JSON.stringify({fictional:true,title:'Fictional retention',...extra}),removed]);
+  return id;
+ }
+ const task=extra=>add('task','PRIVATE_COOKIE_TASK_CREATE',extra);
+ const project=extra=>add('project','PRIVATE_COOKIE_PROJECT',{schemaVersion:1,...extra});
+ const removedTask=await task(),linkedTask=await task(),recurringTask=await task({recurrence:{ordinal:0}});
+ const removedProject=await project(),linkedProject=await project(),asset=await project({homeAsset:{}});
+ const ref=await add('common_task_link','FICTIONAL_FIXTURE',
+  {task:{recordId:linkedTask.toUpperCase()},target:{recordId:linkedProject}},false);
+ const pass=recordType=>runPrivateRecordRetentionPass({query:db.query.bind(db),ownerId:identities.a,recordType});
+ assert.deepEqual(await pass('task'),{examined:2,removed:1,nextCursor:null});
+ assert.deepEqual(await pass('project'),{examined:2,removed:1,nextCursor:null});
+ const fixtureIds=[removedTask,linkedTask,recurringTask,removedProject,linkedProject,asset,ref];
+ const present=(await db.query('select id from public.cc_records where id=any($1::uuid[]) order by id',
+  [fixtureIds])).rows.map(row=>row.id);
+ assert.deepEqual(present,[linkedTask,recurringTask,linkedProject,asset,ref].sort());
+ assert.deepEqual((await db.query("select record_id from cc_private.record_versions where operation='DELETE' order by record_id")).rows,
+  [removedTask,removedProject].sort().map(record_id=>({record_id})));
+});
+
+test('retention preserves an expired note and its widget alias until unlinked',async t=>{
+ const {runPrivateRecordRetentionPass}=await import('../server/private-record-retention-worker.mjs');
+ const db=await createIsolatedDevelopmentDatabase();
+ t.after(()=>db.close());
+ for(const name of ['private_record_restore_window','private_record_versions',
+  'private_widget_source_associations','private_record_retention_cleanup']){
+  await db.exec(await draft(name));
+ }
+ const note=randomUUID(),alias=randomUUID();
+ await db.query(`insert into public.cc_records(id,owner_id,visibility,section,item_type,origin,payload,deleted_at)
+  values ($1,$2,'private','Personal Life','note','PRIVATE_COOKIE_NOTE_CREATE',$3,clock_timestamp()-interval '91 days')`,
+  [note,identities.a,JSON.stringify({fictional:true,title:'Fictional linked note'})]);
+ await db.query(`insert into cc_private.widget_source_associations(owner_id,association_id,record_id,item_type)
+  values ($1,$2,$3,'note')`,[identities.a,alias,note]);
+ const pass=()=>runPrivateRecordRetentionPass({query:db.query.bind(db),ownerId:identities.a});
+ assert.deepEqual(await pass(),{examined:1,removed:0,nextCursor:null});
+ assert.deepEqual((await db.query('select record_id from cc_private.widget_source_associations where association_id=$1',[alias])).rows,
+  [{record_id:note}]);
+ const rollback=await draft('private_record_retention_cleanup_rollback');
+ await db.exec(rollback);
+ await assert.rejects(pass(),/does not exist/);
+ assert.deepEqual((await db.query('select record_id from cc_private.widget_source_associations where association_id=$1',[alias])).rows,
+  [{record_id:note}]);
+ assert.equal((await db.query('select count(*)::int as n from public.cc_records where id=$1',[note])).rows[0].n,1);
+ await db.exec(await draft('private_record_retention_cleanup'));
+ await db.query('delete from cc_private.widget_source_associations where association_id=$1',[alias]);
+ assert.deepEqual(await pass(),{examined:1,removed:1,nextCursor:null});
+ assert.deepEqual((await db.query("select record_id from cc_private.record_versions where operation='DELETE'")).rows,
+  [{record_id:note}]);
+ await db.exec(rollback);
+ await assert.rejects(pass(),/does not exist/);
+ assert.equal((await db.query('select count(*)::int as n from public.cc_records where id=$1',[note])).rows[0].n,0);
+ assert.deepEqual((await db.query("select record_id from cc_private.record_versions where operation='DELETE'")).rows,
+  [{record_id:note}]);
+});

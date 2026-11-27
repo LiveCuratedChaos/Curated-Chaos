@@ -331,17 +331,22 @@ test('project removal can be cancelled and restored with exact saved contents',a
  await expect(page.getByText('Tasks remain saved.',{exact:false})).toBeVisible();expect(saves).toBe(0);
  expect((await new AxeBuilder({page}).include('[aria-labelledby="private-record-review-title"]').analyze()).violations).toEqual([]);
  await page.getByRole('button',{name:'Cancel',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Move this item to Recently Deleted?',exact:true})).toHaveCount(0);
+ expect(saves).toBe(0);
+ await page.reload();
  await page.getByRole('button',{name:'View projects',exact:true}).click();
- const projectRow=page.locator('li').filter({has:page.getByText(title,{exact:true})});
- await projectRow.getByRole('button',{name:'Review project removal',exact:true}).click();
+ const project=page.getByRole('region',{name:'Private projects',exact:true}).getByRole('listitem').filter({has:page.getByText(title,{exact:true})});
+ await expect(project).toBeVisible();
+ await project.getByRole('button',{name:'Review project removal',exact:true}).click();
  await page.getByRole('button',{name:'Approve removal',exact:true}).click();
  await expect(page.getByRole('button',{name:'Approve removal',exact:true})).toHaveCount(0);expect(saves).toBe(1);
  await page.getByRole('button',{name:'Recently Deleted',exact:true}).click();
  await page.locator('li').filter({has:page.getByText(title,{exact:true})}).getByRole('button',{name:'Review restore',exact:true}).click();
  await page.getByRole('button',{name:'Approve restore',exact:true}).click();
  await expect(page.getByRole('button',{name:'Approve restore',exact:true})).toHaveCount(0);expect(saves).toBe(2);
+ await page.reload();
  await page.getByRole('button',{name:'View projects',exact:true}).click();
- await projectRow.getByRole('button',{name:'Open project',exact:true}).click();
+ await project.getByRole('button',{name:'Open project',exact:true}).click();
  await expect(page.getByLabel('Project details',{exact:true})).toHaveValue(details);
  await expect(page.getByLabel('Project status',{exact:true})).toHaveValue('On hold');
  await expect(page.getByLabel('Repeating chores in progress',{exact:true})).toHaveValue('include');
@@ -554,7 +559,7 @@ test('historical School metadata becomes a reviewed current draft and retains la
 });
 
 test('note saved versions remain read only until earlier text is reviewed and approved in the current editor',async({page})=>{
- await page.goto('/dev-notes.html');const renamed='Fictional renamed planning note',row=title=>page.locator('li').filter({has:page.getByText(title,{exact:true})});await row('Fictional planning note').getByRole('button',{name:'Open note',exact:true}).click();const original=await page.getByLabel('Saved note text',{exact:true}).textContent();await page.getByRole('button',{name:'Edit note',exact:true}).click();await page.getByLabel('Note title',{exact:true}).fill(renamed);await page.getByLabel('Note text',{exact:true}).fill('Fictional later note text');await page.getByRole('button',{name:'Review note changes',exact:true}).click();await page.getByRole('button',{name:'Approve note save',exact:true}).click();await row(renamed).getByRole('button',{name:'Open note',exact:true}).click();await page.getByRole('button',{name:'Browse saved versions',exact:true}).click();await page.getByRole('button',{name:'Open earlier note',exact:true}).first().click();await expect(page.getByLabel('Saved note text',{exact:true})).toHaveText('Fictional later note text');await expect(page.getByLabel('Earlier note text',{exact:true})).toHaveText(original);await expect(page.getByRole('button',{name:'Use earlier title and note text in current draft',exact:true})).toBeVisible();await page.getByRole('button',{name:'Use earlier note body in current draft',exact:true}).click();await expect(page.getByLabel('Note title',{exact:true})).toHaveValue(renamed);await expect(page.getByLabel('Note text',{exact:true})).toHaveValue(original.startsWith('\n')?original.slice(1):original);await page.getByRole('button',{name:'Review note changes',exact:true}).click();await page.getByRole('button',{name:'Approve note save',exact:true}).click();await row(renamed).getByRole('button',{name:'Open note',exact:true}).click();await expect(page.getByLabel('Saved note text',{exact:true})).toHaveText(original);
+ await page.goto('/dev-notes.html');const renamed='Fictional renamed planning note',row=title=>page.locator('li').filter({has:page.getByText(title,{exact:true})});await row('Fictional planning note').getByRole('button',{name:'Open note',exact:true}).click();const original=await page.getByLabel('Saved note text',{exact:true}).textContent();await page.getByRole('button',{name:'Edit note',exact:true}).click();await page.getByLabel('Note title',{exact:true}).fill(renamed);await page.getByLabel('Note text',{exact:true}).fill('Fictional later note text');await page.getByRole('button',{name:'Review note changes',exact:true}).click();await page.getByRole('button',{name:'Approve note save',exact:true}).click();await row(renamed).getByRole('button',{name:'Open note',exact:true}).click();await page.getByRole('button',{name:'Browse saved versions',exact:true}).click();await page.getByRole('button',{name:'Open earlier note',exact:true}).first().click();await expect(page.getByLabel('Saved note text',{exact:true})).toHaveText('Fictional later note text');await expect(page.getByLabel('Earlier note text',{exact:true})).toHaveText(original);await expect(page.getByRole('button',{name:'Use earlier title and note text in current draft',exact:true})).toBeVisible();await page.getByRole('button',{name:'Use earlier note body in current draft',exact:true}).click();await expect(page.getByLabel('Note title',{exact:true})).toHaveValue(renamed);await expect(page.getByLabel('Note text',{exact:true})).toHaveValue(original);await page.getByRole('button',{name:'Review note changes',exact:true}).click();await page.getByRole('button',{name:'Approve note save',exact:true}).click();await row(renamed).getByRole('button',{name:'Open note',exact:true}).click();await expect(page.getByLabel('Saved note text',{exact:true})).toHaveText(original);
 });
 
 test('saved task versions show earlier details read only without changing current completion or checklist',async({page})=>{
