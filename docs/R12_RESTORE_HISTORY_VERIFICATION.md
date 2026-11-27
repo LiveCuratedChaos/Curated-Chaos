@@ -67,3 +67,9 @@ The retention worker and SQL drafts now support native fictional Calendar events
 The isolated retention worker now covers native nonrecurring tasks and plain schema-v1 projects. The cleanup draft conservatively retains a task or project when another same-owner record contains its exact UUID, including legacy and nested references. It also skips recurring tasks and projects with known specialized payloads. All ten focused checks passed. The embedded fixture verified that only the two eligible unlinked sources were cleaned up and that their saved versions remained. Specialized records, installed scheduling and candidate acceptance remain open.
 
 The worker also defers note and project cleanup while a persisted widget alias references the source. The optional association table uses a cascading foreign key, so the cleanup transaction locks it before checking dependencies. The embedded test verified that cleanup preserves the note and its alias, then preserves the exact history when cleanup runs after unlinking. All 11 focused checks passed. The parallel Work attachment branch recorded a successful PostgreSQL 19 two-connection run at `675ddb2`; that result applies to its cleanup implementation. The widget-alias lock on this branch still needs independent-connection and release-target verification.
+
+The widget-retention two-connection PostgreSQL harness is prepared. It checks that an uncommitted widget association makes cleanup return a lock error, that the committed association blocks retry, and that cleanup after unlinking preserves exactly one saved version. The script passed Node syntax checking. Postgres.app 19 was found, but the agent session stopped at `initdb` with shared-memory permission denied. The two connections have yet to run. Run the following in native Mac Terminal from this checkout.
+
+```sh
+CC_RETENTION_PG_BIN=/Applications/Postgres.app/Contents/Versions/19/bin node tools/test-widget-retention-concurrency.mjs
+```
