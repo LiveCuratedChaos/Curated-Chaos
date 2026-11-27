@@ -690,3 +690,11 @@ check confirmed the soft-deleted note and its one version matched both
 prior full-row digests. No authenticator code was entered. The focused
 local erasure and restore-window run passed 20/20 and includes direct
 expiry refusal. No expired approval request was sent to the hosted API.
+
+### Hosted sign-out review reset
+
+With a fictional deletion review open, signed out in the side preview.
+The authenticator field disappeared. After Sam signed back in as the
+disposable owner, the old review stayed closed and Recently Deleted
+listed the fictional note. No stale approval request was submitted
+to the hosted API; direct changed-session rejection is covered locally.
