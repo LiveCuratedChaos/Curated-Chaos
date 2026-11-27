@@ -44,3 +44,20 @@ already in flight. Embedded SQL verified that granting Documents does
 not unlock an ordinary record section. All 251 focused tests passed.
 The SQL draft has changed since the earlier native test. Hosted
 installation and final candidate browser acceptance remain pending.
+
+## Hosted HTTPS preflight
+
+Candidate `daa60ace4ce5690d8522fc2c675667ebdbd52bab` passed 181 focused
+scoped SQL, signed-in HTTP and HTTPS transport tests. The install SHA-256
+is `1fe8f5cc046cf9e31aefc16e4095f2d48f20290e7920a63fe42cf7cd842e2579`.
+The rollback SHA-256 is
+`087b87a23491223d876ccc4b58cbb2aac1d43ffcbab38edeb27b5924983a3905`.
+
+The available Desktop bundle points to `aedcfea`, which predates the
+Documents lock. No approved R13 HTTPS endpoint is recorded in the
+checkout. The R12 target is referenced in its prior handoff only. Hosted
+verification requires the isolated R13 URL and confirmation of its
+fictional database target and deployed revision. The signed-in test
+must use the enrolled disposable account and verify original content,
+absence of results after relock, and rejection of the earlier selection.
+No hosted test or schema mutation was performed in this preflight.
