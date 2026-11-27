@@ -393,3 +393,11 @@ installation window before running hosted writes. Existing R12 hosted
 approval and results do not cover the canonical membership package.
 Household project permissions and the dedicated named project template
 library remain open.
+
+Mac Terminal reported 16 of 18 integrated browser cases passing. The two
+shared-source editor cases initially matched multiple project rows. At
+`d1eb92f`, the test selects the exact fictional project and the editor
+preserves leading newlines. All 28 focused local tests passed, and the
+Mac Terminal retest reported 2 of 2 passes in desktop and mobile
+Chromium. This covers all 18 selected cases across the two runs. Native
+PostgreSQL concurrency and hosted acceptance remain unconfirmed.
