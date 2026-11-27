@@ -450,8 +450,20 @@ test('retention preserves an expired note and its widget alias until unlinked',a
  assert.deepEqual(await pass(),{examined:1,removed:0,nextCursor:null});
  assert.deepEqual((await db.query('select record_id from cc_private.widget_source_associations where association_id=$1',[alias])).rows,
   [{record_id:note}]);
+ const rollback=await draft('private_record_retention_cleanup_rollback');
+ await db.exec(rollback);
+ await assert.rejects(pass(),/does not exist/);
+ assert.deepEqual((await db.query('select record_id from cc_private.widget_source_associations where association_id=$1',[alias])).rows,
+  [{record_id:note}]);
+ assert.equal((await db.query('select count(*)::int as n from public.cc_records where id=$1',[note])).rows[0].n,1);
+ await db.exec(await draft('private_record_retention_cleanup'));
  await db.query('delete from cc_private.widget_source_associations where association_id=$1',[alias]);
  assert.deepEqual(await pass(),{examined:1,removed:1,nextCursor:null});
+ assert.deepEqual((await db.query("select record_id from cc_private.record_versions where operation='DELETE'")).rows,
+  [{record_id:note}]);
+ await db.exec(rollback);
+ await assert.rejects(pass(),/does not exist/);
+ assert.equal((await db.query('select count(*)::int as n from public.cc_records where id=$1',[note])).rows[0].n,0);
  assert.deepEqual((await db.query("select record_id from cc_private.record_versions where operation='DELETE'")).rows,
   [{record_id:note}]);
 });

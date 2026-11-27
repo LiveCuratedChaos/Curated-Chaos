@@ -75,3 +75,5 @@ CC_RETENTION_PG_BIN=/Applications/Postgres.app/Contents/Versions/19/bin node too
 ```
 
 The owner ran the widget retention harness from checkpoint `d3f167d` in native Mac Terminal with Postgres.app 19 and reported `Widget retention concurrency, unlink and retry passed.` This closes the local two-connection check for the widget association lock. Cleanup refused while the concurrent insert was pending, preserved the committed alias, and after unlinking removed the note once while retaining one DELETE history version. The run used a temporary fictional database. Release-target verification and scheduler activation remain pending.
+
+The retention draft now has a matching schema rollback. After the worker stops and drains, rollback removes only the two cleanup functions. The embedded test verified that a pre-cleanup rollback preserves the note and widget alias. After reinstall, unlink and successful cleanup, a second rollback preserves the DELETE version and leaves the source removed. All 11 focused worker and database checks passed. This covers the local rollback procedure; release installation and activation remain pending.
