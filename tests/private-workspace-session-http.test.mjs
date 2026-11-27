@@ -103,7 +103,7 @@ test('private search is opt-in, request protected and title-only with no write r
 test('malformed search fields cannot start reads and signed-out search is denied',async t=>{const s=await searchSetup(t);assert.equal((await call(s.router,'/auth/workspace/search',{method:'POST',headers:s.headers,body:{query:'',type:'all',section:'all'}})).status,409);assert.equal(s.reads,0);await call(s.router,'/auth/workspace/logout',{method:'POST',headers:s.headers});assert.notEqual((await s.search()).status,200);assert.equal(s.reads,0);});
 test('sign-out or foreign rows during search suppress all late private titles',async t=>{for(const mode of ['logout','foreign']){const s=await searchSetup(t);let release;s.api.listPrivateBriefRecords=()=>new Promise(resolve=>release=resolve);const pending=s.search();while(!release)await new Promise(resolve=>setImmediate(resolve));if(mode==='logout')await call(s.router,'/auth/workspace/logout',{method:'POST',headers:s.headers});else s.row.owner_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';release([s.row]);const result=await pending;assert.equal(result.status,409);assert.doesNotMatch(result.body,/Fictional searchable|PRIVATE_BODY/);}});
 
-async function openableSearch(t){const s=await searchSetup(t,{allowNoteRead:true,allowNoteEdit:true});s.api.getPrivateNote=async()=>[structuredClone(s.row)];s.api.getPrivateNoteForEdit=async()=>[structuredClone(s.row)];s.api.updatePrivateNote=async(_token,record,_owner,payload)=>{if(record.version!==s.row.version)return[];s.row={...s.row,payload:structuredClone(payload),version:s.row.version+1};return[structuredClone(s.row)];};s.open=noteToken=>call(s.router,'/auth/workspace/notes/read',{method:'POST',headers:s.headers,body:{noteToken}});return s;}
+async function openableSearch(t,options={}){const s=await searchSetup(t,{allowNoteRead:true,allowNoteEdit:true,...options});s.api.getPrivateNote=async()=>[structuredClone(s.row)];s.api.getPrivateNoteForEdit=async()=>[structuredClone(s.row)];s.api.updatePrivateNote=async(_token,record,_owner,payload)=>{if(record.version!==s.row.version)return[];s.row={...s.row,payload:structuredClone(payload),version:s.row.version+1};return[structuredClone(s.row)];};s.open=noteToken=>call(s.router,'/auth/workspace/notes/read',{method:'POST',headers:s.headers,body:{noteToken}});return s;}
 test('search notes have separate read capabilities without invalidating current Brief note handles',async t=>{const s=await openableSearch(t),brief=JSON.parse((await call(s.router,'/auth/workspace/brief',{headers:{cookie:s.cookie}})).body),original=brief.notes[0].noteToken,result=await s.search(),token=JSON.parse(result.body).results[0].noteToken;assert.match(token,/^[A-Za-z0-9_-]{43}$/);assert.notEqual(token,original);assert.doesNotMatch(result.body,/PRIVATE_BODY|bbbbbbbb/);assert.equal((await s.open(token)).status,200);assert.equal((await s.open(original)).status,200);});
 test('a note opened from search can be reviewed/edited while preserving unrelated fields',async t=>{const s=await openableSearch(t);s.row.payload.extension='preserve';const token=JSON.parse((await s.search()).body).results[0].noteToken;const review=await call(s.router,'/auth/workspace/notes/review',{method:'POST',headers:s.headers,body:{noteToken:token,title:s.row.payload.title,body:'Edited fictional search note'}});assert.equal(review.status,200);assert.equal((await call(s.router,'/auth/workspace/notes/save',{method:'POST',headers:s.headers,body:{reviewId:JSON.parse(review.body).reviewId,approved:true}})).status,200);assert.equal(s.row.payload.extension,'preserve');assert.equal(s.row.payload.body,'Edited fictional search note');assert.equal((await s.open(token)).status,409);});
 test('a later search invalidates earlier search handles and withholds pending note text',async t=>{const s=await openableSearch(t),token=JSON.parse((await s.search()).body).results[0].noteToken;let release;s.api.getPrivateNote=()=>new Promise(resolve=>release=resolve);const pending=s.open(token);while(!release)await new Promise(resolve=>setImmediate(resolve));await s.search();release([s.row]);const result=await pending;assert.equal(result.status,409);assert.doesNotMatch(result.body,/PRIVATE_BODY/);});
@@ -540,4 +540,22 @@ test('opt-in scoped search binds opaque selections to the verified profile and r
  assert.equal((await open()).status,409);
  assert.equal(opens,2);
  assert.deepEqual(JSON.parse((await search()).body),{results:[]});
+});
+
+test('legacy title search and its note selection respect current scoped section locks',async t=>{
+ let sections=['Personal Life'];
+ const s=await openableSearch(t,{scopedSearch:{
+  searchTitles:async()=>[],openSource:async()=>[],unlockedSections:async()=>sections,
+ }});
+ const first=await s.search();
+ assert.equal(first.status,200);
+ const {noteToken}=JSON.parse(first.body).results[0];
+ assert.equal((await s.open(noteToken)).status,200);
+ sections=[];
+ const denied=await s.open(noteToken);
+ assert.equal(denied.status,409);
+ assert.doesNotMatch(denied.body,/PRIVATE_BODY_NOT_SEARCHABLE/);
+ const refreshed=await s.search();
+ assert.equal(refreshed.status,200);
+ assert.deepEqual(JSON.parse(refreshed.body).results,[]);
 });

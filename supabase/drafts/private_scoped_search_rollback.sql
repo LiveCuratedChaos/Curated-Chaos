@@ -1,4 +1,5 @@
 begin;
+drop function public.cc_unlocked_search_sections();
 drop function public.cc_lock_scoped_search();
 drop function public.cc_scoped_search_households();
 drop function public.cc_open_scoped_search_source(uuid,uuid);

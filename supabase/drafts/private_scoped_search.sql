@@ -72,6 +72,15 @@ $$;
 revoke all on function cc_private.search_section_unlocked(text) from public, anon;
 grant execute on function cc_private.search_section_unlocked(text) to authenticated;
 
+create function public.cc_unlocked_search_sections()
+returns text[] language sql stable security invoker set search_path=''
+as $$
+  select array(select section from unnest(array['Home','Personal Life','Work','School','Calendar']) as sections(section)
+    where cc_private.search_section_unlocked(section));
+$$;
+revoke all on function public.cc_unlocked_search_sections() from public, anon;
+grant execute on function public.cc_unlocked_search_sections() to authenticated;
+
 -- Locking only removes grants belonging to the current verified session.
 create function public.cc_lock_scoped_search()
 returns void language sql volatile security definer set search_path=''
