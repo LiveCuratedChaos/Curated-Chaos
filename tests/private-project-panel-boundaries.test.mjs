@@ -4,7 +4,7 @@ const now=Date.parse('2026-11-17T12:00:00Z'),projectToken='p'.repeat(43),turn=()
 function setup(t){let allowed=true,clock=now;const changes=[],calls={list:0,read:0,review:0,save:0,cancel:0};
  const summary={projectToken,title:'Fictional project',section:'Work',status:'Active'},fields={title:summary.title,description:'Exact fictional\n<details>',section:'Work',status:'Active',separateRecurring:true};
  const response={projects:[summary],query:'',section:'all',status:'all',matchCount:1,offset:0,limit:50,viewId:'v'.repeat(43),expiresAt:now+300000};
- const client={async projectsList(v){calls.list++;return{...response,query:v.query,section:v.section,status:v.status,offset:v.offset};},async projectsRead(){calls.read++;return{...fields,projectToken,expiresAt:now+300000};},async projectsReview(v){calls.review++;this.lastCareer=v.fields.career;this.lastFields=v.fields;return{...v.fields,action:v.action,reviewId:'r'.repeat(43),expiresAt:now+300000};},async projectsSave(){calls.save++;return{saved:true};},async projectsCancel(){calls.cancel++;return{cancelled:true};}};
+ const client={async projectsList(v){calls.list++;return{...response,query:v.query,section:v.section,status:v.status,offset:v.offset};},async projectsRead(){calls.read++;return{...fields,projectToken,expiresAt:now+300000};},async projectsReview(v){calls.review++;this.lastCareer=v.fields.career;this.lastFields=v.fields;this.lastReview=v;return{...v.fields,action:v.action,reviewId:'r'.repeat(43),expiresAt:now+300000};},async projectsSave(){calls.save++;return{saved:true};},async projectsCancel(){calls.cancel++;return{cancelled:true};}};
  const panel=createPrivateProjectPanel({client,clock:()=>clock,canUse:()=>allowed,onChange:f=>changes.push(f)});t.after(()=>panel.dispose());
  const click=(selector,dataset={})=>panel.click({target:{closest:s=>s===selector?{dataset}:null}}),input=(name,value)=>panel.input({target:{name,value}}),submit=()=>panel.submit({target:{id:'private-project-editor'},preventDefault(){}});
  async function draft(){click('#private-projects-open');await turn();click('#private-project-new');input('project-title','Fictional retained new project');input('project-description','Retained exact\n<draft>');submit();await turn();}
@@ -62,3 +62,25 @@ test('current-source original editor handoff discards late or cancelled selectio
  for(const reason of ['selection','reset','permission']){const s=setup(t);let release,current=true;s.client.manageSearchProject=()=>new Promise(resolve=>release=resolve);const pending=s.panel.manageCurrent({projectReadToken:'s'.repeat(43)},{current:()=>current});if(reason==='selection')current=false;if(reason==='reset')s.panel.reset();if(reason==='permission')s.setAllowed(false);release({...s.fields,projectToken,expiresAt:now+100000});assert.equal(await pending,false);if(reason==='permission')s.setAllowed(true);assert.doesNotMatch(s.panel.render(),/private-project-editor|Exact fictional/);assert.equal(s.calls.review,0);assert.equal(s.calls.save,0);}
 });
 test('Home asset editor captures, reviews and scopes a private vehicle profile',async t=>{const s=setup(t);s.click('#private-projects-open');await turn();s.click('#private-project-new');s.input('project-title','Vehicle service record');s.input('project-home-asset-kind','vehicle');s.input('project-home-asset-make','Honda');s.input('project-home-asset-model','CR-V');s.input('project-home-asset-year','2024');s.input('project-home-asset-usage','2026-01-02,120,Oil change');s.input('project-home-asset-warrantyEndDay','2029-05-11');s.input('project-home-asset-receiptNote','Dealer folder');assert.match(s.panel.render(),/Private Home asset profile/);assert.match(s.panel.render(),/<option selected>Home<\/option>/);s.submit();await turn();assert.equal(s.calls.review,1);assert.equal(s.client.lastFields.section,'Home');assert.deepEqual(s.client.lastFields.homeAsset,{kind:'vehicle',make:'Honda',model:'CR-V',year:'2024',usageUnit:'miles',usageEntries:[{day:'2026-01-02',value:120,note:'Oil change'}],warrantyEndDay:'2029-05-11',receiptNote:'Dealer folder'});assert.match(s.panel.render(),/Home asset profile review/);assert.match(s.panel.render(),/Dealer folder/);s.click('#private-project-back');s.input('project-section','Work');assert.doesNotMatch(s.panel.render(),/Home asset profile review/);});
+
+test('using a project as a template only prepares a reviewed new project',async t=>{
+ const s=setup(t);
+ s.click('#private-projects-open');
+ await turn();
+ s.click('[data-private-project-template]',{privateProjectTemplate:projectToken});
+ await turn();
+ assert.match(s.panel.render(),/Template applied to a new draft/);
+ assert.equal(s.calls.review,0);
+ assert.equal(s.calls.save,0);
+ s.input('project-title','Fictional new project from template');
+ s.submit();
+ await turn();
+ assert.deepEqual(s.client.lastReview,{
+  action:'create',
+  fields:{title:'Fictional new project from template',description:s.fields.description,section:'Work',status:'Planned',separateRecurring:true}
+ });
+ assert.equal(s.calls.save,0);
+ s.click('#private-project-save');
+ await turn();
+ assert.equal(s.calls.save,1);
+});

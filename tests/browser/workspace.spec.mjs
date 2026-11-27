@@ -525,6 +525,33 @@ test('shared source browser edits original courses and manual projects through e
  await page.reload();await page.getByRole('button',{name:'Browse programs and projects',exact:true}).click();await expect(page.locator('#private-project-references-panel')).toContainText('6 matching saved records');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
 
+test('a private project template creates a separate reviewed project',async({page})=>{
+ await page.goto('/dev-tasks.html');
+ const button=name=>page.getByRole('button',{name,exact:true});
+ const row=title=>page.locator('li.item').filter({has:page.getByText(title,{exact:true})});
+ const source='Fictional reusable project';
+ const created='Fictional project from template';
+ const title=page.getByLabel('Project title',{exact:true});
+ const details=page.getByLabel('Project details',{exact:true});
+ const status=page.getByLabel('Project status',{exact:true});
+ await button('View projects').click();
+ await button('Add a project').click();
+ await title.fill(source);
+ await details.fill('Reusable fictional details');
+ await status.selectOption('Active');
+ await button('Review project').click();
+ await button('Approve project save').click();
+ await row(source).getByRole('button',{name:'Use as project template',exact:true}).click();
+ await expect(title).toHaveValue(source);
+ await expect(details).toHaveValue('Reusable fictional details');
+ await expect(status).toHaveValue('Planned');
+ await title.fill(created);
+ await button('Review project').click();
+ await button('Approve project save').click();
+ await expect(row(created)).toContainText('Planned');
+ await expect(row(source)).toContainText('Active');
+});
+
 test('canonical manual task membership is reviewed saved reopened and explicitly unlinked',async({page})=>{
  await page.goto('/dev-tasks.html');const open=async()=>{await page.getByRole('button',{name:'Browse programs and projects',exact:true}).click();await page.locator('#private-project-references-panel').getByRole('listitem').filter({hasText:'Fictional learning program'}).getByRole('button',{name:'Open saved record',exact:true}).click();await page.getByRole('button',{name:'Manage shared task links',exact:true}).click();await page.locator('#private-common-tasks-panel').getByRole('listitem').filter({hasText:'Fictional plan for today · Task'}).getByRole('button',{name:'Choose task source',exact:true}).click();await page.getByRole('button',{name:'Open task membership',exact:true}).click();};
  await open();await page.getByRole('button',{name:'Review link',exact:true}).click();await expect(page.getByRole('button',{name:'Fetch latest',exact:true})).toBeDisabled();await page.getByRole('button',{name:'Approve membership change',exact:true}).click();await page.reload();await open();await expect(page.locator('#private-common-tasks-panel')).toContainText('Linked to Fictional learning program.');await page.getByRole('button',{name:'Review unlink',exact:true}).click();await page.getByRole('button',{name:'Approve membership change',exact:true}).click();await expect(page.locator('#private-project-references-panel')).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);

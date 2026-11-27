@@ -336,3 +336,29 @@ project, an explicit decision on which linked tasks can be disclosed and
 who may act on them, and live grant checks on reads and reviewed writes.
 Those checks must cover revocation, recovery, and all progress consumers
 before making shared projects available.
+### R14 template drafts
+
+Projects can be used as reusable starting points from the private project
+list. The action reads the selected original through its existing verified
+selection, then pre-fills the ordinary new-project editor with title,
+details, area, and recurring-progress preference. The draft starts Planned.
+Approval creates a new project and carries no source identity, relationships,
+attachments, asset or career records. Existing named task templates now
+verify the returned draft against the exact selected destination, title,
+ordered checklist, and expiry before opening the task editor.
+
+All 164 focused fictional panel, template, restore, and workspace HTTP
+checks passed on the change based on `9f17087`. The desktop and mobile
+browser cases were discovered, but Chromium launch was blocked by macOS
+Mach port permissions in the sandbox. The change uses existing projects as
+template sources. A dedicated named project-template library remains open.
+
+```sh
+cd /tmp/cc-r14-templates.Itzfmv &&
+npm run test:browser -- --grep 'a private project template'
+```
+
+Mac Terminal passed both project-template cases on `4f8d1eb`, in desktop
+and mobile Chromium. The new project saved through the ordinary approval,
+started Planned, and the original remained Active. This closes local
+browser verification for using an existing project as a template.

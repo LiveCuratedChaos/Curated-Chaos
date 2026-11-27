@@ -10,3 +10,20 @@ test('create and edit require explicit before-after review and one approval save
 test('form input stays in the private draft and expired or unavailable permission gates fail closed',()=>{const s=setup();s.click('#private-list-templates-open');return turn().then(()=>{s.click('#private-list-template-new');s.panel.input({target:{name:'template-name',value:'Saved draft'}});assert.match(s.panel.render(),/value="Saved draft"/);let disabled=createPrivateListTemplatePanel({client:s.client,canUse:()=>false});assert.match(disabled.render(),/disabled/);disabled.dispose();});});
 
 test('Home grocery template creates a Home task draft only when explicitly enabled',async()=>{const s=setup(true);s.click('#private-list-templates-open');await turn();s.click('#private-list-template-new');const form={id:'private-list-template-form',elements:{'template-name':{value:'Weekly groceries'},'template-task-title':{value:'Buy groceries'},'template-section':{value:'Home'},'template-checklist':{value:'Oats\nMilk'}}};s.panel.submit({target:form,preventDefault(){}});await turn();assert.match(s.panel.render(),/Home grocery template/);assert.equal(s.state.calls.find(call=>Array.isArray(call)&&call[0]==='review')[1].section,'Home');s.click('#private-list-template-approve');await turn();assert.equal(s.state.saves,1);});
+
+test('a template cannot open a different task or reorder its checklist',async()=>{
+ const s=setup();
+ const instantiate=s.client.instantiateTaskTemplate;
+ s.client.instantiateTaskTemplate=async token=>{
+  const value=await instantiate(token);
+  return {...value,taskDraft:{...value.taskDraft,subtasks:[...value.taskDraft.subtasks].reverse()}};
+ };
+ s.click('#private-list-templates-open');
+ await turn();
+ s.click('[data-private-list-template-open]');
+ await turn();
+ s.click('#private-list-template-use');
+ await turn();
+ assert.deepEqual(s.state.used,[]);
+ assert.match(s.panel.render(),/New task draft could not be verified/);
+});
