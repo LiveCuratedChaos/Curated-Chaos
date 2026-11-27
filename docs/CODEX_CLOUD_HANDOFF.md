@@ -477,3 +477,19 @@ stale results, spoofed profile fields and request protection.
 The routes require a configured scoped authorization source. Browser
 controls, the full original-record view and trusted lock grant issuance
 remain open. The development route tests used fictional data.
+
+### R13 combined candidate rerun
+
+At `787fa2339ba6c381825897c5dbe78c9722210ead`, 175 focused checks
+passed against the scoped search SQL, protected workspace routes,
+original project reader, and note erasure review. This revision adds
+runtime and SQL changes after the earlier native 12-case pass at
+`3ef560e`. The same 12 browser cases were attempted on this revision.
+All stopped at Chromium launch because macOS denied Mach port
+registration. No browser workflow ran on this attempt.
+
+The exact final release revision still requires confirmation. Native
+browser acceptance on it and acceptance of the new scoped workflows
+remain open. The current scoped workflow is verified through embedded SQL
+and fictional HTTP, with browser controls and trusted lock issuance
+still pending.
