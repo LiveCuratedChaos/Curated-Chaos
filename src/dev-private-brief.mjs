@@ -201,6 +201,7 @@ export function mountPrivateBrief(root,{allowScopedSearch=false,allowScopedUnloc
    searchResult=null;
    searchFields={...searchFields,query:''};
    searchIntentPanel?.reset();
+   documentsPanel?.reset();
    savedPanel?.reset();
    workListPanel?.reset();
    deviceActivity.forgetViews();

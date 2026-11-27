@@ -4,7 +4,7 @@ import {taskPriority} from '../src/task-priorities.mjs';
 import {randomBytes} from 'node:crypto';
 import {createPrivateRecordVersionReader} from './private-record-version-reader.mjs';
 import {normalizeCloudRecords} from '../src/dev-brief-model.mjs';
-export function createPrivateTaskReader({api,now=Date.now,allowWidgetViews=false,allowRoutineViews=false,allowPriority=false,allowUndated=false,allowHomeCleaning=false,allowHomeGroceries=false,allowHomeDeliveries=false,allowRecordHistory=false}){
+export function createPrivateTaskReader({api,now=Date.now,checkSection=null,allowWidgetViews=false,allowRoutineViews=false,allowPriority=false,allowUndated=false,allowHomeCleaning=false,allowHomeGroceries=false,allowHomeDeliveries=false,allowRecordHistory=false}){
  if(typeof allowRecordHistory!=='boolean')throw Error('Explicit selected task history scope required.');
  if(typeof allowUndated!=='boolean'||typeof allowHomeCleaning!=='boolean'||typeof allowHomeGroceries!=='boolean'||typeof allowHomeDeliveries!=='boolean')throw Error('Explicit undated read scope required.');if(typeof allowPriority!=='boolean')throw Error('Explicit task priority scope required.');
  const states=new Map();let disposed=false;
@@ -27,6 +27,7 @@ export function createPrivateTaskReader({api,now=Date.now,allowWidgetViews=false
   if(!live()||!Array.isArray(rows)||rows.length!==1)throw Error('Task unavailable.');
   const row=rows[0],p=row?.payload;
   if(!row||row.id!==selected.id||row.owner_id!==actor.ownerId||row.visibility!=='private'||row.household_id!==null||row.deleted_at!==null||row.version!==selected.version||row.item_type!=='task'||row.section!==selected.section||p?.title!==selected.title||(p.day??'')!==selected.day||p.done!==selected.done||normalizeCloudRecords([row],actor.ownerId,{allowUndated,allowHomeCleaning,allowHomeGroceries,allowHomeDeliveries}).tasks.length!==1)throw Error('Task changed after it was displayed.');
+  if(checkSection){await checkSection(actor,row.section);if(!live())throw Error('Task unavailable.');}
   describe(row,state.expiresAt);return structuredClone(row);
  }
  function describe(row,expiresAt){

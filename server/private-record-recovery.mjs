@@ -30,7 +30,7 @@ export function previewPrivateRecoveryRetention({rows,ownerId,asOf}){
  }
  return{retentionDays:PRIVATE_RECOVERY_DAYS,cutoff:new Date(asOf-PRIVATE_RECOVERY_WINDOW_MS).toISOString(),eligibleCount};
 }
-export function createPrivateRecordRecovery({api,now=Date.now,allowWidgetViews=false,allowProjects=false}){
+export function createPrivateRecordRecovery({api,now=Date.now,allowWidgetViews=false,allowProjects=false,checkSection=null}){
  if(typeof allowProjects!=='boolean')throw Error('Explicit project recovery scope required.');
  if(typeof now!=='function'||['getPrivateRecordState','setPrivateRecordDeletedAt','listPrivateDeletedRecords'].some(key=>typeof api?.[key]!=='function'))throw Error('Explicit sparse recovery API required.');
  const contexts=new Map();let disposed=false;
@@ -57,13 +57,14 @@ export function createPrivateRecordRecovery({api,now=Date.now,allowWidgetViews=f
  function same(a,b){return a.id===b.id&&a.owner_id===b.owner_id&&a.version===b.version&&a.section===b.section&&a.item_type===b.item_type&&a.origin===b.origin&&a.payload.schemaVersion===b.payload.schemaVersion&&a.payload.title===b.payload.title&&deletedEqual(a.deleted_at,b.deleted_at);}
  async function prepare(contextId,actor,token){
   const state=contexts.get(contextId),selected=state?.actions.get(token);if(!state||!alive(state)||state.ownerId!==actor.ownerId||!selected||state.actionExpiries.get(token)<=now())throw Error('Fetch latest before reviewing this item.');
-  const marker={};state.review=marker;const row=await get(actor,selected.id);if(!alive(state)||state.review!==marker||state.actionExpiries.get(token)<=now()||!same(row,selected))throw Error('Item changed. Fetch latest.');eligible(row);
+  const marker={};state.review=marker;const row=await get(actor,selected.id);if(checkSection)await checkSection(actor,row.section);if(!alive(state)||state.review!==marker||state.actionExpiries.get(token)<=now()||!same(row,selected))throw Error('Item changed. Fetch latest.');eligible(row);
   const review={record:row,expiresAt:state.actionExpiries.get(token),reviewId:randomBytes(32).toString('base64url'),claimed:false,started:false};state.review=review;
   return{reviewId:review.reviewId,title:row.payload.title,type:row.item_type,section:row.section,restoring:row.deleted_at!==null,retentionDays:PRIVATE_RECOVERY_DAYS,expiresAt:review.expiresAt};
  }
  function claim(contextId,ownerId,reviewId){const state=contexts.get(contextId),review=state?.review;if(!state||!alive(state)||state.ownerId!==ownerId||!review||typeof reviewId!=='string'||review.reviewId!==reviewId||review.expiresAt<=now()||review.claimed)throw Error('Recovery review ended.');eligible(review.record);review.claimed=true;return{state,review};}
- async function authorize({state,review},actor){review.authorized=false;if(!alive(state)||state.review!==review||!review.claimed||state.ownerId!==actor.ownerId)return false;eligible(review.record);if(review.expiresAt<=now())return false;const row=await get(actor,review.record.id);review.authorized=alive(state)&&review.expiresAt>now()&&state.review===review&&same(row,review.record);return review.authorized;}
+ async function authorize({state,review},actor){review.authorized=false;if(!alive(state)||state.review!==review||!review.claimed||state.ownerId!==actor.ownerId)return false;eligible(review.record);if(review.expiresAt<=now())return false;const row=await get(actor,review.record.id);if(checkSection)await checkSection(actor,row.section);review.authorized=alive(state)&&review.expiresAt>now()&&state.review===review&&same(row,review.record);return review.authorized;}
  async function save({state,review},actor,onRemoved){
+  if(checkSection)await checkSection(actor,review.record.section);
   if(!alive(state)||state.review!==review||!review.claimed||!review.authorized||review.expiresAt<=now()||review.started||state.ownerId!==actor.ownerId)throw Error('Recovery review ended.');eligible(review.record);review.started=true;review.authorized=false;
   const deletedAt=review.record.deleted_at===null?new Date(now()).toISOString():null;
   const rows=await api.setPrivateRecordDeletedAt(actor.accessToken,review.record,actor.ownerId,deletedAt);
