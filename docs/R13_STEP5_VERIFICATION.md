@@ -39,3 +39,20 @@ Keep history hidden during privacy clearing, sign-out, or unavailable
 authorization. Existing named shortcut behavior stays independent.
 This records the storage decision. Implementation and acceptance remain
 open.
+
+## Device activity implementation checkpoint
+
+The signed-in search workspace now has two independent device-local
+activity controls, off by default, with 1-, 7-, or 30-day retention
+and separate Clear actions. The profile's local browser storage keeps
+only bounded timestamps from verified searches and selected task/note
+reads. Disabling a log clears its timestamps. The panel is hidden when
+signed out, offline, or financial privacy is active. No query text,
+record IDs, saved content or session capability is retained in these logs.
+
+All 609 focused tests passed in handler mode, covering storage defaults,
+profile separation, retention and deletion as well as existing
+controller, search, Favorites, privacy and preview guards. Step 5 stays
+Partial. A searchable/reopenable history across all eligible surfaces
+and its current-authorization check remain open, as does browser
+acceptance for the new controls. No hosted schema or data changed.
