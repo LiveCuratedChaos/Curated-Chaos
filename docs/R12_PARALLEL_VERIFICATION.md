@@ -797,3 +797,28 @@ individual ledger row against the saved digest of a JSONB array of
 ledger rows. Aligned the query with the recorded aggregate digest and
 added an explicit one-version assertion. The corrected runner passed
 syntax validation; hosted approvals have yet to run.
+
+### Direct hosted rejection results
+
+On Nov 27, 2026, Sam ran the corrected helper at e8fa851 against the
+isolated project raiuyopzigtkorijzdrz on localhost port 5342. The
+running deletion preview at 68d577a matches the confirmed fb076b5
+deletion runtime and erasure SQL as verified above.
+
+| Case | Hosted status | Exact source and history preserved |
+| --- | --- | --- |
+| Missing code | 409 | Yes |
+| Blank code | 409 | Yes |
+| Independently signed-in session | 409 | Yes |
+| Replacement session after logout | 409 | Yes |
+| Expired review | 409 | Yes |
+
+The helper checked the soft-deleted fictional comparison note and its
+one saved version against exact full-row digests before and after each
+request. The separate-session, replacement-session and expiry requests
+used a synthetic code, so these are direct server refusal results.
+The matched local tests establish the specific guard reached.
+
+Provider-specific incorrect-code disposition, direct revoked-session
+submission and stale approval after a source or history change still
+need direct hosted evidence. R12 remains Partial.

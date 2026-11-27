@@ -224,3 +224,8 @@ Sam confirmed that Verification Gap Testing retains sole ownership of
 the isolated preview on port 5342. Release integration will incorporate
 its direct hosted rejection results against confirmed revision fb076b5
 when a checkpoint is available. The matched scheduler pass needs no rerun.
+
+The direct hosted rejection runner at e8fa851 returned HTTP 409 with
+exact fixture preservation for missing and blank codes, a separate
+session, a replacement session and an expired review. See the R12
+verification record for the remaining hosted controls.
