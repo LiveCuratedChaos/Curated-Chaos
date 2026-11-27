@@ -13,7 +13,7 @@ const innerOrigin='http://127.0.0.1:5313';
 const cookieName='cc_workspace_staging';
 
 export function createIsolatedNoteErasureCandidate({
- origin,root,approvedProjectRef,authConfig,api,repository,sealer,keyVersion,query,scopedQuery=null,fetchImpl,now=Date.now,allowR12Loopback=false,
+ origin,root,approvedProjectRef,authConfig,api,repository,sealer,keyVersion,query,scopedQuery=null,fetchImpl,now=Date.now,allowR12Loopback=false,allowR13Loopback=false,
 }={}){
  if(typeof approvedProjectRef!=='string'||!approvedProjectRef||approvedProjectRef!==authConfig?.projectRef||
     typeof root!=='string'||!root||typeof query!=='function')throw Error('Explicit isolated Auth and database configuration required.');
@@ -46,7 +46,7 @@ export function createIsolatedNoteErasureCandidate({
    if(!await router.handle(req,res)&&!await workspace(req,res))res.writeHead(404,{'Cache-Control':'no-store'}).end('Not found');
   }catch{res.destroy();}
  });
- return createHttpsPrivateWorkspacePreview({origin,now,allowR12Loopback,allowNoteErasure:!unlock,allowScopedSearch:Boolean(unlock),application:{
+ return createHttpsPrivateWorkspacePreview({origin,now,allowR12Loopback,allowR13Loopback,allowNoteErasure:!unlock,allowScopedSearch:Boolean(unlock),application:{
   server,httpsBridge:{origin:innerOrigin,cookieName,sourcesEnabled:false,noteErasureEnabled:!unlock,scopedSearchEnabled:Boolean(unlock)},
   dispose:()=>router.dispose(),
  }});

@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {configureIsolatedNoteErasureCandidate} from './isolated-note-erasure-config.mjs';
 
 const r13 = process.argv.length===3 && process.argv[2]==='--r13-scoped-search';
-const origin = r13 ? process.env.CC_CANDIDATE_ORIGIN : 'https://localhost:5342';
+const origin = r13 ? (process.env.CC_CANDIDATE_ORIGIN ?? 'https://localhost:5343') : 'https://localhost:5342';
 const port = r13 ? 5343 : 5342;
 const root = fileURLToPath(new URL('../', import.meta.url));
 const env = process.env;
@@ -50,7 +50,7 @@ async function run() {
   };
   const preview = configureIsolatedNoteErasureCandidate({
     ...env, CC_APPROVED_CANDIDATE_PROJECT_REF: projectRef, CC_CANDIDATE_ORIGIN: origin,
-  }, {root, database, allowR12Loopback: !r13, allowScopedSearch: r13});
+  }, {root, database, allowR12Loopback: !r13, allowR13Loopback: r13&&origin==='https://localhost:5343', allowScopedSearch: r13});
   const {rows: [ready]} = await database.query(
     `select exists (
       select 1 from auth.users u join auth.mfa_factors f on f.user_id = u.id
