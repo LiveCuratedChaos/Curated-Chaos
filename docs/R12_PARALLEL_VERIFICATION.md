@@ -240,3 +240,34 @@ The configured factory remains unbound. A hosted run still needs the
 approved isolated project reference, a server-side database connection
 confirmed to point there, private credentials and the disposable enrolled
 account. No live settings, schema, or records changed.
+
+## Wi-Fi resume and isolated hosted schema
+
+The primary checkout remained at `718596e`. The saved candidate was
+`1866ed7`, and the separate retention checkout at `a6b20d6` was merged
+in the saved candidate at `693dd6e`. The resolution kept the newer
+retention SQL with its exact history-capture safeguard and retained
+both sets of verification notes and tests. The previous native
+attachment/widget concurrency result stays recorded at `62a9ff6`.
+
+Supabase accepted `r12_isolated_note_erasure_candidate` on the approved
+R03 test project `raiuyopzigtkorijzdrz`. Post-install read-only checks
+found zero workspace records and zero Auth users, the version ledger,
+durable-session RPC and erasure writer. Both records guards were enabled.
+Neither anon nor authenticated can execute the erasure writer; the
+service role can execute the durable-session RPC. No hosted deletion or
+retention scheduler ran.
+
+At `693dd6e`, all 75 focused checks passed, including a real
+certificate-verified localhost HTTPS connection, isolated erasure,
+durable session, retention scheduling and rollback, Undo and history.
+All 12 targeted Chromium cases stopped during browser launch because
+macOS denied Mach port registration. No test body executed.
+
+The Mac Wi-Fi address is `192.168.1.110`. The hosted candidate has no
+running listener. It requires a securely configured direct database
+connection, isolated server credentials and a disposable Auth identity
+enrolled in an authenticator. The local HTTPS test used an ephemeral
+listener. The hosted linked-note refusal, explicit approval and fresh
+code, exact source/history removal, and replay rejection still need an
+end-to-end run with that identity.
