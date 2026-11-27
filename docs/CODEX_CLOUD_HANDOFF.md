@@ -264,3 +264,9 @@ check for Household results. Finance concealment is not a general lock
 authority. Household search, profile selection beyond the signed-in
 owner, and end-to-end general lock verification remain open. No hosted
 schema or data was used.
+
+Durable session reads now compare the verified owner again after the
+read completes. If a pending search or selected-record read spans a
+durable identity replacement, its previous-owner response is discarded.
+All 157 focused durable-session, private HTTP and Household policy
+checks passed with fictional data. No hosted changes ran.
