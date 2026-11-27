@@ -401,3 +401,12 @@ preserves leading newlines. All 28 focused local tests passed, and the
 Mac Terminal retest reported 2 of 2 passes in desktop and mobile
 Chromium. This covers all 18 selected cases across the two runs. Native
 PostgreSQL concurrency and hosted acceptance remain unconfirmed.
+
+Sam reported the prepared PostgreSQL 19 rehearsal passed in Mac Terminal
+at integration checkpoint `c725356`. The fictional temporary database
+accepted the canonical membership install. The competing connection hit
+the expected lock timeout, rollback restored the exact original rows,
+retry committed exactly one link, and a stale attempt left the committed
+rows unchanged. The original course and project payloads were preserved.
+This closes the local native concurrency check. Hosted acceptance still
+needs a confirmed release revision and an approved isolated R14 target.
