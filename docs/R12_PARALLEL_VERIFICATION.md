@@ -1,0 +1,56 @@
+# R12 parallel verification
+
+The independent local verification used the isolated
+`codex/r12-parallel-verification` branch at source revision `7ce15b6`
+(`origin/codex/private-workflow-checkpoints`). The release revision is
+still unconfirmed. R12 recovery, session routing and dashboard code differs
+from `718596e`; the 16 baseline recovery checks on that earlier checkout
+remain evidence for that checkout. The available cloud verification
+revision `8e67eb7` also differs in recovery routing and SQL, so it does
+not inherit the counts below.
+
+| Scope | Evidence | Result |
+| --- | --- | --- |
+| Recently Deleted and record history | Recovery service and view, selected removal Undo HTTP, note/task/project/event history, version storage, restore-window SQL and encrypted tombstone restoration | 68 passed, 0 failed, 0 skipped |
+| Project, shortcut and School recovery | Project recovery and removal services, panels and engines, saved-shortcut HTTP/panel/boundaries, academic recovery service/panel and isolated SQL | 75 passed, 0 failed, 0 skipped |
+| Project removal and exact restoration in Chromium | Mac Terminal run in the reported `/tmp/r12-browser.EJzvpR` checkout | Two passed. The checkout had no Git metadata when checked, so the result is tied to that checkout only. |
+
+Both new batches used handler mode and fictional or embedded PostgreSQL
+fixtures. The two groups contain distinct test files.
+
+## Release checks still pending
+
+- Pin the integrated release revision and compare its R12 routes, UI,
+  fixtures and SQL against the verified source. Rerun changed coverage
+  and the affected desktop and mobile Chromium workflows on that revision.
+- Verify release-target restore-window installation and permission
+  behavior on an approved isolated target. The embedded database passes
+  establish local behavior.
+- Keep explicit owner permanent-deletion approval and fresh
+  reauthentication with the parallel integration. This checkout has no
+  `e3cc249` object. No permanent-deletion acceptance is claimed here.
+
+## Test files
+
+```text
+tests/private-event-history.test.mjs
+tests/private-note-history.test.mjs
+tests/private-project-history.test.mjs
+tests/private-record-recovery-view.test.mjs
+tests/private-record-recovery.test.mjs
+tests/private-record-removal-undo-http.test.mjs
+tests/private-record-restore-window-database.test.mjs
+tests/private-record-versions-database.test.mjs
+tests/private-task-history.test.mjs
+tests/private-workspace-tombstone-restore.test.mjs
+tests/private-project-recovery-service.test.mjs
+tests/private-project-removal-panel.test.mjs
+tests/project-recovery-engine.test.mjs
+tests/project-removal-engine.test.mjs
+tests/private-saved-search-http.test.mjs
+tests/private-saved-search-panel.test.mjs
+tests/private-saved-search-boundaries.test.mjs
+tests/private-school-academic-recovery-database.test.mjs
+tests/private-school-academic-recovery-panel.test.mjs
+tests/private-school-academic-recovery-service.test.mjs
+```
