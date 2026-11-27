@@ -271,3 +271,20 @@ enrolled in an authenticator. The local HTTPS test used an ephemeral
 listener. The hosted linked-note refusal, explicit approval and fresh
 code, exact source/history removal, and replay rejection still need an
 end-to-end run with that identity.
+
+### Focused permanent deletion follow-up
+
+The seven-file local regression run finished with 46 passed, 0 failed
+and 0 skipped. With real PostgreSQL and a simulated Auth provider, the
+durable-session flow blocked deletion while a Favorites link existed and
+preserved the exact source and history. After unlinking, it required
+explicit confirmation and successful authenticator verification. It
+removed the selected note and its history, preserved a second note with
+the same title and its history, and rejected replay without another
+provider call or database write. The run also passed scheduler,
+transaction rollback, Undo and history checks.
+
+Hosted authenticator verification remains pending. The Mac session has
+no configured candidate database or server credentials, and the last
+verified isolated project had no disposable Auth user. No hosted
+deletion was attempted.

@@ -52,10 +52,23 @@ test('R12 note erasure uses the upgraded durable session and the exact reviewed 
  const token=(aal,session_id=providerSession)=>'fixture.'+Buffer.from(JSON.stringify({sub:owner,session_id,aal,exp:240})).toString('base64url')+'.fixture';
  const original=token('aal1'),upgraded=token('aal2');
  const paths=[],writes=[];
- await db.query(`insert into public.cc_records(id,owner_id,visibility,section,item_type,origin,payload)
-  values($1,$2,'private','Personal Life','note','PRIVATE_COOKIE_NOTE_CREATE',$3)`,
-  [recordId,owner,JSON.stringify({fictional:true,title:'Fictional reviewed note'})]);
- await db.query('update public.cc_records set deleted_at=clock_timestamp() where id=$1',[recordId]);
+ const otherNote='66666666-6666-4666-8666-666666666666';
+ const preferences='77777777-7777-4777-8777-777777777777';
+ for(const id of [recordId,otherNote]){
+  await db.query(`insert into public.cc_records(id,owner_id,visibility,section,item_type,origin,payload)
+   values($1,$2,'private','Personal Life','note','PRIVATE_COOKIE_NOTE_CREATE',$3)`,
+   [id,owner,JSON.stringify({fictional:true,title:'Fictional reviewed note'})]);
+  await db.query('update public.cc_records set deleted_at=clock_timestamp() where id=$1',[id]);
+ }
+ await db.query(`insert into public.cc_records(id,owner_id,visibility,section,item_type,payload)
+  values($1,$2,'private','Personal Life','preferences',$3)`,
+  [preferences,owner,JSON.stringify({favoriteItems:{items:[{type:'note',id:recordId}]}})]);
+ const inspectNote=async id=>({
+  source:(await db.query('select to_jsonb(r) as row from public.cc_records r where id=$1',[id])).rows,
+  history:(await db.query('select to_jsonb(v) as row from cc_private.record_versions v where record_id=$1 order by id',[id])).rows,
+ });
+ const selectedBefore=await inspectNote(recordId),otherBefore=await inspectNote(otherNote);
+ assert.ok(selectedBefore.history.length>0&&otherBefore.history.length>0);
  let changeSession=false;
  f.api.getUser=async()=>({id:owner,email:'synthetic@example.invalid'});
  f.api.signIn=async()=>({accessToken:original,refreshToken:'fictional-original',expiresAt:240000});
@@ -88,7 +101,13 @@ test('R12 note erasure uses the upgraded durable session and the exact reviewed 
   }
  });
  const {sessionId}=await sessions.signIn('synthetic@example.invalid','synthetic');
+ assert.equal(await service.prepare(sessionId,recordId),null);
+ assert.deepEqual(await inspectNote(recordId),selectedBefore);
+ assert.equal(paths.length,0);
+ await db.query("update public.cc_records set payload=payload-'favoriteItems' where id=$1",[preferences]);
  let review=await service.prepare(sessionId,recordId);
+ assert.ok(review);
+ assert.equal(await service.approve(sessionId,{reviewId:review.reviewId,confirmed:false,proof:{code:'123456'}}),false);
  assert.equal(paths.length,0);
  assert.equal(await service.approve(sessionId,{reviewId:review.reviewId,confirmed:true,proof:{code:'123455'}}),false);
  assert.equal(writes.length,0);
@@ -107,6 +126,11 @@ test('R12 note erasure uses the upgraded durable session and the exact reviewed 
  assert.deepEqual((await db.query('select id from public.cc_records where id=$1',[recordId])).rows,[]);
  assert.deepEqual((await db.query('select record_id from cc_private.record_versions where record_id=$1',[recordId])).rows,[]);
  assert.equal(await sessions.readWithAccess(sessionId,actor=>actor.accessToken),upgraded);
+ const callsAfterApproval=paths.length;
+ assert.equal(await service.approve(sessionId,{reviewId:review.reviewId,confirmed:true,proof:{code:'123456'}}),false);
+ assert.equal(paths.length,callsAfterApproval);
+ assert.equal(writes.length,1);
+ assert.deepEqual(await inspectNote(otherNote),otherBefore);
 
 });
 
