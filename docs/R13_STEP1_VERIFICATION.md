@@ -65,3 +65,19 @@ case on e8ae344899420b574fdd8030331f52ab76c5ee1a. The clean checkout's
 Playwright last-run record showed passed status with no failed test IDs.
 This closes desktop and mobile browser acceptance for private category
 search. The remaining Step 1 scope above stays open.
+
+## Home maintenance search
+
+Daily Brief can filter title search to Home maintenance. The search
+projects only the existing project summary and the asset kind. A result
+opens the same owner-private Home project through its selected reader.
+Opening rechecks identity, ownership, visibility, deletion, version and
+the current validated asset profile. The search never returns asset
+notes or receipts. Signed-in HTTP fixtures verify that an ordinary
+same-title project is excluded and that losing asset eligibility or
+access invalidates the result.
+
+This adds the Home maintenance project type to the protected private
+inventory. Household search and general app or section lock enforcement
+remain open pending a current authoritative access source. The release
+checklist does not enumerate the other remaining types individually.

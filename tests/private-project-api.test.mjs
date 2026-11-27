@@ -32,3 +32,13 @@ test('Home delivery projection is opt-in in both Brief and selected task queries
   assert.deepEqual(calls.map(select=>select.includes(':payload->homeDelivery')),[enabled,enabled]);
  }
 });
+
+test('maintenance search projection requests only the asset kind alongside project titles',async()=>{
+ const s=setup(()=>[{id,section:'Home',asset_kind:'vehicle',project_title:'Fictional van'}]);
+ const [row]=await s.api.listPrivateProjects('fixture',owner,{maintenanceSummary:true});
+ const columns=s.calls[0].url.searchParams.get('select');
+ assert.match(columns,/asset_kind:payload->homeAsset->kind$/);
+ assert.doesNotMatch(columns,/description|receipt|usage|warranty|\*/);
+ assert.deepEqual(row.homeAssetSummary,{kind:'vehicle'});
+ assert.equal(row.payload.title,'Fictional van');
+});

@@ -399,3 +399,49 @@ test('search and opening recheck private owner, Household scope and deletion aga
   if(refreshed.status===200)assert.equal(JSON.parse(refreshed.body).matchCount,0);
  }
 });
+
+test('Home maintenance search opens only the original private asset project and rechecks eligibility',async t=>{
+ const s=await setup(t,{allowBriefRead:true,allowSearch:true,allowProjects:true});
+ await call(s.router,'/auth/workspace/login',{method:'POST',headers:s.headers,body:{email:'fictional@example.test',password:'fixture'}});
+ const homeAsset={kind:'vehicle',make:'Fictional',model:'Van',year:'2022',usageUnit:'miles',usageEntries:[],warrantyEndDay:'',receiptNote:'Receipt detail'};
+ const original={id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',owner_id:owner,household_id:null,visibility:'private',item_type:'project',origin:'PRIVATE_COOKIE_PROJECT',section:'Home',version:3,deleted_at:null,created_at:'2026-11-01T12:00:00Z',updated_at:'2026-11-02T12:00:00Z',payload:{fictional:true,schemaVersion:1,title:'Fictional van',description:'Original maintenance detail',status:'Active',homeAsset}};
+ const {homeAsset:asset,description,...summary}=original.payload;
+ const ordinary={...original,id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',payload:summary};
+ let visible={...original,payload:summary,homeAssetSummary:{kind:asset.kind}};
+ let current=original;
+ s.api.listPrivateProjects=async(_token,who,options)=>{
+  assert.equal(who,owner);
+  assert.deepEqual(options,{maintenanceSummary:true});
+  return [ordinary,...(visible?[visible]:[])];
+ };
+ s.api.getPrivateProject=async(_token,id,who)=>{
+  assert.equal(id,original.id);
+  assert.equal(who,owner);
+  return [current];
+ };
+ const request=(path,body)=>call(s.router,'/auth/workspace/'+path,{method:'POST',headers:s.headers,body});
+ const search=()=>request('search',{query:'van',type:'home-maintenance',section:'Home'});
+ const result=await search();
+ assert.equal(result.status,200);
+ assert.doesNotMatch(result.body,/Receipt detail|maintenance detail|bbbbbbbb|homeAssetSummary/);
+ const {results}=JSON.parse(result.body);
+ assert.equal(results.length,1);
+ const open=()=>request('search/project-read',{projectReadToken:results[0].projectReadToken});
+ const selected=await open();
+ assert.equal(selected.status,200);
+ assert.equal(JSON.parse(selected.body).description,description);
+ for(const change of [
+  {id:ordinary.id},
+  {payload:{...summary,description}},
+  {owner_id:ordinary.id},
+  {visibility:'household',household_id:ordinary.id},
+  {deleted_at:'2026-11-11T12:00:00Z'},
+ ]){
+  current={...original,...change};
+  const refused=await open();
+  assert.equal(refused.status,409);
+  assert.doesNotMatch(refused.body,/Original maintenance detail/);
+ }
+ visible=null;
+ assert.deepEqual(JSON.parse((await search()).body).results,[]);
+});
