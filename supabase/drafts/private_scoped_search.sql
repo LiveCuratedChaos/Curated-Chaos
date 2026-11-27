@@ -60,6 +60,20 @@ $$;
 revoke all on function cc_private.current_scoped_search_records(uuid) from public, anon;
 grant execute on function cc_private.current_scoped_search_records(uuid) to authenticated;
 
+create function public.cc_scoped_search_households()
+returns table(household_id uuid, name text)
+language sql stable security invoker set search_path=''
+as $$
+  select h.id,h.name
+  from public.cc_households h
+  where cc_private.development_session_active()
+    and cc_private.is_active_member(h.id)
+  order by h.name,h.id
+  limit 101;
+$$;
+revoke all on function public.cc_scoped_search_households() from public, anon;
+grant execute on function public.cc_scoped_search_households() to authenticated;
+
 create function public.cc_search_scoped_titles(p_household uuid, p_query text)
 returns table(record_id uuid, record_type text, section text, title text)
 language sql stable security invoker set search_path=''

@@ -35,6 +35,8 @@ test('scoped search and original resolution enforce current profile, Household g
  await unlock();
  assert.deepEqual((await search(null)).map(row=>row.title),['Fictional private-b']);
  assert.deepEqual(await search(i.other),[]);
+ const choices=async()=>(await db.query('select * from public.cc_scoped_search_households()')).rows;
+ assert.deepEqual(await choices(),[{household_id:i.home,name:'Fictional home'}]);
  const shared=await search(i.home);
  assert.deepEqual(shared.map(row=>row.title),['Fictional shared-by-b','Fictional shared-home','Fictional shared-school']);
  const original=shared[1],school=shared[2];
@@ -80,6 +82,7 @@ test('scoped search and original resolution enforce current profile, Household g
  await administrator(db);
  await db.query("update public.cc_household_memberships set status='removed' where user_id=$1",[i.b]);
  await actor(db,i.b,i.sb);
+ assert.deepEqual(await choices(),[]);
  assert.deepEqual(await search(i.home),[]);
  assert.deepEqual(await open(i.home,original.record_id),[]);
 

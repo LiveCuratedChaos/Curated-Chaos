@@ -1,0 +1,83 @@
+import {escapeHtml as e} from './core.mjs';
+
+export function createScopedSearchPanel({client,canUse,onChange}){
+ let selectedHousehold=null,searchText='';
+ let generation=0,choices=null,results=null,source=null,busy=false,error='';
+ function reset(){generation++;selectedHousehold=null;searchText='';choices=results=source=null;busy=false;error='';}
+ async function run(work,apply){
+  if(busy||!canUse())return;
+  const current=++generation;
+  busy=true;error='';source=null;onChange();
+  try{
+   const value=await work();
+   if(current===generation&&canUse())apply(value);
+  }catch{
+   if(current===generation){results=null;error='Search or record access is unavailable.';}
+  }finally{
+   if(current===generation){busy=false;onChange();}
+  }
+ }
+ const row=value=>value&&typeof value.title==='string'&&typeof value.section==='string'&&
+  ['task','note','event','project'].includes(value.type);
+ return {
+  reset,
+  input(event){
+   if(event.target.name!=='scoped-household')return false;
+   selectedHousehold=event.target.value||null;
+   searchText=event.target.form?.elements?.['scoped-query']?.value??searchText;
+   results=source=null;
+   onChange();
+   return true;
+  },
+  submit(event){
+   if(event.target.id!=='private-scoped-search-form')return false;
+   event.preventDefault();
+   if(!choices||busy||!canUse())return true;
+   const fields=new FormData(event.target),householdId=fields.get('scoped-household')||null;
+   const query=String(fields.get('scoped-query')??'').trim();
+   if(!query||query.length>100||householdId&&!choices.some(choice=>choice.id===householdId))return true;
+   selectedHousehold=householdId;searchText=query;results=null;
+   void run(()=>client.scopedTitleSearch({householdId,query}),value=>{
+    if(!Array.isArray(value?.results)||value.results.length>50||
+       !value.results.every(item=>row(item)&&/^[A-Za-z0-9_-]{43}$/.test(item.token)))throw Error();
+    results=value.results;
+   });
+   return true;
+  },
+  click(event){
+   const target=event.target;
+   if(target.closest('#private-scoped-search-start')){
+    void run(()=>client.scopedHouseholds(),value=>{
+     if(!Array.isArray(value?.choices)||!value.choices.every(choice=>typeof choice.id==='string'&&typeof choice.name==='string'))throw Error();
+     choices=value.choices;
+    });
+    return true;
+   }
+   const button=target.closest('[data-scoped-result]');
+   if(!button)return false;
+   const token=button.dataset.scopedResult;
+   if(results?.some(item=>item.token===token))void run(()=>client.openScopedSearchResult(token),value=>{
+    if(!row(value?.source))throw Error();
+    source=value.source;
+   });
+   return true;
+  },
+  render(){
+   if(!canUse())return '';
+   const disabled=busy?' disabled':'';
+   return '<section class="panel" aria-label="Profile and Household search">'+
+    (choices===null?'<button type="button" class="btn" id="private-scoped-search-start"'+disabled+'>Search profile or Household</button>':
+     '<form id="private-scoped-search-form"><label class="field-label">Search scope<select name="scoped-household"'+disabled+'>'+
+     '<option value="">Active profile</option>'+choices.map(choice=>'<option value="'+e(choice.id)+'"'+
+      (choice.id===selectedHousehold?' selected':'')+'>'+e(choice.name)+'</option>').join('')+
+     '</select></label><label class="field-label">Title<input name="scoped-query" value="'+e(searchText)+
+     '" maxlength="100" required'+disabled+'></label><button class="btn"'+disabled+'>Search selected scope</button></form>')+
+    (busy?'<p role="status">Checking access…</p>':'')+
+    (error?'<p role="alert">'+e(error)+'</p>':'')+
+    (results?results.length?'<ul>'+results.map(item=>'<li><button type="button" class="btn" data-scoped-result="'+
+     e(item.token)+'"'+disabled+'>'+e(item.title)+'</button> · '+e(item.section)+'</li>').join('')+'</ul>':'<p>No matching records.</p>':'')+
+    (source?'<section aria-label="Verified original record"><h3>'+e(source.title)+'</h3><p>'+e(source.type)+' · '+e(source.section)+'</p></section>':'')+
+    '</section>';
+  }
+ };
+}

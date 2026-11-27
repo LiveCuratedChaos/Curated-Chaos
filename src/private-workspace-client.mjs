@@ -9,6 +9,9 @@ export function createPrivateWorkspaceClient(fetcher=fetch){let csrf='',generati
  async function signIn(email,password){const n=++generation;if(!csrf)await request('status','GET',undefined,n);return request('login','POST',{email,password},n);}
  async function signOut(){const n=++generation;try{return await request('logout','POST',{},n);}finally{if(n===generation)csrf='';}}
  return{
+  scopedHouseholds:()=>request('search/scoped-households','POST',{}),
+  scopedTitleSearch:fields=>request('search/scoped','POST',fields),
+  openScopedSearchResult:token=>request('search/scoped-open','POST',{token}),
   readRoutineProgress:taskReadToken=>request('tasks/routine-progress','POST',{taskReadToken}),
   savedTransactionReceipts:(transactionToken,offset)=>request('transaction-categories/receipts','POST',{transactionToken,offset}),
   savedTransactionReceiptDownload:transactionToken=>request('transaction-categories/receipt-download','POST',{transactionToken}),

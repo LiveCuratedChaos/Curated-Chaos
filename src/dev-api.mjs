@@ -102,6 +102,10 @@ export function createDevApi(config,fetcher=fetch,{timeoutMs=15000,includeAllDay
       return {accessToken:data.access_token,refreshToken:data.refresh_token,expiresAt:Date.now()+data.expires_in*1000};
     },
     getUser(token){return request('/auth/v1/user',{},token);},
+    scopedSearchHouseholds({accessToken}){
+      if(!accessToken)throw Error('Verified search session required.');
+      return request('/rest/v1/rpc/cc_scoped_search_households',{method:'POST',body:'{}'},accessToken);
+    },
     searchScopedTitles({accessToken},{householdId,query}){
       if(!accessToken)throw Error('Verified search session required.');
       return request('/rest/v1/rpc/cc_search_scoped_titles',

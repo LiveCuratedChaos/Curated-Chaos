@@ -506,3 +506,15 @@ operations use the authenticated actor's provider token. The new
 transport regression verifies exact RPC inputs and refuses missing
 session authority. All 146 focused tests passed. Trusted unlock issuance,
 scoped browser controls and full original details still require integration.
+
+The opt-in Daily Brief preview now has a profile and Household search
+panel. The Household picker loads current memberships through the
+authenticated database. Search and selection opening use the existing
+scoped protected routes. The panel clears the result on failed access
+and clears pending state on sign-out, hide and offline. Opening presents
+verified original metadata. All 497 focused SQL, HTTP, controller, static
+boundary and transport checks passed.
+
+R13 stays Partial. Full original details, trusted issuance and revocation
+of app/section unlock grants, lock coverage on existing search surfaces,
+and native acceptance on the confirmed release revision remain open.
