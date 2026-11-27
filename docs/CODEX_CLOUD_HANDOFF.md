@@ -618,3 +618,12 @@ the outer transport and inner application both opt in. This removes the
 transport configuration gap for an isolated candidate and leaves the
 existing default closed. The combined HTTPS, protected HTTP and scoped
 SQL test run passed 173 checks. No hosted candidate was started.
+
+In scoped mode, Calendar day listings and selected event details now
+require the Calendar unlock before reading and before returning data.
+Search-issued event edit reads and reviews recheck the same lock,
+and approval checks it before claiming and again before saving. The
+regression confirms a previously issued Calendar selection is refused
+without another source read after locking. All 186 focused checks passed.
+Other search-linked action coverage and configured hosted acceptance
+remain open.
