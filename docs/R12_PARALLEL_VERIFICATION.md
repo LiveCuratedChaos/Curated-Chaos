@@ -54,3 +54,39 @@ tests/private-school-academic-recovery-database.test.mjs
 tests/private-school-academic-recovery-panel.test.mjs
 tests/private-school-academic-recovery-service.test.mjs
 ```
+
+## Additional independent verification
+
+A distinct 13-file batch at the same source revision passed all 85
+checks, with no failures or skips. It covers historical version ownership,
+provenance, import and recovery, the version panels, historical draft
+fields, project hierarchy archive/restore, and saved-search verification.
+The two checkpoints now record 228 local passes across distinct files.
+
+Playwright discovered 26 relevant cases, 13 each in desktop and mobile
+Chromium. No cases ran in this session because fictional fixture startup
+failed. A direct loopback listener probe reproduced `EPERM`.
+Run the exact selected cases from Mac Terminal:
+
+```sh
+cd /tmp/curated-r12-parallel.3O2eOS && npm run test:browser -- --grep 'saved task shortcuts retain|unverified recovery replies|edited notes survive|project removal can be cancelled|linked tasks block project removal|reviewed academic removal|note saved versions|saved task versions|an earlier task description|event saved versions|project saved versions|earlier event fields|Undo removal returns'
+```
+
+### Additional test files
+
+```text
+tests/private-note-version-panel.test.mjs
+tests/private-project-hierarchy-archive.test.mjs
+tests/private-project-hierarchy-restore.test.mjs
+tests/private-project-history-draft.test.mjs
+tests/private-record-version-import-database.test.mjs
+tests/private-record-version-import.test.mjs
+tests/private-record-version-panel.test.mjs
+tests/private-record-version-provenance.test.mjs
+tests/private-record-version-reader.test.mjs
+tests/private-record-version-recovery.test.mjs
+tests/private-saved-search-verification.test.mjs
+tests/private-school-version-panel.test.mjs
+tests/private-task-history-draft.test.mjs
+
+```
