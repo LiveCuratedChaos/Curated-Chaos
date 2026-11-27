@@ -362,3 +362,34 @@ Mac Terminal passed both project-template cases on `4f8d1eb`, in desktop
 and mobile Chromium. The new project saved through the ordinary approval,
 started Planned, and the original remained Active. This closes local
 browser verification for using an existing project as a template.
+
+### R14 integration candidate
+
+The local integration branch starts from `e6de1c5`, the latest release
+integration baseline found in the local checkouts. Candidate `1ee2c9b`
+combines the cross-page widgets and labels, progress and original action
+handoffs, project lifecycle checks, and project and task templates.
+The Step 2 and Step 3 project-row fixes are equivalent. Earlier browser
+passes remain evidence for their respective checkouts.
+
+All 57 focused canonical database and HTTP tests passed, including the
+reviewed SQL forward and inverse on embedded PostgreSQL and a signed-in
+link, unlink and relink workflow. The first full gate exposed nine
+controller fixtures that omitted the School control ancestor introduced
+by the original-course routing fix. The fixture repair passed all 316
+controller checks. The full offline gate then passed all 3,640 tests
+with zero skips, plus privacy, whitespace, and launcher checks.
+
+The integrated browser selection discovered 18 cases. macOS Mach
+bootstrap error 1100 prevented the browsers from executing any workflow
+here. The native concurrency runner uses a temporary Unix socket and
+fictional records. macOS denied PostgreSQL initdb shared memory creation
+before installation or contention could execute.
+
+Hosted application and schema acceptance remain pending. Confirm the
+release revision and separately authorize an isolated fictional R14
+database, its prerequisite schema versions, and the forward/inverse
+installation window before running hosted writes. Existing R12 hosted
+approval and results do not cover the canonical membership package.
+Household project permissions and the dedicated named project template
+library remain open.
