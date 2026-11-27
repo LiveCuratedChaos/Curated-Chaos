@@ -318,3 +318,5 @@ pending.
 The Mac direct connection returned one row for SELECT 1 with verify-full and the downloaded Supabase CA. Set CC_CANDIDATE_DB_CA to that certificate path for the launcher.
 
 Sam reported completing the verified TOTP enrollment for the disposable R12 test user. Hosted preview startup and live deletion are still pending.
+
+Hosted verification seeded two fictional same-title notes and a Favorites link for the selected note in the isolated project. Chrome showed the disposable account signed in. Recently Deleted returned “Refresh this private sign-in page and try again.” after a page reload. Hosted deletion and replay remain pending.
