@@ -202,3 +202,8 @@ and the separate hosted scheduler rehearsal remain open.
 Final R12 decision pending for b0c28b276dc7d3bf5cb6174bbe313bf150d5f4c4.
 The independent follow-up passed 44/44. The hosted scheduler and any
 additional rejection evidence should be attached when available.
+
+Integrated the a778abb rejection tests and verified 47/47 related
+checks. Hosted scheduler acceptance is blocked on the rehearsal's
+PostgreSQL connection. See the R12 verification record for the CA
+path and the unavailable post-attempt baseline.

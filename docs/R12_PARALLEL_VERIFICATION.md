@@ -596,3 +596,20 @@ The separate rejection checkout has work in progress in the restore-window
 database test but no new committed result. No completed hosted scheduler
 evidence was found. Final acceptance awaits those results and designation
 of the exact release revision.
+
+### Rejection integration and scheduler connection blocker
+
+Integrated the test-only rejection coverage from a778abb. That checkout
+reported 122 focused local passes. The integration rerun passed 47/47
+erasure, durable-session, restore, Undo, and history checks. The new
+coverage verifies exact source and ledger preservation after rejection.
+Hosted rejection procedures are recorded in the source checkpoint.
+
+The separate hosted scheduler harness at 72033d7 ended when psql closed
+before returning a result. Its macOS command omitted CC_CANDIDATE_DB_CA,
+so it fell back to system trust, which previously failed certificate
+verification on this Mac. The previously verified certificate is
+/Users/sam/Downloads/prod-ca-2021 (2).crt. The harness suppresses psql
+stderr, so the exact reason for the closure is unconfirmed. The
+follow-up read-only Supabase verification was declined. No hosted result
+or post-attempt database baseline is claimed.

@@ -51,6 +51,9 @@ test('fictional erasure route enforces sign-in, origin, CSRF, opaque review and 
   assert.equal(prepared.status,200);
   assert.deepEqual(prepared.json(),{reviewId,expiresAt:60000,sourceState:'history-only',retainedVersions:1});
   assert.equal((await post('approve',{reviewId,approved:false,code:'123456'},csrf)).status,409);
+  assert.equal((await post('approve',{reviewId,approved:true},csrf)).status,409);
+  assert.equal((await post('approve',{reviewId,approved:true,code:''},csrf)).status,409);
+  assert.equal(calls.some(([action])=>action==='approve'),false);
   assert.deepEqual((await post('approve',{reviewId,approved:true,code:'123456'},csrf)).json(),{erased:true});
   const session=calls.find(([action])=>action==='selection')[1];
   assert.deepEqual(calls.slice(-2),[['prepare',session,'fictional-note'],

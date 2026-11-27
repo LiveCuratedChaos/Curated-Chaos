@@ -308,15 +308,20 @@ test('fictional erasure commits note and history together and restores both on f
  const counts=async record=>(await db.query(`select
     (select count(*)::int from public.cc_records where id=$1) as sources,
     (select count(*)::int from cc_private.record_versions where record_id=$1) as versions`,[record])).rows[0];
+ const snapshot=async record=>(await db.query(`select
+    (select to_jsonb(r) from public.cc_records r where id=$1) as source,
+    (select jsonb_agg(to_jsonb(v) order by v.source_version, v.operation)
+       from cc_private.record_versions v where record_id=$1) as history`,[record])).rows[0];
+ let clock=1;
  let failDuringErase=true;
  const service=createPrivateNoteErasureReview({
-  now:()=>1,
+  now:()=>clock,
   inventory:async(owner,record)=>{
    const [inventory]=(await db.query('select * from cc_private.private_note_erasure_inventory($1,$2)',[owner,record])).rows;
    return inventory&&{...inventory,retained_versions:Number(inventory.retained_versions)};
   },
   reauthenticate:async(binding,proof)=>proof==='fictional-proof'
-   ? {...binding,method:'authenticator',verifiedAt:1,expiresAt:60_001}:null,
+   ? {...binding,method:'authenticator',verifiedAt:clock,expiresAt:clock+60_000}:null,
   erase:async request=>{
    await db.exec('begin');
    try{
@@ -340,15 +345,45 @@ test('fictional erasure commits note and history together and restores both on f
   const review=await service.prepare(requester,record);
   return service.approve(requester,{reviewId:review.reviewId,confirmed:true,proof:'fictional-proof'});
  }
+ const submit=(review,requester=identity,proof='fictional-proof')=>
+  service.approve(requester,{reviewId:review.reviewId,confirmed:true,proof});
+ const baseline=await snapshot(id);
+ for(const proof of [null,'incorrect-fictional-proof']){
+  assert.equal(await submit(await service.prepare(identity,id),identity,proof),false);
+  assert.deepEqual(await snapshot(id),baseline);
+ }
+
+ const crossTab=await service.prepare(identity,id);
+ assert.equal(await submit(crossTab,{ownerId,sessionId:identities.sb}),false);
+ assert.deepEqual(await snapshot(id),baseline);
+ const expiredReview=await service.prepare(identity,id);
+ clock=expiredReview.expiresAt;
+ assert.equal(await submit(expiredReview),false);
+ assert.deepEqual(await snapshot(id),baseline);
+
+ const staleSource=await service.prepare(identity,unrelated);
+ await db.query("update public.cc_records set deleted_at=null where id=$1",[unrelated]);
+ const restored=await snapshot(unrelated);
+ assert.equal(await submit(staleSource),false);
+ assert.deepEqual(await snapshot(unrelated),restored);
+ await db.query("update public.cc_records set deleted_at=clock_timestamp() where id=$1",[unrelated]);
+ const staleHistory=await service.prepare(identity,unrelated);
+ await db.exec('alter table cc_private.record_versions disable trigger cc_immutable_private_record_version');
+ await db.query(`update cc_private.record_versions set snapshot=jsonb_set(snapshot,'{payload,title}','"Fictional altered history"')
+   where record_id=$1`,[unrelated]);
+ await db.exec('alter table cc_private.record_versions enable trigger cc_immutable_private_record_version');
+ const changed=await snapshot(unrelated);
+ assert.equal(await submit(staleHistory),false);
+ assert.deepEqual(await snapshot(unrelated),changed);
  await assert.rejects(approve(),/Fictional transaction interruption/);
  assert.deepEqual(await counts(id),{sources:1,versions:1});
  failDuringErase=false;
  assert.equal(await approve(),true);
  assert.deepEqual(await counts(id),{sources:0,versions:0});
- assert.deepEqual(await counts(unrelated),{sources:1,versions:1});
+ assert.deepEqual(await snapshot(unrelated),changed);
  assert.deepEqual((await db.query('select count(*)::int as count from cc_private.note_erasure_scope')).rows,[{count:0}]);
  assert.equal(await approve(unrelated,{ownerId,sessionId:identities.sb}),false);
- assert.deepEqual(await counts(unrelated),{sources:1,versions:1});
+ assert.deepEqual(await snapshot(unrelated),changed);
  assert.equal((await db.query(
   'select cc_private.cleanup_expired_private_record($1,$2,2,(select deleted_at from public.cc_records where id=$2)) as removed',
   [ownerId,expired]
@@ -373,9 +408,10 @@ test('fictional erasure commits note and history together and restores both on f
  await administrator(db);
 
  await assert.rejects(db.query('delete from cc_private.record_versions where record_id=$1',[unrelated]),/cannot be edited or deleted/);
+ const revokedReview=await service.prepare(identity,unrelated);
  await db.query('delete from auth.sessions where id=$1',[sessionId]);
- assert.equal(await approve(unrelated),false);
- assert.deepEqual(await counts(unrelated),{sources:1,versions:1});
+ assert.equal(await submit(revokedReview),false);
+ assert.deepEqual(await snapshot(unrelated),changed);
 });
 
 test('retention cleans eligible native Calendar fixtures without touching provider or referenced copies',async t=>{
