@@ -288,3 +288,29 @@ Hosted authenticator verification remains pending. The Mac session has
 no configured candidate database or server credentials, and the last
 verified isolated project had no disposable Auth user. No hosted
 deletion was attempted.
+
+### Mac launcher
+
+`tools/start-r12-isolated-preview.mjs` binds Mac loopback only and pins
+the database host to the approved isolated project. It expects
+`CC_CANDIDATE_PROJECT_REF=raiuyopzigtkorijzdrz`,
+`CC_ORIGINAL_PROJECT_REF` (the distinct original project reference),
+`CC_CANDIDATE_PUBLISHABLE_KEY`, `CC_CANDIDATE_SERVER_KEY`,
+`CC_CANDIDATE_DB_PASSWORD`, `CC_CANDIDATE_TEST_EMAIL_A`,
+`CC_CANDIDATE_TEST_OWNER_ID` (Auth user UUID),
+`CC_CANDIDATE_SESSION_KEY` (generate with `openssl rand -hex 32`),
+and `CC_CANDIDATE_TLS_KEY` and `CC_CANDIDATE_TLS_CERT` (files for a
+locally trusted localhost certificate). Keep these values in a
+private environment file outside the checkout, with owner-only access.
+
+Launch from the candidate with
+`node --env-file=/path/to/private.env tools/start-r12-isolated-preview.mjs`.
+The launcher uses the Postgres.app 19 client by default and
+`CC_CANDIDATE_PSQL` overrides the executable path. It verifies
+database TLS and requires a verified TOTP enrollment for the exact
+disposable account before listening. When ready, open
+`https://localhost:5342/dev-dashboard.html` on the Mac.
+
+Syntax and missing-configuration refusal were verified on the Mac.
+Hosted database access, account enrollment and browser flow remain
+pending.
