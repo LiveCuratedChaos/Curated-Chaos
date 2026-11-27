@@ -493,3 +493,9 @@ browser acceptance on it and acceptance of the new scoped workflows
 remain open. The current scoped workflow is verified through embedded SQL
 and fictional HTTP, with browser controls and trusted lock issuance
 still pending.
+
+Sam reported all 12 selected desktop and mobile Chromium cases passed
+in Mac Terminal at `ed0ce96`. The saved Playwright status is passed with
+zero failed test IDs. The tested code and fixtures match `787fa23`.
+This closes the combined candidate's selected browser rerun. Final
+revision confirmation and scoped browser workflow acceptance remain open.
