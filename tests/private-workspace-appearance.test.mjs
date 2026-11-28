@@ -208,3 +208,40 @@ test('reviewed palette and Brief summary changes preserve each other across sign
  assert.equal((await brief.preferences()).preferences.palette, palette);
  assert.deepEqual((await brief.briefLayoutRead()).layout, layout);
 });
+
+test('a newer palette save rejects a pending Brief wording review and preserves saved refresh choices', async t => {
+ const {privateWorkspaceFixture} = await import('./support/private-workspace-fixture.mjs');
+ const fixture = privateWorkspaceFixture(t, {
+  allowBriefLayout:true, allowAppearance:true, allowAppearanceSave:true
+ });
+ const briefTab = fixture.tab();
+ const appearanceTab = fixture.tab();
+ await briefTab.login();
+ await appearanceTab.login();
+ const brief = briefTab.client;
+ const appearance = appearanceTab.client;
+ const initial = await brief.briefLayoutRead();
+ const savedLayout = {
+  ...initial.layout, schemaVersion:7, refresh:{morning:false, recordChanges:false}
+ };
+ const refreshReview = await brief.briefLayoutReview({baseTag:initial.baseTag, layout:savedLayout});
+ await brief.briefLayoutSave(refreshReview.reviewId);
+
+ const saved = await brief.briefLayoutRead();
+ const layout = {...saved.layout, narrative:{length:'short', detail:'titles', tone:'gentle'}};
+ const pending = await brief.briefLayoutReview({baseTag:saved.baseTag, layout});
+ const settings = await appearance.preferences();
+ const palette = settings.preferences.palette === 'coastal' ? 'blush' : 'coastal';
+ const themeReview = await appearance.reviewPreferences({
+  baseTag:settings.baseTag, changes:{...settings.preferences, palette}
+ });
+ await appearance.savePreferences(themeReview.reviewId);
+
+ await assert.rejects(brief.briefLayoutSave(pending.reviewId));
+ const fresh = await brief.briefLayoutRead();
+ assert.deepEqual(fresh.layout, savedLayout);
+ const retry = await brief.briefLayoutReview({baseTag:fresh.baseTag, layout});
+ await brief.briefLayoutSave(retry.reviewId);
+ assert.deepEqual((await brief.briefLayoutRead()).layout, layout);
+ assert.equal((await brief.preferences()).preferences.palette, palette);
+});
