@@ -117,3 +117,28 @@ refusal and single-master protection. The matching checkout was at
 `e415ae8db0563eebb68dd66346b9a1d598b05d5c` when checked after the report.
 This closes the native contention check. Final revision confirmation
 and signed-in physical-device acceptance remain open.
+
+#### R15 release candidate and device acceptance
+
+Proposed application revision: `f5818ef61392c47953269bb01f736fe3e9ce3746`.
+GitHub's release-readiness branch still resolves to
+`ee868748301dccd0ec3baed3c982d05be887b3e7`. The integration checkpoint
+`ec316b4` differs from the proposed revision only in documentation and
+the native rehearsal tool, so the hierarchy test evidence applies to
+the same application, database and browser test inputs.
+
+After the proposed revision is confirmed, use an approved isolated HTTPS
+preview running that revision and a disposable signed-in account. On
+physical iPhone Safari, use only fictional records to verify:
+
+1. Under Tasks → View projects → Project structure, link a smaller
+   project after review. Reload and reopen the master to confirm the link.
+2. Attempt to link the same smaller project under a second master.
+   Verify refusal, then explicitly unlink and approve linking to the
+   second master.
+3. Open Project tasks under the second master. Include subproject tasks,
+   open an original task and verify a shared task counts once in progress.
+4. Record the application SHA, device and browser, observed results,
+   and fictional fixture cleanup.
+
+No physical-device acceptance is recorded yet.
