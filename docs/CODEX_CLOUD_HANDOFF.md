@@ -1032,3 +1032,20 @@ permission checks. Membership loss removes the affected choice and
 late responses cannot restore a cleared view. All 463 focused panel,
 controller, session, and fictional Household SQL checks passed.
 Browser acceptance on the confirmed release revision is pending.
+
+### R16 combined Household browser verification
+
+The fictional Playwright scenario covers the private Daily Brief alongside
+two Household choices, switching the selected date, and clearing counts
+after relock while an earlier reply is held in flight. The browser fixture
+uses the signed-in Household HTTP routes. The separate in-process checks
+exercise the launcher and actual R13 SQL lock enforcement.
+
+All 338 combined local checks passed. Playwright discovered both profiles
+for the new Household scenario and the existing private Work shift case.
+This environment returned EPERM when binding loopback port 5316, so
+Chromium assertions could not run. Native Mac Terminal rerun:
+
+```sh
+cd ~/Developer/Curated-Chaos/.local/r14-release-integration && ../../node_modules/.bin/playwright test tests/browser/workspace.spec.mjs -g 'switches households and dates|opens the exact saved Work shift'
+```

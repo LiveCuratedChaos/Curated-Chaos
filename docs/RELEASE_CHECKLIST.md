@@ -1283,3 +1283,8 @@ independently intersects it with current section unlocks and grants.
 All 89 focused checks passed. Completion still requires Household
 selection, date changes, and revocation to pass in the browser on
 the combined review revision.
+
+The combined local regression passed 338 checks. The desktop and mobile
+Household and private Work shift cases were discovered. The runner's
+loopback bind was denied before browser assertions. See the handoff for
+the exact native rerun.

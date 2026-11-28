@@ -1308,3 +1308,56 @@ test('a named project template survives reload and opens a separately reviewed p
  await button('Approve project save').click();
  await expect(page.locator('li.item').filter({hasText:'Fictional independent project'})).toContainText('Planned');
 });
+
+test('Daily Brief switches households and dates and ignores counts returned after relock',async({context,page})=>{
+ const panel=page.getByRole('region',{name:'Household Brief',exact:true});
+ const date=page.getByLabel('Brief date',{exact:true});
+ await expect(date).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+ await expect(page.getByText('Fictional plan for today',{exact:true})).toBeVisible();
+ const today=await date.inputValue();
+ const offset=Number(today.slice(-2));
+ await panel.getByRole('button',{name:'Choose a Household'}).click();
+ const choice=panel.getByRole('combobox',{name:'Household'});
+ await choice.selectOption({label:'Fictional Birch Household'});
+ await expect(panel).toContainText(`For ${today} · ${10+offset} due tasks`);
+ await choice.selectOption({label:'Fictional Maple Household'});
+ await expect(panel).toContainText(`For ${today} · ${20+offset} due tasks`);
+
+ const nextDate='2099-11-19';
+ await date.fill(nextDate);
+ await page.getByRole('button',{name:'Show date',exact:true}).click();
+ await expect(panel).toContainText(`For ${nextDate} · 39 due tasks`);
+ await expect(page.getByText('Fictional plan for today',{exact:true})).toHaveCount(0);
+
+ const ready=Promise.withResolvers(),release=Promise.withResolvers(),delivered=Promise.withResolvers();
+ const birch='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+ let held=false;
+ await page.route('**/auth/workspace/household-brief/day',async route=>{
+  if(held||route.request().postDataJSON().householdId!==birch)return route.continue();
+  held=true;
+  try{
+   const response=await route.fetch();
+   const {summary}=await response.json();
+   ready.resolve(summary);
+   await release.promise;
+   await route.fulfill({response});
+  }catch(error){ready.reject(error);throw error;}
+  finally{delivered.resolve();}
+ });
+ try{
+  await choice.selectOption({label:'Fictional Birch Household'});
+  expect(await ready.promise).toMatchObject({day:nextDate,dueTasks:29});
+  expect((await context.request.post('/__test/household-lock',{
+   headers:{'X-CC-Fictional-Test':'household-lock-in-memory-only'},
+  })).status()).toBe(204);
+  await page.evaluate(()=>{
+   const channel=new BroadcastChannel('cc-workspace-search-lock');
+   channel.postMessage('lock');
+   channel.close();
+  });
+  await expect(panel).toContainText(`For ${nextDate} · 0 due tasks`);
+ }finally{release.resolve();}
+ await delivered.promise;
+ await expect(panel).toContainText(`For ${nextDate} · 0 due tasks`);
+ await expectNoHorizontalOverflow(page);
+});
