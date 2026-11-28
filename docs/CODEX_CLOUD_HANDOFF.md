@@ -687,3 +687,9 @@ Initial loading and post-save refresh now share the same visibility
 condition. All 459 focused controller, project and HTTP checks passed.
 Port 5316 was free during the retry. Chromium still stopped before
 the browser assertions because macOS denied Mach port registration.
+
+R16 Step 4 local acceptance is complete. Mac Terminal passed the mobile
+case on the initial run and the desktop case after `8c4bcc9` made the
+test wait for the selected date. The latest Playwright run reports
+passed with no failed test IDs. The 381 focused checks remain applicable
+because the recurrence retest change only touched the browser test.
