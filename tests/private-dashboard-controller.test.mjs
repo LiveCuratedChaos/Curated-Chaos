@@ -1497,3 +1497,26 @@ test('a deferred morning refresh and a record notice share one read after focus 
  await s.tick();
  assert.equal(s.state.reads,2);
 });
+
+test('scheduled refresh leaves a browsed date alone and a record notice refreshes that date',async t=>{
+ let now=Date.parse('2026-11-09T11:59:00Z');
+ const channel={postMessage(){},close(){}};
+ const s=await setup(t,{channel,clock:()=>now,allowBriefDates:true});
+ const day='2026-11-08',reads=[];
+ s.client.brief=async selected=>{
+  reads.push(selected);
+  return {...structuredClone(data),day:selected,selectedDate:true,currentRecords:true,checkedAt:new Date(now).toISOString()};
+ };
+ s.events.input({target:{name:'brief-date',value:day}});
+ await s.events.submit({target:{id:'private-brief-date-form'},preventDefault(){}});
+ await turn();
+ assert.deepEqual(reads,[day]);
+
+ now+=60000;
+ await s.tick();
+ assert.deepEqual(reads,[day]);
+ channel.onmessage({data:{type:'brief-records-updated',owner:(await s.client.status()).user.id}});
+ await turn();
+ assert.deepEqual(reads,[day,day]);
+ assert.match(s.root.innerHTML,/Workspace events on 2026-11-08/);
+});
