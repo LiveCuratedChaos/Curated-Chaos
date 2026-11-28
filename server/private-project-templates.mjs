@@ -38,9 +38,15 @@ export function createPrivateProjectTemplates({api,now}){
   async read(id,actor,key){
    const view=selected(id,actor),expected=view.actions.get(key);
    if(!expected)throw Error('Select a displayed template.');
-   const {row,fields}=await get(actor,expected.row.id);
-   if(!current(view)||row.version!==expected.row.version||stableStringify(fields)!==stableStringify(expected.fields))throw Error('Project template changed.');
-   return {fields,expiresAt:view.expiresAt};
+   try{
+    const {row,fields}=await get(actor,expected.row.id);
+    if(!current(view)||view.actions.get(key)!==expected||row.version!==expected.row.version||
+       stableStringify(fields)!==stableStringify(expected.fields))throw Error('Project template changed.');
+    return {fields,expiresAt:view.expiresAt};
+   }catch(error){
+    view.actions.delete(key);
+    throw error;
+   }
   },
   prepare(id,actor,values){
    const view=selected(id,actor),fields=projectTemplateFields(values),reviewId=token();

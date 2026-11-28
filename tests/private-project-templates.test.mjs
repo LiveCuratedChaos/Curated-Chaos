@@ -52,3 +52,29 @@ test('workspace archive preserves the independent template and refuses injected 
   assert.equal(supportsOrdinaryWorkspaceRestore({...record,payload:{...record.payload,noteIds:[randomUUID()]}}),false);
  }finally{key.fill(0);}
 });
+
+test('a refused project template selection cannot return an earlier pending original',async t=>{
+ const {createPrivateProjectTemplates}=await import('../server/private-project-templates.mjs');
+ const ownerId=randomUUID(),id=randomUUID();
+ const original={id,owner_id:ownerId,household_id:null,visibility:'private',section:'Work',
+  item_type:PROJECT_TEMPLATE_TYPE,origin:PROJECT_TEMPLATE_ORIGIN,version:1,deleted_at:null,
+  payload:{fictional:true,schemaVersion:1,name:'Fictional template',title:'Fictional project',
+   description:'Fictional protected details',section:'Work',separateRecurring:false}};
+ let finish,reads=0;
+ const service=createPrivateProjectTemplates({now:Date.now,api:{
+  listProjectTemplates:async()=>[original],
+  getProjectTemplate:async()=>{
+   if(++reads===1)return new Promise(resolve=>{finish=resolve;});
+   return [{...original,visibility:'household',household_id:randomUUID()}];
+  },
+ }});
+ t.after(()=>service.dispose());
+ const actor={ownerId,accessToken:'fictional session'};
+ const {templates:[selection]}=await service.list('session',actor,Date.now()+60000);
+ const pending=service.read('session',actor,selection.selectionToken);
+ await assert.rejects(service.read('session',actor,selection.selectionToken),/unavailable/);
+ finish([original]);
+ await assert.rejects(pending,/changed/);
+ await assert.rejects(service.read('session',actor,selection.selectionToken),/Select a displayed template/);
+ assert.equal(reads,2);
+});

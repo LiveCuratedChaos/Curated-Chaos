@@ -545,3 +545,14 @@ that isolated reset for rollback. Verify original rows and catalog after
 rollback. Hosted execution needs an exact isolated target, an approved
 reset path and installation window, and the confirmed application SHA.
 Household project sharing remains a separate permission decision.
+
+R14 template follow-up verified that an unavailable original retires
+its selection, including reads already in flight. A fictional regression
+changes the template's visibility during overlapping reads and confirms
+neither attempt returns the protected details. All 150 focused template,
+project-panel and signed-in HTTP checks passed.
+
+Physical iPhone Safari verification at `8a8eb01` covers using an existing
+project as a template. The source remained Active with its original open
+task linked, and the separately approved Planned project had zero links.
+This device evidence predates the dedicated named-template library.
