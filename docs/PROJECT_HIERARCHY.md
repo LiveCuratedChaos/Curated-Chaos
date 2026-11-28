@@ -110,3 +110,10 @@ the rehearsal could start. Run on the Mac:
 ```sh
 cd ~/Developer/Curated-Chaos/.local/r14-release-integration && CC_R15_PG_BIN=/Applications/Postgres.app/Contents/Versions/19/bin node tools/test-r15-hierarchy-concurrency.mjs
 ```
+
+Sam supplied Mac Terminal output confirming the PostgreSQL 19
+two-connection rehearsal passed for contention, rollback, retry, stale
+refusal and single-master protection. The matching checkout was at
+`e415ae8db0563eebb68dd66346b9a1d598b05d5c` when checked after the report.
+This closes the native contention check. Final revision confirmation
+and signed-in physical-device acceptance remain open.

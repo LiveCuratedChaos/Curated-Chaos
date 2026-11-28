@@ -1216,6 +1216,6 @@ single-master install and rollback-only fixture results. See
 ### R15 Step 5 release acceptance
 
 Partial. Desktop and mobile Chromium evidence is recorded for the
-integration candidate. Native hierarchy contention, real signed-in
-and physical-device acceptance on the confirmed release revision
-remain open. See `PROJECT_HIERARCHY.md` for the native rehearsal.
+integration candidate. Sam reported the native PostgreSQL contention
+rehearsal passed. Real signed-in and physical-device acceptance on the
+confirmed release revision remain open. See `PROJECT_HIERARCHY.md`.
