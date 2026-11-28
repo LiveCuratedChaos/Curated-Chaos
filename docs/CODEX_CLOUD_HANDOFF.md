@@ -562,3 +562,29 @@ passing in Mac Terminal, covering desktop and mobile. The report did
 not include the checkout SHA. Together with the named template passes,
 this closes the local Step 4 template verification. Hosted acceptance
 and confirmation of the final release revision remain pending.
+
+### R14 local acceptance review
+
+Local evidence covers canonical manual and academic project linking and
+original-record editing, cross-page widgets and progress, project
+lifecycle, named task and project templates, and the temporary PostgreSQL
+contention and rollback rehearsal. At `f5818ef`, the additional PostgreSQL
+test verified that a Household member with Home access cannot read another
+owner's private Home project template or create one for that owner.
+
+Desktop and mobile Chromium passes are recorded for the existing-project
+and named-template workflows. A combined rerun at `f5818ef` again stopped
+at Chromium startup with Mach error 1100. To refresh the browser evidence
+on this revision, run from Mac Terminal:
+
+```sh
+cd ~/Developer/Curated-Chaos/.local/r14-release-integration &&
+npm run test:browser -- --grep 'a named project template|a private project template'
+```
+
+Hosted installation, release revision confirmation and Household sharing
+permissions are tracked separately from local development acceptance.
+
+The full offline gate passed all 3,645 tests, including the new PostgreSQL
+template case, with zero failures or skips. Repository privacy, whitespace
+and launcher checks passed.
