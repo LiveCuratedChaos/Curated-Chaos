@@ -516,3 +516,32 @@ Chromium in this environment (macOS Mach permission error 1100).
 ```sh
 cd ~/Developer/Curated-Chaos/.local/r14-release-integration && npm run test:browser -- --grep 'a private project template'
 ```
+
+### R14 hosted acceptance preflight
+
+Development candidate `387c44a` passed 51 focused checks for the canonical
+SQL package, signed-in membership endpoints, review boundaries and named
+project templates. The existing Mac PostgreSQL contention and desktop/mobile
+Chromium evidence remains recorded above.
+
+Reviewed SQL SHA-256 values:
+
+- Forward: `5d475db2c1ce95146608b1eae20b96fd431093d90512c086f883f636489b435b`
+- Readiness definition: `bf75ae1f68b963727f7b9c157dcb532d8e301a3bb2e963087af3b1a12453a5af`
+- Inverse: `ed62a6aa3b7eecf8435ff3f00ddbfe2464b07e512efb06cd425a04ad689e5773`
+
+The forward package already includes the readiness definition. Run it only
+on the approved isolated target after confirming the release revision and
+the exact prerequisite catalog. Verify readiness before enabling canonical
+links. Use fictional manual and School task originals to check link, unlink,
+relink, stale refusal and contention. Compare the original rows and versions
+against the expected changes for each operation.
+
+Rehearse the catalog inverse on a clean installation with zero retained
+canonical memberships. An unlink can retain membership history, and the
+inverse refuses both active and retired membership rows. For a committed
+link rehearsal, establish the target reset path before installing and use
+that isolated reset for rollback. Verify original rows and catalog after
+rollback. Hosted execution needs an exact isolated target, an approved
+reset path and installation window, and the confirmed application SHA.
+Household project sharing remains a separate permission decision.
