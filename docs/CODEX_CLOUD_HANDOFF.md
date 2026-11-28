@@ -742,3 +742,13 @@ evidence. Sam reported all four checks passed in Mac Terminal on the
 ```sh
 cd ~/Developer/Curated-Chaos/.local/r14-release-integration && npm run test:browser -- --grep 'Daily Brief bills show|Daily Brief Routines opens'
 ```
+
+### R16 Step 6 Home task context
+
+The Daily Brief identifies scoped cleaning tasks, grocery items and
+saved delivery status on their existing task rows. Task totals and
+original task controls are shared with the existing list. Tracking
+references and refund notes stay out of the summary. All 379 focused
+controller, server, narrative and week checks passed, including a
+delivery row with one title and the original task control. Broader
+source integrations and Household selection remain open.

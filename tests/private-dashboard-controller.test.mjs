@@ -1294,3 +1294,17 @@ test('Daily Brief rejects a wrong selected day and fetches the same day again', 
  assert.deepEqual(requests,['2026-11-08','2026-11-08']);
  assert.doesNotMatch(s.root.innerHTML,/The selected Brief date could not be verified/);
 });
+
+test('Daily Brief labels the saved delivery without repeating its task or exposing tracking details',async t=>{
+ const title='Fictional delivery';
+ const token='d'.repeat(43);
+ const s=await setup(t,{allowTaskCreate:true,allowTaskRead:true,allowTaskEdit:true,
+  allowTaskDescriptionEdit:true,allowTaskDescriptions:true,allowTaskCompletion:true,allowHomeDeliveries:true,
+  briefReader:async()=>({...data,dueTasks:[{...data.dueTasks[0],title,section:'Home',taskReadToken:token,
+   homeDelivery:{status:'shipped',orderDay:data.day,expectedDay:data.day,returnByDay:'',carrier:'',trackingReference:'PRIVATE_TRACKING',refundNote:''}
+  }]})});
+ assert.match(s.root.innerHTML,/Fictional delivery.*Delivery: shipped/);
+ assert.equal(s.root.innerHTML.split(title).length-1,1);
+ assert.doesNotMatch(s.root.innerHTML,/PRIVATE_TRACKING/);
+ assert.match(s.root.innerHTML,new RegExp('data-private-task-open="'+token+'"'));
+});
