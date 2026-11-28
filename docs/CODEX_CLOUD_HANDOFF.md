@@ -1091,3 +1091,14 @@ The post-rollback check confirmed the fictional account was absent.
 Hosted SQL acceptance passed. A browser run against the configured
 hosted-backed application remains unverified. The prior Chromium
 passes used the local fictional fixture.
+
+The hosted-backed browser preview on port 5312 accepted disposable test
+account B and listed the fictional R16 Browser Household after reload.
+The selected November 28 fixture task was excluded while Home was
+locked. Switching to November 29 refreshed the selected-day count to
+zero. The preview at this revision reads R13 lock state but does not
+expose the R13 unlock and relock routes. The separate R13 HTTPS launcher
+exposes those routes but does not serve the R16 Household Brief. The
+positive unlocked count and subsequent relock still need browser
+acceptance in a combined application using the same session. The
+fictional fixture remains in the approved isolated project for retest.
