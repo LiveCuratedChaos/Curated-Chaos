@@ -177,3 +177,34 @@ test('one project color follows its management, sparse search, overview and widg
  assert.ok(!(await client.search(fields)).results[0].displayColor);
  assert.deepEqual((await client.preferences()).preferences.categoryColors.items,{});
 });
+
+test('reviewed palette and Brief summary changes preserve each other across signed-in tabs', async t => {
+ const {privateWorkspaceFixture} = await import('./support/private-workspace-fixture.mjs');
+ const fixture = privateWorkspaceFixture(t, {
+  allowBriefLayout:true, allowAppearance:true, allowAppearanceSave:true
+ });
+ const briefTab = fixture.tab();
+ const appearanceTab = fixture.tab();
+ await briefTab.login();
+ await appearanceTab.login();
+ const brief = briefTab.client;
+ const appearance = appearanceTab.client;
+ const settings = await appearance.preferences();
+ const palette = settings.preferences.palette === 'coastal' ? 'blush' : 'coastal';
+ const initial = await brief.briefLayoutRead();
+ const layout = structuredClone(initial.layout);
+ layout.narrative = {length:'detailed', detail:'titles', tone:'professional'};
+ layout.sections.find(section => section.id === 'notes').display = 'hidden';
+ const summaryReview = await brief.briefLayoutReview({baseTag:initial.baseTag, layout});
+ await brief.briefLayoutSave(summaryReview.reviewId);
+ const savedSettings = await appearance.preferences();
+ assert.equal(savedSettings.preferences.palette, settings.preferences.palette);
+
+ const themeReview = await appearance.reviewPreferences({
+  baseTag:savedSettings.baseTag,
+  changes:{...savedSettings.preferences, palette}
+ });
+ await appearance.savePreferences(themeReview.reviewId);
+ assert.equal((await brief.preferences()).preferences.palette, palette);
+ assert.deepEqual((await brief.briefLayoutRead()).layout, layout);
+});

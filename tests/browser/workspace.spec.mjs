@@ -132,7 +132,10 @@ test('reviewed narrative preferences persist without exposing hidden sections or
  const beforeTheme=await page.locator('body').getAttribute('data-theme');await expect(page.locator('#private-brief-narrative')).toContainText('saved');
  await page.getByRole('button',{name:'Customize Daily Brief',exact:true}).click();await page.getByLabel('Brief length',{exact:true}).selectOption('detailed');await page.getByLabel('Brief detail',{exact:true}).selectOption('titles');await page.getByLabel('Brief tone',{exact:true}).selectOption('professional');await page.getByLabel('Notes',{exact:true}).selectOption('hidden');await page.getByRole('button',{name:'Review Brief layout',exact:true}).click();await expect(page.locator('[aria-labelledby="private-brief-layout-review-title"]')).toContainText('Professional');await page.getByRole('button',{name:'Approve Brief layout',exact:true}).click();
  const summary=page.locator('#private-brief-narrative');await expect(summary).toContainText('Fictional plan for today');await expect(summary).not.toContainText('Fictional planning note');await expect(summary).toContainText('supporting records');await expect(page.locator('body')).toHaveAttribute('data-theme',beforeTheme);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
- await page.reload();await expect(summary).toContainText('Fictional plan for today');await page.getByRole('button',{name:'Customize Daily Brief',exact:true}).click();await expect(page.getByLabel('Brief tone',{exact:true})).toHaveValue('professional');await expect(page.getByLabel('Brief length',{exact:true})).toHaveValue('detailed');await expect(page.getByLabel('Brief detail',{exact:true})).toHaveValue('titles');await page.getByRole('button',{name:'Reset layout to defaults',exact:true}).click();await page.getByRole('button',{name:'Review Brief layout',exact:true}).click();await page.getByRole('button',{name:'Approve Brief layout',exact:true}).click();await expect(summary).not.toContainText('Fictional plan for today');await expect(page.getByText('Fictional planning note',{exact:true})).toBeVisible();
+ await page.reload();await expect(summary).toContainText('Fictional plan for today');
+ await expect(summary).not.toContainText(/saved notes?\s+(is|are) included/);
+ await expect(page.locator('body')).toHaveAttribute('data-theme',beforeTheme);
+ await page.getByRole('button',{name:'Customize Daily Brief',exact:true}).click();await expect(page.getByLabel('Brief tone',{exact:true})).toHaveValue('professional');await expect(page.getByLabel('Brief length',{exact:true})).toHaveValue('detailed');await expect(page.getByLabel('Brief detail',{exact:true})).toHaveValue('titles');await page.getByRole('button',{name:'Reset layout to defaults',exact:true}).click();await page.getByRole('button',{name:'Review Brief layout',exact:true}).click();await page.getByRole('button',{name:'Approve Brief layout',exact:true}).click();await expect(summary).not.toContainText('Fictional plan for today');await expect(page.getByText('Fictional planning note',{exact:true})).toBeVisible();
 });
 test('saved strip and detailed week navigate current records and preserve reviewed date preferences',async({page})=>{
  let weekReads=0;page.on('request',request=>{if(request.url().endsWith('/brief-week'))weekReads++;});const date=page.getByLabel('Brief date',{exact:true});
@@ -1369,4 +1372,45 @@ test('Daily Brief switches households and dates and ignores counts returned afte
  await delivered.promise;
  await expect(panel).toContainText(`For ${nextDate} · 0 due tasks`);
  await expectNoHorizontalOverflow(page);
+});
+
+test('Daily Brief saves reviewed refresh preferences and ignores record notices in manual-only mode',async({page})=>{
+ const customize=page.getByRole('button',{name:'Customize Daily Brief',exact:true});
+ const morning=page.getByRole('checkbox',{name:'Refresh after 7 a.m. Eastern',exact:true});
+ const changes=page.getByRole('checkbox',{name:'Refresh when records change',exact:true});
+ const briefRequest=request=>new URL(request.url()).pathname==='/auth/workspace/brief';
+ const sendRecordNotice=()=>page.evaluate(()=>{
+  document.activeElement?.blur();
+  const channel=new BroadcastChannel('curated-chaos-private-session-v1');
+  channel.postMessage({type:'brief-records-updated',owner:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'});
+  channel.close();
+ });
+ await expect(page.getByRole('heading',{name:'Due and overdue tasks',exact:true})).toBeVisible();
+ await Promise.all([page.waitForResponse(response=>briefRequest(response.request())&&response.ok()),sendRecordNotice()]);
+ await customize.click();
+ await morning.uncheck();
+ await changes.uncheck();
+ await page.getByRole('button',{name:'Review Brief layout',exact:true}).click();
+ const review=page.locator('[aria-labelledby="private-brief-layout-review-title"]');
+ await expect(review).toContainText('Refresh when records change');
+ await expect(review).toContainText('Off');
+ await page.getByRole('button',{name:'Approve Brief layout',exact:true}).click();
+ await expect(customize).toBeVisible();
+ await page.clock.install();
+ await page.reload();
+ await customize.click();
+ await expect(morning).not.toBeChecked();
+ await expect(changes).not.toBeChecked();
+ await page.getByRole('button',{name:'Cancel layout changes',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Due and overdue tasks',exact:true})).toBeVisible();
+ let reads=0;
+ page.on('request',request=>{if(briefRequest(request))reads++;});
+ await sendRecordNotice();
+ await page.clock.runFor(61000);
+ expect(reads).toBe(0);
+ await Promise.all([
+  page.waitForResponse(response=>briefRequest(response.request())&&response.ok()),
+  page.getByRole('button',{name:'Fetch latest',exact:true}).click(),
+ ]);
+ expect(reads).toBe(1);
 });

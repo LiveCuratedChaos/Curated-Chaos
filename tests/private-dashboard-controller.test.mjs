@@ -1442,6 +1442,10 @@ test('the visible Daily Brief refreshes once after 7 a.m. New York time',async t
  await s.tick();
  assert.equal(s.state.reads,1);
  now+=60000;
+ s.document.activeElement={closest:()=>({})};
+ await s.tick();
+ assert.equal(s.state.reads,1);
+ s.document.activeElement=null;
  await s.tick();
  await s.tick();
  assert.equal(s.state.reads,2);
