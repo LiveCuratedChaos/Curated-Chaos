@@ -1049,3 +1049,14 @@ Chromium assertions could not run. Native Mac Terminal rerun:
 ```sh
 cd ~/Developer/Curated-Chaos/.local/r14-release-integration && ../../node_modules/.bin/playwright test tests/browser/workspace.spec.mjs -g 'switches households and dates|opens the exact saved Work shift'
 ```
+
+On the native Mac rerun, both private Work shift cases passed. Both
+Household cases reached the correct new-date count, then stopped on
+an incorrect expectation that a still-open task would disappear.
+The corrected test checks the selected-date events heading and keeps
+the open task in Due and overdue tasks. All 17 focused checks passed.
+Only the two Household cases need to be rerun:
+
+```sh
+cd ~/Developer/Curated-Chaos/.local/r14-release-integration && ../../node_modules/.bin/playwright test tests/browser/workspace.spec.mjs -g 'switches households and dates'
+```

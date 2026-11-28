@@ -1327,7 +1327,9 @@ test('Daily Brief switches households and dates and ignores counts returned afte
  await date.fill(nextDate);
  await page.getByRole('button',{name:'Show date',exact:true}).click();
  await expect(panel).toContainText(`For ${nextDate} · 39 due tasks`);
- await expect(page.getByText('Fictional plan for today',{exact:true})).toHaveCount(0);
+ await expect(page.getByRole('heading',{name:'Workspace events on '+nextDate,exact:true})).toBeVisible();
+ const dueTasks=page.locator('[data-private-brief-section="dueTasks"]');
+ await expect(dueTasks.getByText('Fictional plan for today',{exact:true})).toBeVisible();
 
  const ready=Promise.withResolvers(),release=Promise.withResolvers(),delivered=Promise.withResolvers();
  const birch='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
