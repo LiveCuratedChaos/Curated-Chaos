@@ -236,4 +236,5 @@ No permanent deletion was used.
 All 51 focused checks passed again with runtime, tooling and test inputs
 identical to `8f15e65`. This is the proposed replacement for the previously
 approved `f5818ef`, which predates both lease fixes. The release branch
-has not been updated. Final R15 release revision confirmation is pending.
+has not been updated. Sam confirmed `8f15e65aa8604ee44937363980c81a78fbe2d86b`
+as the final R15 release revision. R15 Step 5 acceptance is complete.
