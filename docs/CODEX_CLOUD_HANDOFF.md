@@ -1060,3 +1060,11 @@ Only the two Household cases need to be rerun:
 ```sh
 cd ~/Developer/Curated-Chaos/.local/r14-release-integration && ../../node_modules/.bin/playwright test tests/browser/workspace.spec.mjs -g 'switches households and dates'
 ```
+
+Sam reported 2 of 2 Household Chromium cases passing on `ff78aba`.
+Playwright's last-run record shows passed status and no failed tests.
+Desktop and mobile verified Household and date switching, retained
+private overdue tasks, and rejected counts returned after relock.
+Together with the preceding two private Work shift passes, this closes
+R16 Step 7 local acceptance. Hosted SQL and broader release acceptance
+remain pending.
