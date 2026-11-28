@@ -1414,3 +1414,40 @@ test('Daily Brief saves reviewed refresh preferences and ignores record notices 
  ]);
  expect(reads).toBe(1);
 });
+
+test('confirmed Project and School saves publish Daily Brief refresh notices',async({page})=>{
+ const observeRefreshNotices=()=>page.evaluate(()=>{
+  window.fixtureBriefNotices=[];
+  window.fixtureBriefChannel=new BroadcastChannel('curated-chaos-private-session-v1');
+  window.fixtureBriefChannel.onmessage=({data})=>{
+   if(data?.type==='brief-records-updated')window.fixtureBriefNotices.push(data.owner);
+  };
+ });
+ const notices=()=>page.evaluate(()=>window.fixtureBriefNotices);
+ const expectedOwner='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
+ await page.goto('/dev-tasks.html');
+ await observeRefreshNotices();
+ await page.getByRole('button',{name:'View projects',exact:true}).click();
+ await page.getByRole('button',{name:'Add a project',exact:true}).click();
+ await page.getByLabel('Project title',{exact:true}).fill('Fictional refresh project');
+ await page.getByRole('button',{name:'Review project',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Approve project save',exact:true})).toBeVisible();
+ expect(await notices()).toEqual([]);
+ await page.getByRole('button',{name:'Approve project save',exact:true}).click();
+ await expect(page.getByText('Project saved. Current filters still apply; tasks were not changed.',{exact:true})).toBeVisible();
+ await expect.poll(notices).toEqual([expectedOwner]);
+
+ await page.goto('/dev-dashboard.html');
+ await observeRefreshNotices();
+ await page.getByRole('button',{name:'View saved School',exact:true}).click();
+ await page.getByRole('button',{name:'Open School record: Fictional Values-Based Leadership',exact:true}).click();
+ await page.getByRole('button',{name:'Edit saved School record',exact:true}).click();
+ await page.getByLabel('Notes',{exact:true}).fill('Fictional refresh course notes');
+ await page.getByRole('button',{name:'Review School metadata changes',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Approve School metadata changes',exact:true})).toBeVisible();
+ expect(await notices()).toEqual([]);
+ await page.getByRole('button',{name:'Approve School metadata changes',exact:true}).click();
+ await expect(page.locator('#private-school-panel')).toContainText('School metadata saved.');
+ await expect.poll(notices).toEqual([expectedOwner]);
+});
