@@ -992,3 +992,11 @@ using the Household draft on a release target, its authenticated RPC
 must enforce current lock visibility itself or be callable only by
 the trusted server, so a caller-supplied section filter cannot
 substitute for the authoritative scope.
+
+The signed-in Household Brief choices and selected-day HTTP routes now
+use that reader. They require the existing same-origin and CSRF checks,
+reject client-supplied lock scope, and discard counts after a relock.
+All 144 focused session, date and Household reader checks passed.
+The routes require an explicitly supplied resolver, so the launcher
+still needs to connect the authoritative R13 resolver before the
+Household selector can be accepted on the combined candidate.
