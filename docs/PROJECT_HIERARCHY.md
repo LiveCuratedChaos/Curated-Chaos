@@ -215,3 +215,11 @@ task view. The detail token now shares the project selection deadline.
 All 51 focused checks passed, including the returned detail deadline.
 The launcher now exposes reviewed recoverable removal for fixture
 cleanup. Device retest of original opening and cleanup are pending.
+
+Physical iPhone Safari through Mirroring verified the original-task
+retest after the restart on `8f15e65`. Master B's inclusive task view
+showed one matching task with one linked subproject. Opening the row
+displayed the original fictional task in read-only view, with progress
+still at 0 of 1 counted tasks complete. An unrelated task editor was
+opened during navigation and exited without saving. The fictional
+test fixtures remain pending recoverable cleanup.
