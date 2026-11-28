@@ -669,3 +669,13 @@ The browser case verifies the selected-day original schedule and
 financial concealment. The focused tests cover recurrence, payment
 status, pagination, and exact selection among same-named bills.
 R16 Step 3 local acceptance is complete.
+
+### R16 Step 4 Routines
+
+At `20d9a05`, all 381 focused Daily Brief, controller, narrative and
+Detailed week checks passed. The checks cover selected-day due and
+completed counts, original task selections, and the next saved
+occurrence after reviewed completion. The desktop and mobile Chromium
+cases both stopped before execution with macOS Mach port error 1100.
+Rerun from Mac Terminal with
+`npm run test:browser -- --grep 'Daily Brief Routines opens'`.
