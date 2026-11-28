@@ -1248,3 +1248,12 @@ Selected-date recovery is recorded separately above.
 Desktop and mobile Chromium each selected four cases. All eight stopped
 before assertions because macOS denied Chromium startup with Mach error
 1100. Browser acceptance for this revision remains pending.
+
+### R16 Step 5 Detailed week local verification
+
+On `8c4bcc9`, 476 focused tests passed. The Detailed week shows saved
+paid/unpaid bill and due/completed routine counts for each date. Date
+selection opens the original Daily Brief. The checks also cover
+independent expiry and unavailable results. This closes the covered
+local scope. The fresh desktop and mobile Chromium run could not launch
+because macOS denied Chromium Mach port registration.
