@@ -1463,3 +1463,17 @@ test('Daily Brief defers same-account change notices while a control has focus',
  await s.tick();
  assert.equal(s.state.reads,2);
 });
+
+test('saved manual-only refresh preferences suppress both automatic triggers',async t=>{
+ let now=Date.parse('2026-11-09T11:59:00Z');
+ const channel={postMessage(){},close(){}};
+ const layout={...defaultBriefLayout(),schemaVersion:7,refresh:{morning:false,recordChanges:false}};
+ const s=await setup(t,{channel,clock:()=>now,allowBriefLayout:true,initialBriefLayout:layout});
+ now+=60000;
+ channel.onmessage({data:{type:'brief-records-updated',owner:(await s.client.status()).user.id}});
+ await s.tick();
+ assert.equal(s.state.reads,1);
+ s.events.click({target:{closest:selector=>selector==='#private-brief-refresh'?{}:null}});
+ await turn();
+ assert.equal(s.state.reads,2);
+});

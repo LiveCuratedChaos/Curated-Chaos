@@ -792,7 +792,8 @@ dayNoticeVisible=Boolean(user&&data&&!notesWorkspace&&dayChanged());let content=
   const day=parts.year+'-'+parts.month+'-'+parts.day;
   const checked=Date.parse(data.checkedAt);
   const previous=Number.isFinite(checked)?Object.fromEntries(morningClock.formatToParts(new Date(checked)).map(({type,value})=>[type,value])):null;
-  const morning=!selectedBriefDay&&Number(parts.hour)>=7&&lastMorningRefresh!==day&&previous&&(previous.year+'-'+previous.month+'-'+previous.day!==day||Number(previous.hour)<7);
+  const morning=briefLayout.refresh?.morning!==false&&!selectedBriefDay&&Number(parts.hour)>=7&&lastMorningRefresh!==day&&previous&&(previous.year+'-'+previous.month+'-'+previous.day!==day||Number(previous.hour)<7);
+  if(briefLayout.refresh?.recordChanges===false)briefChangePending=false;
   if(!briefChangePending&&!morning)return;
   if(morning)lastMorningRefresh=day;
   briefChangePending=false;

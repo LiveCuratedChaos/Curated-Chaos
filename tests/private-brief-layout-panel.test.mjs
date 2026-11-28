@@ -126,3 +126,18 @@ test('changed narrative echoes cannot approve a different tone or detail',async 
 test('permission loss and pending offline saves preserve reviewed narrative choices without another write',async t=>{
  const f=fixture(t);await f.open();f.narrative('length','short');f.narrative('detail','titles');f.narrative('tone','professional');f.allow(false);f.narrative('tone','gentle');f.allow(true);await f.submit();assert.deepEqual(f.reviews[0].layout.narrative,{length:'short',detail:'titles',tone:'professional'});let release;f.client.briefLayoutSave=()=>{f.calls.save++;return new Promise(resolve=>release=resolve);};await f.click('#private-brief-layout-approve');f.panel.offline();f.narrative('length','detailed');f.narrative('detail','overview');f.narrative('tone','gentle');await f.submit();assert.equal(f.calls.review,1);assert.equal(f.calls.save,1);assert.match(f.panel.render(),/&quot;length&quot;: &quot;short&quot;/);assert.match(f.panel.render(),/&quot;detail&quot;: &quot;titles&quot;/);assert.match(f.panel.render(),/&quot;tone&quot;: &quot;professional&quot;/);release({saved:true,layout:f.reviews[0].layout});await turn();assert.equal(f.savedCallbacks.length,0);assert.match(f.panel.render(),/&quot;tone&quot;: &quot;professional&quot;/);
 });
+
+test('refresh preferences require review and persist when the layout is reopened',async t=>{
+ const f=fixture(t);
+ await f.open();
+ f.panel.input({target:{name:'brief-layout-refresh-morning',checked:false}});
+ f.panel.input({target:{name:'brief-layout-refresh-recordChanges',checked:false}});
+ await f.submit();
+ assert.equal(f.calls.save,0);
+ assert.deepEqual(f.reviews[0].layout.refresh,{morning:false,recordChanges:false});
+ await f.click('#private-brief-layout-approve');
+ assert.equal(f.calls.save,1);
+ await f.open();
+ assert.match(f.panel.render(),/name="brief-layout-refresh-morning"\s+>/);
+ assert.match(f.panel.render(),/name="brief-layout-refresh-recordChanges"\s+>/);
+});
