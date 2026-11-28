@@ -1,0 +1,13 @@
+begin;
+drop function public.cc_unlocked_search_sections();
+drop function public.cc_lock_scoped_search();
+drop function public.cc_scoped_search_households();
+drop function public.cc_open_scoped_search_source(uuid,uuid);
+drop function public.cc_search_scoped_titles(uuid,text);
+drop function cc_private.current_scoped_search_records(uuid);
+drop function cc_private.search_section_unlocked(text);
+drop function cc_private.grant_scoped_search_unlock(uuid,uuid,text,uuid);
+drop function cc_private.scoped_search_lock_version(uuid,uuid);
+drop table cc_private.search_lock_versions;
+drop table cc_private.search_unlocks;
+commit;

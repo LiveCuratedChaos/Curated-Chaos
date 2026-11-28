@@ -1278,6 +1278,8 @@ individual revisions and test results.
 The local selected-day Household SQL and adapter enforce membership,
 section grants, and server-provided lock scope. The reader at
 `15bb25f` discards counts when the lock scope changes during the read.
-Completion still requires wiring the selected Household into the Daily
-Brief with the authoritative R13 lock resolver, then verifying selection,
-date changes, and revocation on the combined review revision.
+The isolated launcher now supplies the current R13 lock scope. SQL
+independently intersects it with current section unlocks and grants.
+All 89 focused checks passed. Completion still requires Household
+selection, date changes, and revocation to pass in the browser on
+the combined review revision.

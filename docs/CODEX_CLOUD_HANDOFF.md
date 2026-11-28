@@ -1000,3 +1000,24 @@ All 144 focused session, date and Household reader checks passed.
 The routes require an explicitly supplied resolver, so the launcher
 still needs to connect the authoritative R13 resolver before the
 Household selector can be accepted on the combined candidate.
+
+### R16 Household lock resolver integration
+
+The development-only private session launcher now accepts
+`--allow-private-household-brief` with the private dashboard, Brief
+read and selected-date flags. It resolves scope through R13's
+`cc_unlocked_search_sections` RPC using the current workspace session.
+The Household reader checks that scope before and after each day read.
+
+In an isolated database, install the Household Hub draft and the R13
+`private_scoped_search.sql` draft before `private_household_brief.sql`.
+Where the R13 draft is already installed, apply only the revised
+Household Brief draft. Its counts intersect the requested sections
+with `cc_private.search_section_unlocked`, current membership and
+existing section grants on every call. Roll back the Household Brief
+draft before rolling back R13. No hosted database changes were applied.
+
+All 89 focused checks passed, including the launcher, direct signed-in
+SQL with a locked or expired section, grants in a different session,
+and relock during a request. Household UI and combined browser
+acceptance remain separate R16 work.

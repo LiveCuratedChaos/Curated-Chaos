@@ -176,3 +176,50 @@ test('academic removal/recovery requires explicit scope and all prior academic s
 test('Home cleaning rollover has a protected default-off launch flag and complete task dependencies',()=>{const flag='--allow-private-home-cleaning-reviewed',base=['--fixtures-only','--serve-private-dashboard','--allow-private-brief-read'],deps=['--allow-private-task-create-reviewed','--allow-private-task-read','--allow-private-task-edit-reviewed','--allow-private-task-description-edit-reviewed','--allow-private-task-descriptions','--allow-private-task-subtasks','--allow-private-task-completion'];assert.equal(validatePrivatePreviewArguments(base).allowHomeCleaning,undefined);assert.throws(()=>validatePrivatePreviewArguments([...base,flag]));assert.equal(validatePrivatePreviewArguments([...base,...deps]).allowHomeCleaning,undefined);assert.equal(validatePrivatePreviewArguments([...base,...deps,flag]).allowHomeCleaning,true);assert.throws(()=>validatePrivatePreviewArguments([...base,...deps,flag,flag]));});
 
 test('Home grocery launch flag is default-off and requires optional-date reviewed task flows',()=>{const flag='--allow-private-home-groceries-reviewed',base=['--fixtures-only','--serve-private-dashboard','--allow-private-brief-read'],deps=['--allow-private-task-create-reviewed','--allow-private-task-read','--allow-private-task-edit-reviewed','--allow-private-task-description-edit-reviewed','--allow-private-task-descriptions','--allow-private-task-subtasks','--allow-private-task-completion','--allow-private-task-reopen-reviewed','--allow-private-title-search','--allow-private-undated-tasks'];assert.equal(validatePrivatePreviewArguments(base).allowHomeGroceries,undefined);assert.throws(()=>validatePrivatePreviewArguments([...base,flag]));assert.equal(validatePrivatePreviewArguments([...base,...deps,flag]).allowHomeGroceries,true);assert.throws(()=>validatePrivatePreviewArguments([...base,...deps,flag,flag]));});
+
+test('Household Brief launcher routes use the current signed-in R13 scope',async t=>{
+ const flag='--allow-private-household-brief',flags=['--start-private-session-preview','--project=devproject12345',
+  '--serve-private-dashboard','--allow-private-brief-read','--allow-private-brief-dates'];
+ assert.equal(validatePrivatePreviewArguments(flags).allowHouseholdBrief,undefined);
+ assert.throws(()=>validatePrivatePreviewArguments([...flags.slice(0,-1),flag]),/selected dates/);
+ const configLoader=makePrivateRecordQaFixture().deps.configLoader;
+ const api=fakeAuth().api;
+ const options=validatePrivatePreviewArguments([...flags,flag]);
+ assert.throws(()=>makePrivateSessionPreview(options,{configLoader,apiFactory:()=>api}),/R13 lock resolver/);
+ let scope=['Home','Documents'],scopeReads=0;
+ api.listHouseholdBriefChoices=async()=>[];
+ api.unlockedSearchSections=async actor=>{
+  assert.equal(actor.accessToken,'fictional-1');
+  scopeReads++;
+  return scope;
+ };
+ api.readHouseholdBriefDay=async (token,selection)=>{
+  assert.equal(token,'fictional-1');
+  assert.deepEqual(selection.visibleSections,['Home']);
+  scope=[];
+  return {day:selection.day,dueTasks:1,completedTasks:0,events:0};
+ };
+ const app=makePrivateSessionPreview(options,{configLoader,apiFactory:()=>api});
+ t.after(()=>app.dispose());
+ const handler=app.server.listeners('request')[0];
+ let cookie='',csrf='';
+ async function call(path,body){
+  const req={url:'/auth/workspace/'+path,method:body?'POST':'GET',headers:{
+   host:'127.0.0.1:5312',origin:'http://127.0.0.1:5312',cookie,'content-type':'application/json',
+   'x-cc-request':'workspace-session','x-cc-csrf':csrf,
+  },async *[Symbol.asyncIterator](){if(body)yield Buffer.from(JSON.stringify(body));}};
+  let status,data;
+  const res={writeHead(code,headers){status=code;if(headers['Set-Cookie'])cookie=headers['Set-Cookie'].split(';')[0];return this;},
+   end(value){data=JSON.parse(value);}};
+  await handler(req,res);
+  if(data.csrf)csrf=data.csrf;
+  return {status,data};
+ }
+ await call('status');
+ assert.equal((await call('login',{email:'a@example.test',password:'fictional-only'})).status,200);
+ assert.deepEqual(await call('household-brief/choices',{}),{status:200,data:{choices:[]}});
+ const response=await call('household-brief/day',{householdId:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',day:'2026-11-28'});
+ assert.equal(response.status,409);
+ assert.equal(scopeReads,2);
+ assert.equal(response.data.summary,undefined);
+});

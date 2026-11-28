@@ -69,6 +69,10 @@ export function createDevApi(config,fetcher=fetch,{timeoutMs=15000,includeAllDay
   function recoveryPath(ownerId){if(!recoveryUuid(ownerId))throw Error('Verified recovery owner required.');return '/rest/v1/cc_records?select='+recoverySelect+'&owner_id=eq.'+encodeURIComponent(ownerId)+'&visibility=eq.private&household_id=is.null&item_type=in.(task,note,event'+(includeProjects?',project':'')+')';}
   function recoveryRows(rows,max=1){if(!Array.isArray(rows)||rows.length>max)throw Error('Sparse recovery response unverified.');return rows.map(({recovery_fictional,recovery_title,recovery_schema,...row})=>({...row,payload:{fictional:recovery_fictional,title:recovery_title,...(includeProjects&&row.item_type==='project'?{schemaVersion:recovery_schema}:{})}}));}
   return {
+    unlockedSearchSections({accessToken}){
+      if(!accessToken)throw Error('Verified search session required.');
+      return request('/rest/v1/rpc/cc_unlocked_search_sections',{method:'POST',body:'{}'},accessToken);
+    },
     async listHouseholdBriefChoices(token){
       if(typeof token!=='string'||!token.trim())throw Error('A verified Household Brief session is required.');
       const rows=await request('/rest/v1/rpc/cc_household_hub_choices',{method:'POST',body:'{}'},token);

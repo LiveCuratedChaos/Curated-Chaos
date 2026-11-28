@@ -1,8 +1,8 @@
 begin;
 
--- Supply selected-date counts under the caller's existing row policies.
+-- Apply after private_scoped_search.sql. The caller can narrow the current lock scope.
 -- Return no row for an unavailable household, and one row for an authorized empty day.
-create function public.cc_household_brief_day(p_household uuid, p_day date, p_visible_sections text[])
+create or replace function public.cc_household_brief_day(p_household uuid, p_day date, p_visible_sections text[])
 returns table(due_tasks bigint, completed_tasks bigint, events bigint)
 language sql stable security invoker set search_path = ''
 as $$
@@ -17,6 +17,7 @@ as $$
     and r.item_type in ('task','event')
     and r.section in ('Home','Personal Life','Work','School','Calendar')
     and r.section=any(p_visible_sections)
+    and cc_private.search_section_unlocked(r.section)
     and cc_private.can_access(m.household_id,r.section,false)
   where m.household_id=p_household and m.user_id=(select auth.uid())
     and m.status='active' and cc_private.development_session_active()

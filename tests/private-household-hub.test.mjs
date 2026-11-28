@@ -55,6 +55,7 @@ test('anonymous access is denied, revoked sessions get no totals, and rollback p
 
 test('Household Brief counts only permitted records for the requested date and active membership',async t=>{
  const db=await setup(t);
+ await db.exec(await draft('private_scoped_search'));
  await db.exec(await draft('private_household_brief'));
  const day='2026-11-19';
  for(const [section,kind,date,done,visibility,household] of [
@@ -71,6 +72,17 @@ test('Household Brief counts only permitted records for the requested date and a
  const counts=async(household,date=day,sections=['Home','School','Finances'])=>(await db.query(
   'select * from public.cc_household_brief_day($1,$2,$3)',[household,date,sections])).rows;
  await actor(db,i.b,i.sb);
+ assert.deepEqual(await counts(i.home),[{due_tasks:0,completed_tasks:0,events:0}]);
+ await administrator(db);
+ await db.query(`insert into cc_private.search_unlocks(session_id,profile_id,section,expires_at)
+  values ($1,$2,'Home',now()+interval '1 minute'),
+         ($1,$2,'School',now()-interval '1 minute'),
+         ($3,$4,'School',now()+interval '1 minute')`,[i.sb,i.b,i.sa,i.a]);
+ await actor(db,i.b,i.sb);
+ assert.deepEqual(await counts(i.home),[{due_tasks:1,completed_tasks:1,events:0}]);
+ await administrator(db);
+ await db.query("update cc_private.search_unlocks set expires_at=now()+interval '1 minute' where session_id=$1 and section='School'",[i.sb]);
+ await actor(db,i.b,i.sb);
  assert.deepEqual(await counts(i.home),[{due_tasks:1,completed_tasks:1,events:1}]);
  assert.deepEqual(await counts(i.other),[]);
  assert.deepEqual(await counts(i.home,day,['Home']),[{due_tasks:1,completed_tasks:1,events:0}]);
@@ -81,6 +93,8 @@ test('Household Brief counts only permitted records for the requested date and a
  await db.query("update public.cc_household_memberships set write_sections='{}' where user_id=$1",[i.b]);
  await actor(db,i.b,i.sb);
  assert.deepEqual(await counts(i.home),[{due_tasks:1,completed_tasks:1,events:0}]);
+ await db.query('select public.cc_lock_scoped_search()');
+ assert.deepEqual(await counts(i.home),[{due_tasks:0,completed_tasks:0,events:0}]);
  await administrator(db);
  await db.query("update public.cc_household_memberships set status='removed' where user_id=$1",[i.b]);
  await actor(db,i.b,i.sb);
