@@ -1236,3 +1236,15 @@ selected date when Fetch latest is used. The new regression covers both
 steps. All 24 focused date and week checks also passed. The saved handoff
 reports earlier desktop and mobile Chromium passes for this workflow.
 Overall R16 remains Partial for broader Daily Brief scope.
+
+### R16 Step 2 Projects and School
+
+The Projects and School paths passed 347 focused local checks on
+`f6bc0e599427b4c6e668ba90b33c0c3fcded441e`. Coverage includes current
+project counts and progress, current School program and course facts,
+on-demand original-record details, and unavailable-source handling.
+Selected-date recovery is recorded separately above.
+
+Desktop and mobile Chromium each selected four cases. All eight stopped
+before assertions because macOS denied Chromium startup with Mach error
+1100. Browser acceptance for this revision remains pending.
