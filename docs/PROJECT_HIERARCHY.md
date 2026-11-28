@@ -150,3 +150,11 @@ runner. No reachable isolated R15 HTTPS preview was identified. The
 existing browser fixture is loopback-only and uses simulated sign-in.
 Physical acceptance still needs an isolated HTTPS origin backed by a
 disposable account on the approved test target.
+
+Sam approved `curated-chaos-dev-isolated` (`fngauurauwvbawlfzbbe`) for
+R15 fictional device testing. The read-only catalog check found the
+valid single-master unique index and all four enabled hierarchy guards.
+The readiness RPC requires an active signed-in session, so a management
+SQL result does not establish signed-in readiness. No schema or records
+changed. The Mac Tailscale CLI could not load preferences in this
+session. The iPhone-reachable HTTPS origin is still needed.
