@@ -109,3 +109,17 @@ test('expired optional sources retire independently while the selected day remai
  assert.match(text(last),/2 saved notes/);
  assert.doesNotMatch(text(last),/Saved course/);
 });
+
+test('short summaries keep source outage notices without displacing verified facts',()=>{
+ const brief={...fixture(),projectOverview:{...projects(),expiresAt:now},schoolOverview:{available:false}};
+ const preferences=only('dueTasks','eventsToday','projects','school');
+ preferences.narrative.length='short';
+ const result=generateBriefNarrative(brief,preferences,{now});
+ assert.equal(result.available,true);
+ assert.equal(result.expiresAt,now+300000);
+ assert.match(text(result),/3 open tasks due/);
+ assert.match(text(result),/1 saved workspace event overlaps/);
+ assert.match(text(result),/Saved project information is unavailable/);
+ assert.match(text(result),/Saved School information is unavailable/);
+ assert.doesNotMatch(text(result),/Open project/);
+});

@@ -706,3 +706,9 @@ Step 6 still needs the remaining approved source integrations and
 combined end-to-end acceptance. Step 7 needs permission-filtered
 Household record inputs for the selected date and confirmation of the
 release revision.
+
+R16 Step 6 keeps explicit Projects and School outage notices visible
+at every narrative length. The length preference limits verified facts
+without hiding outage messages or displacing available date facts.
+All 363 focused checks passed. Additional domain sources and their
+original-record links remain open.
