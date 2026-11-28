@@ -1481,3 +1481,19 @@ test('saved manual-only refresh preferences suppress both automatic triggers',as
  await turn();
  assert.equal(s.state.reads,2);
 });
+
+test('a deferred morning refresh and a record notice share one read after focus leaves',async t=>{
+ let now=Date.parse('2026-11-09T11:59:00Z');
+ const channel={postMessage(){},close(){}};
+ const s=await setup(t,{channel,clock:()=>now});
+ s.document.activeElement={closest:()=>({})};
+ now+=60000;
+ await s.tick();
+ channel.onmessage({data:{type:'brief-records-updated',owner:(await s.client.status()).user.id}});
+ await s.tick();
+ assert.equal(s.state.reads,1);
+ s.document.activeElement=null;
+ await s.tick();
+ await s.tick();
+ assert.equal(s.state.reads,2);
+});
