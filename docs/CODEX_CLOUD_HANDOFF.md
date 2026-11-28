@@ -824,3 +824,12 @@ Step 6 remains open for the remaining approved source summaries and
 their original links, including pending approvals and selected
 finance and School insights beyond the current saved overviews.
 Step 7 Household selection and release-revision verification remain open.
+
+R16 Step 6 now links the Daily Brief to an explicitly opened saved
+financial account view with a count of copies. The summary omits
+account names and amounts and makes no provider request. The link
+requires a current open view and respects financial concealment.
+All 357 focused checks passed. The combined School outage and saved
+email expiry Playwright scenarios at d725429 were discovered for both
+Chromium profiles. macOS denied Mach port registration before either
+test body ran, so combined browser acceptance remains open.

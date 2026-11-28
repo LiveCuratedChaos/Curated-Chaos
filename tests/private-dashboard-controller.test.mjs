@@ -1396,3 +1396,28 @@ test('selected-day Brief links to the opened saved email page and clears the fac
  assert.doesNotMatch(summary.innerHTML,/saved email copy on the open page|href="#private-saved-mail-panel"/);
  assert.equal(reads,1);
 });
+
+test('Daily Brief links open saved financial copies without exposing account details',async t=>{
+ const now=Date.parse('2026-11-14T18:00:00Z');
+ const s=await setup(t,{allowSavedFinanceRead:true,allowBriefLayout:true,clock:()=>now,briefReader:async()=>narrativeSnapshot(now)});
+ const summary={innerHTML:''};
+ s.root.querySelector=q=>q==='#private-brief-narrative'?summary:null;
+ let reads=0;
+ s.client.readSavedFinance=async()=>{
+  reads++;
+  return {source:'Saved Chase account copies',readOnly:true,snapshot:true,providerRead:false,currency:'USD',
+   limit:10,checkedAt:new Date(now).toISOString(),expiresAt:now+60000,accounts:[
+    {name:'Fictional account',type:'depository',subtype:'checking',currentMinor:123456,availableMinor:null,savedAt:new Date(now).toISOString()}
+   ]};
+ };
+ const click=selector=>s.events.click({target:{closest:q=>q===selector?{}:null}});
+ assert.equal(reads,0);
+ click('#private-finance-load');
+ for(let n=0;n<4;n++)await turn();
+ assert.match(summary.innerHTML,/1 saved financial account copy is open for review/);
+ assert.match(summary.innerHTML,/href="#private-saved-finance-panel"/);
+ assert.doesNotMatch(summary.innerHTML,/Fictional account|123456|1,234/);
+ click('#private-finance-hide');
+ assert.doesNotMatch(summary.innerHTML,/href="#private-saved-finance-panel"/);
+ assert.equal(reads,1);
+});
