@@ -493,3 +493,7 @@ npm run test:browser -- --grep 'a named project template'
 ```
 
 Hosted and final release revision acceptance remain pending.
+
+The asset-boundary fix at `e57b150` passed 199 focused checks and the
+full offline gate with all 3,643 tests passing. Privacy, whitespace and
+launcher checks also passed.
