@@ -963,3 +963,8 @@ rejected that extra field and prevented the Brief from loading. The
 marker is now confined to Brief event rows. The regression exercises
 the combined projection and widget verifier. All 357 focused checks
 passed. Desktop and mobile browser acceptance still needs a native run.
+
+The native rerun on `dece489` passed on desktop and mobile Chromium.
+Both profiles confirmed the save on the selected date, found one
+labeled Work shift, and opened its original Calendar event. Playwright
+recorded a passed run with no failed test IDs.
