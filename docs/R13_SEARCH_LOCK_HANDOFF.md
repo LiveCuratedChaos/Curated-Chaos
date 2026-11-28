@@ -97,3 +97,16 @@ restores the signed-in workspace. Keep that privacy behavior enabled.
 For the open-view acceptance check, keep both Safari windows visible
 and first confirm the note remains open while moving focus between
 windows. Record lock-triggered invalidation only if that control passes.
+
+## Hosted-backed browser acceptance
+
+On the isolated HTTPS preview at port 5343, the disposable account
+successfully unlocked Personal Life with its enrolled authenticator.
+An active-profile search found the fictional note and the verified
+original panel showed its body. Explicit relock cleared that panel,
+and repeating the same query returned no matching records. This used
+the hosted isolated Supabase database. Catalog checks confirmed the
+installed scoped SQL and Documents constraint and that authenticated
+clients lack permission to grant unlocks. The earlier selection was
+removed from the UI. A direct hosted response to an earlier token
+was not captured in this browser run.
