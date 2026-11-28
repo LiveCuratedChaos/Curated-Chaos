@@ -1068,3 +1068,9 @@ private overdue tasks, and rejected counts returned after relock.
 Together with the preceding two private Work shift passes, this closes
 R16 Step 7 local acceptance. Hosted SQL and broader release acceptance
 remain pending.
+
+Sam approved R16 application revision
+`ff78abad744d72cb628ad53401f7eac5aa0b4a75` for hosted acceptance.
+Checkpoint `7b1243d` differs only in documentation. Final acceptance
+requires verifying the Household Brief SQL and R13 lock enforcement on
+a confirmed isolated target. No hosted changes were made.
