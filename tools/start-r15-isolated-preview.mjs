@@ -12,10 +12,10 @@ const project = 'fngauurauwvbawlfzbbe';
 const origin = 'https://sams-macbook-air.tail2394b3.ts.net';
 
 async function start() {
-  const [host, certPath, keyPath, configPath] = process.argv.slice(2);
+  const [host, certPath, keyPath, configPath, mode] = process.argv.slice(2);
   const secondOctet = Number(host?.split('.')[1]);
   if (!isIPv4(host ?? '') || !host.startsWith('100.') || secondOctet < 64 || secondOctet > 127 ||
-      !certPath || !keyPath || !configPath) {
+      !certPath || !keyPath || !configPath || (mode && mode !== '--check')) {
     throw Error('Supply the Mac Tailscale IPv4 address, TLS certificate, TLS key and isolated config.');
   }
   const config = loadLocalConfig(resolve(configPath));
@@ -26,6 +26,10 @@ async function start() {
   const application = makePrivateSessionPreview({
     project, previewPort: 5313, serveWorkspace: true, allowTaskWorkspace: true,
     allowTaskRead: true, allowTaskCreate: true, allowProjects: true,
+    allowBriefRead: true, allowSearch: true, allowTaskPriorityLists: true,
+    allowTaskPriority: true, allowSearchDates: true, allowUndatedTasks: true,
+    allowTaskEdit: true, allowTaskDescriptionEdit: true,
+    allowTaskCompletion: true, allowTaskReopen: true,
     allowProjectTaskLinks: true, allowProjectHierarchy: true,
   }, {
     projectRoot: fileURLToPath(new URL('../', import.meta.url)),
@@ -40,6 +44,11 @@ async function start() {
   });
   const preview = createHttpsPrivateWorkspacePreview({origin, application});
   const listener = createServer({cert, key}, preview.handle);
+  if (mode === '--check') {
+    await preview.dispose();
+    console.log('R15 isolated preview configuration and TLS files verified.');
+    return;
+  }
   listener.once('error', error => {
     process.stderr.write(`R15 direct TLS listener failed (${error.code ?? 'unknown'}).\n`);
     process.exitCode = 1;
