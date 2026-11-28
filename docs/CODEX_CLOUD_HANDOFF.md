@@ -909,3 +909,18 @@ Household and rejects surplus response fields. All 19 focused local
 checks passed. The Daily Brief still needs to resolve the viewer's current
 lock state on the server, pass that scope to the adapter, and wire up the
 Household selector. The draft is local only.
+
+R16 Step 7 rerun passed all 19 focused local API, Household policy, Hub
+and Brief HTTP checks at `c3d697f`. The private session handler in this
+checkout does not yet include the R13 lock implementation. Wire the
+Household adapter into the integrated lock-aware handler before exposing
+it in the Brief. Section eligibility must come from current server lock
+state and be intersected with the SQL membership and section grants.
+
+The Work shift browser case at `c3d697f` first found port 5316 in use.
+A retry started the fixture and found both cases, but macOS Mach port
+error 1100 stopped Chromium before assertions. Native rerun:
+
+```sh
+cd ~/Developer/Curated-Chaos/.local/r14-release-integration && npm run test:browser -- --grep 'opens the exact saved Work shift'
+```
