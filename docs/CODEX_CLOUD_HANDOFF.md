@@ -502,3 +502,17 @@ Sam reported both named project-template browser cases passing in Mac
 Terminal on checkpoint `9245472`. Desktop and mobile Chromium verified
 that a named template survives reload and creates a new Planned project
 through a separate approval. This closes R14 Step 3 local acceptance.
+
+### R14 combined template acceptance
+
+The named library recorded above resolves the earlier implementation
+gap. On `387c44a`, 31 focused template and project panel checks passed.
+The named browser results on `9245472` carry forward because only handoff
+documentation changed. The shared project panel changed since `de50e93`,
+so the existing-project template still needs its two browser cases on the
+combined candidate. The four-case combined rerun could not launch
+Chromium in this environment (macOS Mach permission error 1100).
+
+```sh
+cd ~/Developer/Curated-Chaos/.local/r14-release-integration && npm run test:browser -- --grep 'a private project template'
+```

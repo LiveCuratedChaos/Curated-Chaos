@@ -1185,8 +1185,11 @@ Acceptance: Calendar search/workspace/filter, event create/edit, and client suit
 
 ### R14 Step 4 templates
 
-Partial. The integrated candidate at `459d050` passed 190 focused checks.
-Mac Terminal passed both existing-project template cases in desktop and
-mobile Chromium at `de50e93` (user-reported), which differs from
-`459d050` only in checklist and handoff documentation. The dedicated
-named project-template library remains open.
+The named project-template library is implemented. Desktop and mobile
+Chromium passed the named template workflow in Mac Terminal on `9245472`
+(user-reported). The existing-project template passed on `de50e93`,
+before the shared project panel changed. On `387c44a`, 31 focused
+project and list template checks passed. The combined four-case Chromium
+rerun stopped at launch with macOS Mach permission error 1100. The
+existing-project template browser regression check remains open on this
+candidate. R14 release acceptance remains pending.
