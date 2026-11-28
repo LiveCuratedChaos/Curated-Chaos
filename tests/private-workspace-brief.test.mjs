@@ -140,3 +140,14 @@ test('Brief storage projects the saved event category and discards unrelated val
  const saved=await api.listPrivateBriefRecords('fictional-token',owner);
  assert.deepEqual(saved.map(record=>record.payload.calendarCategory),['Work Shift',undefined,undefined]);
 });
+
+test('a saved Work shift keeps the combined Brief and sparse widget sources valid',async()=>{
+ const {verifyCurationWidgetSources}=await import('../src/private-curation-sources.mjs');
+ const shift=row('event');
+ shift.payload.calendarCategory='Work Shift';
+ const result=privateWorkspaceBrief({rows:[shift],ownerId:owner,now,
+  selectedDay:shift.payload.day,includeWidgetSections:true,includeWidgetSources:true});
+ assert.equal(result.eventsToday[0].workShift,true);
+ assert.equal(result.widgetSources.schedule.all.rows[0].workShift,undefined);
+ assert.doesNotThrow(()=>verifyCurationWidgetSources(result.widgetSources));
+});

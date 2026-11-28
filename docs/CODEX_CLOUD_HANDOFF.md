@@ -954,3 +954,12 @@ heading, creates the shift on that Brief, and verifies the confirmed
 save before asserting exactly one row and opening the original.
 Syntax and diff checks passed. Browser acceptance still needs the
 native rerun.
+
+Both native Work shift snapshots confirmed the event save and exposed
+the refresh error: “Permitted sparse widget titles required.” The
+Work shift marker was emitted in the shared schedule widget projection
+as well as the Daily Brief event projection. The strict widget verifier
+rejected that extra field and prevented the Brief from loading. The
+marker is now confined to Brief event rows. The regression exercises
+the combined projection and widget verifier. All 357 focused checks
+passed. Desktop and mobile browser acceptance still needs a native run.
