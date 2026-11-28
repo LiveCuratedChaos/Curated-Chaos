@@ -110,3 +110,19 @@ installed scoped SQL and Documents constraint and that authenticated
 clients lack permission to grant unlocks. The earlier selection was
 removed from the UI. A direct hosted response to an earlier token
 was not captured in this browser run.
+
+## Hosted stale-selection verification
+
+Sam reported the passing Mac Terminal run of
+`tools/verify-r13-hosted-relock.mjs` at `eb18bfd` against the isolated
+HTTPS preview on port 5343 and Supabase test project
+`raiuyopzigtkorijzdrz`. The preview launcher checkpoint is `38e43f8`.
+The installed scoped-search SQL was applied from the reviewed file with
+SHA-256 `1fe8f5cc046cf9e31aefc16e4095f2d48f20290e7920a63fe42cf7cd842e2579`.
+
+The verifier confirmed the disposable account, fresh authenticator
+unlock and original fictional note text. Original open returned HTTP
+200 and relock returned HTTP 200. The same earlier selection returned
+HTTP 409 without source data. A fresh search returned zero results.
+This closes the isolated hosted scoped-search relock check for this
+candidate. Final R13 release acceptance remains separate.
