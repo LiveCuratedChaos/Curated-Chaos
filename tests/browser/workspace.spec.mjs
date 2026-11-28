@@ -240,7 +240,9 @@ test('Daily Brief links opened finance copies and pending event review',async({p
  const summary=page.locator('#private-brief-narrative');
  const account=summary.getByRole('link',{name:'View saved financial accounts',exact:true});
  const transaction=summary.getByRole('link',{name:'View saved financial transactions',exact:true});
- const selectedDay=await page.getByLabel('Brief date',{exact:true}).inputValue();
+ const date=page.getByLabel('Brief date',{exact:true});
+ await expect(date).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+ const selectedDay=await date.inputValue();
  let accountReads=0,transactionReads=0;
  const snapshot=()=>({readOnly:true,snapshot:true,providerRead:false,currency:'USD',
   checkedAt:new Date().toISOString(),expiresAt:Date.now()+60000});

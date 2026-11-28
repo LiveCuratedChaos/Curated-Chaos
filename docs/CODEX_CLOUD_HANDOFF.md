@@ -853,3 +853,14 @@ before any assertions. Browser verification remains open.
 ```sh
 cd ~/Developer/Curated-Chaos/.local/r14-release-integration && npm run test:browser -- tests/browser/workspace.spec.mjs -g 'links opened finance|saved School section contributes'
 ```
+
+The Finance and Pending Approvals browser test now waits for the Brief
+date before seeding its selected-day transaction. All 346 focused
+narrative and controller checks passed on `8b04067`. Playwright
+discovered four Finance, Pending Approvals, and School cases across
+desktop and mobile Chromium. The sandbox retry hit macOS Mach error
+1100 before browser assertions. The native rerun command above applies.
+
+The existing Household Hub draft provides membership-filtered choices
+and aggregate counts. Step 7 needs permission-filtered records for a
+selected date, so aggregate counts alone cannot supply the Household Brief.
