@@ -556,3 +556,9 @@ Physical iPhone Safari verification at `8a8eb01` covers using an existing
 project as a template. The source remained Active with its original open
 task linked, and the separately approved Planned project had zero links.
 This device evidence predates the dedicated named-template library.
+
+Sam reported both requested existing-project template Chromium cases
+passing in Mac Terminal, covering desktop and mobile. The report did
+not include the checkout SHA. Together with the named template passes,
+this closes the local Step 4 template verification. Hosted acceptance
+and confirmation of the final release revision remain pending.

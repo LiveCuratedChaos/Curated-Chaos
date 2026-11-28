@@ -1190,6 +1190,7 @@ Chromium passed the named template workflow in Mac Terminal on `9245472`
 (user-reported). The existing-project template passed on `de50e93`,
 before the shared project panel changed. On `387c44a`, 31 focused
 project and list template checks passed. The combined four-case Chromium
-rerun stopped at launch with macOS Mach permission error 1100. The
-existing-project template browser regression check remains open on this
-candidate. R14 release acceptance remains pending.
+rerun stopped at launch with macOS Mach permission error 1100. Sam subsequently reported both requested Mac Terminal Chromium
+cases passing, closing the local existing-project template rerun. The
+Terminal output did not include the checkout SHA. R14 release acceptance
+remains pending.
