@@ -301,6 +301,20 @@ test('reviewed Brief layout persists order and presentation without changing sou
  for(let n=0;n<6;n++)click('[data-brief-layout-up]',{briefLayoutUp:'notes'});s.events.input({target:{name:'brief-layout-display-dueTasks',value:'hidden'}});s.events.input({target:{name:'brief-layout-display-completedTasks',value:'expanded'}});assert.match(s.root.innerHTML,/Fictional task &lt;script&gt;/);assert.equal(writes,0);
  click('#private-brief-layout-review');for(let n=0;n<4;n++)await turn();assert.match(s.root.innerHTML,/Review Daily Brief layout/);assert.equal(writes,0);click('#private-brief-layout-approve');for(let n=0;n<8;n++)await turn();assert.equal(writes,1);assert.equal(s.state.briefLayout.sections[0].id,'notes');assert.match(s.root.innerHTML,/<h2>Recent note titles<\/h2>/);assert.doesNotMatch(s.root.innerHTML,/Fictional task &lt;script&gt;|<h2>Due and overdue tasks<\/h2>/);assert.match(s.root.innerHTML,/<h2>Completed tasks<\/h2>/);
  click('#private-brief-refresh');for(let n=0;n<6;n++)await turn();assert.doesNotMatch(s.root.innerHTML,/<h2>Due and overdue tasks<\/h2>/);assert.match(s.root.innerHTML,/Fictional private note/);assert.equal(writes,1);
+ click('#private-brief-layout-open');for(let n=0;n<4;n++)await turn();
+ s.events.input({target:{name:'brief-layout-display-completedTasks',value:'hidden'}});
+ click('#private-brief-layout-review');for(let n=0;n<4;n++)await turn();
+ click('#private-brief-layout-approve');for(let n=0;n<8;n++)await turn();
+ assert.equal(writes,2);assert.doesNotMatch(s.root.innerHTML,/<h2>Completed tasks<\/h2>|id="private-completed-tasks"/);
+
+ click('#private-brief-layout-open');for(let n=0;n<4;n++)await turn();
+ click('#private-brief-layout-defaults');
+ assert.equal(writes,2);assert.doesNotMatch(s.root.innerHTML,/<h2>Due and overdue tasks<\/h2>/);
+ click('#private-brief-layout-review');for(let n=0;n<4;n++)await turn();
+ click('#private-brief-layout-approve');for(let n=0;n<8;n++)await turn();
+ assert.equal(writes,3);assert.deepEqual(s.state.briefLayout,defaultBriefLayout());
+ assert.match(s.root.innerHTML,/<details class="panel" id="private-completed-tasks"\s*>/);
+ assert.ok(s.root.innerHTML.indexOf('<h2>Due and overdue tasks</h2>')<s.root.innerHTML.indexOf('<h2>Recent note titles</h2>'));
 });
 test('Brief layout can hide projects without querying that optional source and malformed settings do not reveal default sections',async t=>{
  const s=await setup(t,{allowBriefLayout:true,allowProjects:true});const layout=defaultBriefLayout();layout.sections.find(s=>s.id==='projects').display='hidden';s.state.briefLayout=layout;let projectReads=0;s.client.projectOverview=async()=>{projectReads++;throw Error('Hidden source should not be read');};s.events.click({target:{closest:q=>q==='#private-brief-refresh'?{}:null}});for(let n=0;n<6;n++)await turn();assert.equal(projectReads,0);assert.doesNotMatch(s.root.innerHTML,/Current private projects/);assert.match(s.root.innerHTML,/Fictional task &lt;script&gt;/);
@@ -1420,4 +1434,46 @@ test('Daily Brief links open saved financial copies without exposing account det
  click('#private-finance-hide');
  assert.doesNotMatch(summary.innerHTML,/href="#private-saved-finance-panel"/);
  assert.equal(reads,1);
+});
+
+test('the visible Daily Brief refreshes once after 7 a.m. New York time',async t=>{
+ let now=Date.parse('2026-11-09T11:59:00Z');
+ const s=await setup(t,{clock:()=>now});
+ await s.tick();
+ assert.equal(s.state.reads,1);
+ now+=60000;
+ await s.tick();
+ await s.tick();
+ assert.equal(s.state.reads,2);
+});
+
+test('Daily Brief defers same-account change notices while a control has focus',async t=>{
+ const channel={postMessage(){},close(){}};
+ const s=await setup(t,{channel});
+ channel.onmessage({data:{type:'brief-records-updated',owner:'different-account'}});
+ await s.tick();
+ assert.equal(s.state.reads,1);
+ s.document.activeElement={closest:()=>({})};
+ const owner=(await s.client.status()).user.id;
+ channel.onmessage({data:{type:'brief-records-updated',owner}});
+ await s.tick();
+ assert.equal(s.state.reads,1);
+ s.document.activeElement=null;
+ await s.tick();
+ await s.tick();
+ assert.equal(s.state.reads,2);
+});
+
+test('saved manual-only refresh preferences suppress both automatic triggers',async t=>{
+ let now=Date.parse('2026-11-09T11:59:00Z');
+ const channel={postMessage(){},close(){}};
+ const layout={...defaultBriefLayout(),schemaVersion:7,refresh:{morning:false,recordChanges:false}};
+ const s=await setup(t,{channel,clock:()=>now,allowBriefLayout:true,initialBriefLayout:layout});
+ now+=60000;
+ channel.onmessage({data:{type:'brief-records-updated',owner:(await s.client.status()).user.id}});
+ await s.tick();
+ assert.equal(s.state.reads,1);
+ s.events.click({target:{closest:selector=>selector==='#private-brief-refresh'?{}:null}});
+ await turn();
+ assert.equal(s.state.reads,2);
 });

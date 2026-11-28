@@ -1292,3 +1292,9 @@ broader release acceptance remain pending.
 R16 and R17 remain Partial. The [cross-chat handoff](CODEX_CLOUD_HANDOFF.md#november-28-cross-chat-integration)
 tracks the tested revisions and remaining acceptance for R16's hosted
 lock flow and R17 Steps 1–4.
+### R17 Step 4 section layout
+
+Local acceptance complete. Reviewed section order and presentation
+persist, completed tasks support expanded, hidden and collapsed views,
+and reviewed reset restores the default order and collapsed completed
+tasks. All 454 focused checks passed. See the handoff for browser status.
