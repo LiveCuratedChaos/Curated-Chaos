@@ -1227,3 +1227,12 @@ expiry fixes. The approved replacement candidate is `8f15e65`, the
 revision tested on iPhone. All four fictional fixtures were recoverably
 removed and have zero active links. Sam confirmed the exact R15 release revision
 `8f15e65aa8604ee44937363980c81a78fbe2d86b`. See `PROJECT_HIERARCHY.md`.
+
+### R16 selected-date recovery verification
+
+The selected-date check is complete on this integration checkout. The
+controller rejects a response for the wrong date and requests the same
+selected date when Fetch latest is used. The new regression covers both
+steps. All 24 focused date and week checks also passed. The saved handoff
+reports earlier desktop and mobile Chromium passes for this workflow.
+Overall R16 remains Partial for broader Daily Brief scope.

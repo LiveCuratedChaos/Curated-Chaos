@@ -1273,3 +1273,24 @@ test('permanent note deletion needs explicit review and an ephemeral authenticat
  assert.match(s.root.innerHTML,/Note and saved versions permanently deleted/);
  assert.doesNotMatch(s.root.innerHTML,/123456|Fictional &lt;note&gt;/);
 });
+
+test('Daily Brief rejects a wrong selected day and fetches the same day again', async t => {
+ const s = await setup(t,{allowBriefDates:true,clock:()=>weekInstant});
+ const original = s.client.brief;
+ const requests = [];
+ s.client.brief = async day => {
+  requests.push(day);
+  const result = await original(day);
+  return {...result, day:requests.length === 1 ? data.day : day,
+   selectedDate:true,currentRecords:true};
+ };
+ const click = id => s.events.click({target:{closest:selector=>selector===id?{}:null}});
+ click('#private-brief-previous-day');
+ for(let n=0;n<6;n++)await turn();
+ assert.deepEqual(requests,['2026-11-08']);
+ assert.match(s.root.innerHTML,/The selected Brief date could not be verified/);
+ click('#private-brief-refresh');
+ for(let n=0;n<6;n++)await turn();
+ assert.deepEqual(requests,['2026-11-08','2026-11-08']);
+ assert.doesNotMatch(s.root.innerHTML,/The selected Brief date could not be verified/);
+});
