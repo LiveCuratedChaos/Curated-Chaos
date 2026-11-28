@@ -144,3 +144,14 @@ passed, including the Documents lock. Playwright discovered eight
 desktop and mobile cases for document reopening, scoped search,
 cross-tab relock, and interpreted search, but macOS blocked Chromium
 startup before any case executed. Final browser sign-off remains open.
+
+## Final browser acceptance
+
+Sam reported all eight selected desktop and mobile Chromium cases
+passed in Mac Terminal. The clean checkout's saved Playwright result
+reports passed with zero failed test IDs. The run used b510024, whose
+only change from owner-approved candidate 729466f is this handoff.
+The run covered original document reopening, scoped search, cross-tab
+relock, and interpreted title search. R13 acceptance is complete on
+729466f with the earlier focused HTTP/SQL, isolated HTTPS, and physical
+iPad evidence recorded above.
