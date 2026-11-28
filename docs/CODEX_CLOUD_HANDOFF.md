@@ -864,3 +864,10 @@ desktop and mobile Chromium. The sandbox retry hit macOS Mach error
 The existing Household Hub draft provides membership-filtered choices
 and aggregate counts. Step 7 needs permission-filtered records for a
 selected date, so aggregate counts alone cannot supply the Household Brief.
+
+The rerun at `ff0b312` discovered all four Finance, Pending Approvals,
+and School cases. All four stopped at Chromium startup with macOS
+Mach port permission error 1100 before running assertions. The Mac
+Terminal command above targets this exact set. The Household Hub SQL
+currently returns section/type aggregates and viewer-owned counts. It
+does not return selected-date records or original-record selections.
