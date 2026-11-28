@@ -180,3 +180,18 @@ was refused as a cycle. No pre-existing task or project was changed.
 The two fixtures and their link remain for the next test. Second-master
 refusal, unlink/reparent, original-task opening, progress deduplication
 and fixture cleanup are pending on the physical device.
+
+Physical iPhone Safari follow-up on preview transport checkpoint
+`476513d89b478092d94f01ab3cee98d2663996bf`: After Safari reload, Master A
+still showed Child as linked. Master B refused the second master before
+approval. Reviewed unlink from A and link to B both saved. Created
+`Fictional R15 Mirror Shared Task` and linked it directly to B. The
+save was acknowledged, but the automatic task-list refresh and retry
+from the same Project tasks panel reported a changed project, task or
+review. Refreshing Projects and reopening B confirmed the link persisted.
+Opening the original task showed its read-only details and direct
+progress showed 0 of 1 complete. No pre-existing records were changed.
+
+The stale task-panel refresh remains a defect to investigate. The
+second task link under Child, inclusive progress deduplication and
+fixture cleanup still need physical-device verification.
