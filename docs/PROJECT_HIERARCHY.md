@@ -167,3 +167,16 @@ existing Serve rule on 8443 remains separate. All 28 HTTPS workspace
 tests passed, including reviewed hierarchy structure and rejection of
 forwarded requests. Live listener and physical-device results are
 pending Mac Terminal startup with the tailnet certificate.
+
+#### Physical iPhone Safari progress
+
+On the isolated tailnet preview, Sam confirmed the account contained
+fictional data only. Physical iPhone Safari through Mirroring opened
+the saved Projects panel after sign-in. Two new fictional projects
+(`Fictional R15 Mirror Master A` and `Fictional R15 Mirror Child`) saved
+through explicit review. The reviewed child link saved, the structure
+showed one subproject after a fresh fetch, and an attempted reverse link
+was refused as a cycle. No pre-existing task or project was changed.
+The two fixtures and their link remain for the next test. Second-master
+refusal, unlink/reparent, original-task opening, progress deduplication
+and fixture cleanup are pending on the physical device.
