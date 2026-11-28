@@ -1286,3 +1286,9 @@ Playwright recorded no failures. The private Work shift passed on
 desktop and mobile in the preceding native run on `33d77f6`.
 Step 7 local acceptance is complete. The hosted SQL update and
 broader release acceptance remain pending.
+
+### November 28 cross-chat evidence
+
+R16 and R17 remain Partial. The [cross-chat handoff](CODEX_CLOUD_HANDOFF.md#november-28-cross-chat-integration)
+tracks the tested revisions and remaining acceptance for R16's hosted
+lock flow and R17 Steps 1–4.

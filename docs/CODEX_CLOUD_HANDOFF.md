@@ -1114,3 +1114,23 @@ before assertions. Native acceptance:
 ```sh
 cd ~/Developer/Curated-Chaos/.local/r14-release-integration && npm run test:browser -- --grep 'reviewed narrative preferences'
 ```
+
+## November 28 cross-chat integration
+
+This chat owns the combined release checklist and handoff. The Mac
+integration baseline is `979cd0d`. The four shared links are snapshots.
+Record new worker evidence with its tested revision and environment.
+
+| Worker | Latest evidence | Remaining |
+| --- | --- | --- |
+| [iPhone Zoom Test](https://chatgpt.com/share/6b0b53c5-6e50-83ea-a0e3-74089def01f9) | R16 local desktop and mobile Chromium passed for Work shift opening, Household/date switching and discarding counts after relock. Recorded at `7b1243d`. | R17 Step 4 has no agreed numbered scope in the snapshot. |
+| [Verification Gap Testing](https://chatgpt.com/share/6b0b53d7-e430-83e9-9b9e-8a765ac30362) | R17 Step 3, 409 focused checks passed for length, detail and tone at `979cd0d`. | Desktop and mobile Chromium stopped at macOS launch. |
+| [Report R53 status](https://chatgpt.com/share/6b0b53e7-9af0-83ea-ba0b-b869a6b861e6) | R17 Step 2, 99 focused checks passed for saved date views on `3f3a398`. Evidence from `828cc7b` is incorporated in this branch. | Desktop and mobile Chromium stopped at macOS launch. See [Step 2 verification](R17_STEP_2_VERIFICATION.md). |
+| [Finish R02 Mac Test](https://chatgpt.com/share/6b0b5407-cf14-83ea-95a3-7669c68abced) | Worker reports four local cross-tab Chromium cases for the R16 candidate at `ba46551`, recorded at `bafbe52`. R17 Step 1 report at `5ce1bc9` records a Detailed week inventory fix, 479 focused checks and four local Chromium cases. | The worker revisions are separate from the Mac baseline. Import and compare their changes before carrying the passes forward to the integrated revision. |
+
+R16 stays Partial. Isolated hosted SQL acceptance passed at `ae2e545`.
+Hosted browser acceptance at `3f3a398` verified the picker, locked
+exclusion and date refresh. The remaining hosted browser scenario is a
+positive unlocked count followed by relock in the same combined
+application and session. R17 stays Partial while the worker revisions
+and remaining browser checks are reconciled.
