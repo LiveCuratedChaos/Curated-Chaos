@@ -804,3 +804,23 @@ selected-date saved-email link prepared in `482553a`. Playwright's
 last-run record shows passed status with no failed test IDs. This closes
 local browser acceptance for the saved-email count, source link and hide
 behavior.
+
+### R16 combined source browser acceptance
+
+The desktop and mobile Chromium case for the selected-date saved email
+link now combines an unavailable School overview (fictional HTTP 503)
+with an explicitly opened email page. It opens the saved source, hides
+and reopens it, then advances the browser clock past the email expiry.
+It checks that the link clears while the selected date, saved task and
+School outage notice remain. All 401 focused local checks passed.
+Both browser cases stopped at macOS Mach port startup error 1100
+before running any assertions.
+
+```sh
+cd ~/Developer/Curated-Chaos/.local/r14-release-integration && npm run test:browser -- --grep 'Daily Brief links selected-date saved email'
+```
+
+Step 6 remains open for the remaining approved source summaries and
+their original links, including pending approvals and selected
+finance and School insights beyond the current saved overviews.
+Step 7 Household selection and release-revision verification remain open.

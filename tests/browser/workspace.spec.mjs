@@ -240,6 +240,12 @@ test('Daily Brief links selected-date saved email and clears it when hidden',asy
  const date=page.getByLabel('Brief date',{exact:true});
  await expect(date).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
  const day=await date.inputValue();
+ await page.clock.install();
+ await page.route('**/auth/workspace/school/overview',route=>route.fulfill({status:503,json:{error:'Fictional School source unavailable'}}));
+ await page.getByRole('button',{name:'Customize Daily Brief',exact:true}).click();
+ await page.getByLabel('School',{exact:true}).selectOption('expanded');
+ await page.getByRole('button',{name:'Review Brief layout',exact:true}).click();
+ await page.getByRole('button',{name:'Approve Brief layout',exact:true}).click();
  const summary=page.locator('#private-brief-narrative');
  const mail=page.locator('#private-saved-mail-panel');
  const fact=summary.getByRole('link',{name:'View saved email',exact:true});
@@ -256,7 +262,8 @@ test('Daily Brief links selected-date saved email and clears it when hidden',asy
    ],
   }});
  });
- await expect(summary).toBeVisible();
+ await expect(summary).toContainText('Saved School information is unavailable.');
+ await expect(page.getByText('Fictional plan for today',{exact:true})).toBeVisible();
  await expect(fact).toHaveCount(0);
  expect(reads).toBe(0);
  await mail.getByRole('button',{name:'View saved email',exact:true}).click();
@@ -268,6 +275,15 @@ test('Daily Brief links selected-date saved email and clears it when hidden',asy
  await mail.getByRole('button',{name:'Hide saved email',exact:true}).click();
  await expect(fact).toHaveCount(0);
  expect(reads).toBe(1);
+ await mail.getByRole('button',{name:'View saved email',exact:true}).click();
+ await expect(fact).toBeVisible();
+ await page.clock.fastForward(61000);
+ await expect(mail).toContainText('This temporary preview expired.');
+ await expect(fact).toHaveCount(0);
+ await expect(summary).toContainText('Saved School information is unavailable.');
+ await expect(date).toHaveValue(day);
+ await expect(page.getByText('Fictional plan for today',{exact:true})).toBeVisible();
+ expect(reads).toBe(2);
 });
 
 test('task edits preserve checklist state and remain unchanged until approval',async({page})=>{
