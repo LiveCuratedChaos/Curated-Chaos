@@ -1125,3 +1125,17 @@ nothing until approval. All 454 focused checks passed. The earlier
 fictional browser acceptance is recorded in PRIVATE_BRIEF_LAYOUT.md.
 A fresh Playwright run stopped while starting the local fixture, before
 browser assertions.
+
+### R17 Step 2 saved day and week views
+
+All 410 focused date, week, layout, storage and controller checks
+passed on `979cd0d`. The fictional browser case covers calendar-week
+navigation with Monday as the first weekday, reload of the saved
+rolling Detailed week and Monday preference, and reload after saving
+the default single-day view. The test waits for the initial date before
+using it. Both Chromium cases stopped before assertions with macOS
+Mach port error 1100. The native acceptance command is:
+
+```sh
+cd ~/Developer/Curated-Chaos/.local/r14-release-integration && npm run test:browser -- --grep 'saved strip and detailed week'
+```
