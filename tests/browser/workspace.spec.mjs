@@ -1133,3 +1133,31 @@ test('Daily Brief Routines opens the original and follows its next saved occurre
  await expect(date).toHaveValue(tomorrow);
  await expect(original).toContainText('Due');
 });
+
+test('a named project template survives reload and opens a separately reviewed project draft',async({page})=>{
+ await page.goto('/dev-tasks.html');
+ const button=name=>page.getByRole('button',{name,exact:true});
+ const title=page.getByLabel('Project title',{exact:true});
+ const details=page.getByLabel('Project details',{exact:true});
+ await button('View projects').click();
+ await button('Add a project').click();
+ await title.fill('Fictional independent project');
+ await details.fill('\nReusable project details');
+ await page.getByLabel('Project status',{exact:true}).selectOption('Active');
+ await page.getByLabel('Template name',{exact:true}).fill('Fictional recurring launch');
+ await button('Review saving as template').click();
+ await expect(page.getByRole('region',{name:'Review project template'})).toContainText('Fictional independent project');
+ await button('Approve template save').click();
+ await expect(page.getByText('Project template saved.',{exact:true})).toBeVisible();
+ await page.reload();
+ await button('View projects').click();
+ await expect(page.locator('li.item').getByText('Fictional independent project',{exact:true})).toHaveCount(0);
+ await button('Project templates').click();
+ await button('Fictional recurring launch').click();
+ await expect(title).toHaveValue('Fictional independent project');
+ await expect(details).toHaveValue('\nReusable project details');
+ await expect(page.getByLabel('Project status',{exact:true})).toHaveValue('Planned');
+ await button('Review project').click();
+ await button('Approve project save').click();
+ await expect(page.locator('li.item').filter({hasText:'Fictional independent project'})).toContainText('Planned');
+});

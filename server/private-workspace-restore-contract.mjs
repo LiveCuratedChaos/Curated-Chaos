@@ -1,3 +1,4 @@
+import {PROJECT_TEMPLATE_TYPE,projectTemplateRecord} from '../src/private-project-template-model.mjs';
 import {validateFavoriteItems,validateFavoriteMemberships,favoriteCollections} from './private-favorite-items.mjs';
 import {validateFavoritePages} from '../src/private-favorites.mjs';
 import {normalizeBriefPreferences} from '../src/dev-preferences-model.mjs';
@@ -147,6 +148,7 @@ export function supportsOrdinaryWorkspaceRestore(row,{manualFinanceKey=null}={})
    if(!keys(p,['fictional','title','filters','source','schemaVersion']))return false;
    privateSavedSearchState(row,row.owner_id);return true;
   }
+  if(row.item_type===PROJECT_TEMPLATE_TYPE){projectTemplateRecord(row,row.owner_id);return true;}
   if(row.item_type==='list_template'){privateListTemplateState(row,row.owner_id);return true;}
   if(row.item_type==='project'){privateProjectState(row,row.owner_id);return true;}
   if(row.item_type==='note')return row.section==='Personal Life'&&['manual-test','PRIVATE_COOKIE_NOTE_CREATE'].includes(row.origin)&&keys(p,['fictional','title','body','source'])&&p.source==='M0C_DEV_LOGIN_TEST'&&p.title.length<=120&&typeof p.body==='string'&&p.body.length<=100000;

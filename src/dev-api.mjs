@@ -1,3 +1,4 @@
+import {createPrivateProjectTemplateApi} from './private-project-template-api.mjs';
 import {createPrivateRecordVersionsApi} from './private-record-versions-api.mjs';
 import {createPrivateCommonTaskLinkApi} from './private-common-task-link-api.mjs';
 import {createPrivateSchoolRecordsApi} from './private-school-records-api.mjs';
@@ -78,7 +79,7 @@ export function createDevApi(config,fetcher=fetch,{timeoutMs=15000,includeAllDay
       {method:'POST',body:JSON.stringify({p_record:recordId,p_version:version,p_document_version:documentVersion,p_guide:guide})},token),
     ...createPrivateSchoolEditApi(request),
     ...createPrivateSchoolRecordsApi(request),
-    ...(includeCommonTaskLinks?createPrivateCommonTaskLinkApi(request):{}),...(includeProjectHierarchy?createPrivateProjectHierarchyApi(request):{}),...(documentStorage?{documentStorage:documentStorage(request)}:{}),...(manualFinanceStorage?manualFinanceStorage(request):{}),...(includeProjects?{...createPrivateProjectApi(request),...createProjectNoteApi(request)}:{}),...(includeProjectTaskLinks?createPrivateProjectTaskLinkApi(request):{}),
+    ...(includeCommonTaskLinks?createPrivateCommonTaskLinkApi(request):{}),...(includeProjectHierarchy?createPrivateProjectHierarchyApi(request):{}),...(documentStorage?{documentStorage:documentStorage(request)}:{}),...(manualFinanceStorage?manualFinanceStorage(request):{}),...(includeProjects?{...createPrivateProjectApi(request),...createProjectNoteApi(request),...createPrivateProjectTemplateApi(request)}:{}),...(includeProjectTaskLinks?createPrivateProjectTaskLinkApi(request):{}),
     ...(includeRecurringChores?createPrivateRecurringChoreApi(request,{allowCommonMemberships:includeCommonTaskLinks}):{}),
     ...createPrivateSavedSearchApi(request),
     async getPrivateRecordState(token,id,ownerId){if(!recoveryUuid(id))throw Error('Verified recovery item required.');return recoveryRows(await request(recoveryPath(ownerId)+'&id=eq.'+encodeURIComponent(id)+'&limit=2',{},token));},

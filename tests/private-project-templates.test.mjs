@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomBytes,randomUUID} from 'node:crypto';
+import {supportsOrdinaryWorkspaceRestore} from '../server/private-workspace-restore-contract.mjs';
+import {sealPrivateWorkspace,inspectPrivateWorkspace} from '../server/private-workspace-backup.mjs';
+import {PROJECT_TEMPLATE_TYPE,PROJECT_TEMPLATE_ORIGIN} from '../src/private-project-template-model.mjs';
+import {privateWorkspaceFixture} from './support/private-workspace-fixture.mjs';
+
+test('named project templates persist independently and create a separately reviewed project',async t=>{
+ const fixture=privateWorkspaceFixture(t,{allowProjects:true});
+ const first=fixture.tab(),second=fixture.tab();
+ await first.login();
+ await second.login();
+ const name='Fictional launch checklist';
+ const fields={name,title:'Fictional launch',description:'\nFirst step',section:'Work',separateRecurring:false};
+ assert.deepEqual((await first.client.listProjectTemplates()).templates,[]);
+ await assert.rejects(first.client.reviewProjectTemplate({...fields,projectToken:'a'.repeat(43)}));
+ const review=await first.client.reviewProjectTemplate(fields);
+ assert.deepEqual(review.fields,fields);
+ assert.deepEqual((await second.client.listProjectTemplates()).templates,[]);
+ await assert.rejects(second.client.saveProjectTemplate(review.reviewId));
+ assert.deepEqual(await first.client.saveProjectTemplate(review.reviewId),{saved:true});
+ await assert.rejects(first.client.saveProjectTemplate(review.reviewId));
+ const {templates:[selection]}=await second.client.listProjectTemplates();
+ assert.equal(selection.name,name);
+ await assert.rejects(first.client.readProjectTemplate(selection.selectionToken));
+ const selected=await second.client.readProjectTemplate(selection.selectionToken);
+ assert.deepEqual(selected.fields,fields);
+ const draft={title:selected.fields.title,description:selected.fields.description,section:selected.fields.section,separateRecurring:selected.fields.separateRecurring};
+ const filters={query:'',section:'all',status:'all',offset:0};
+ const before=await second.client.projectsList(filters);
+ const projectReview=await second.client.projectsReview({action:'create',fields:{...draft,status:'Planned'}});
+ assert.equal((await first.client.projectsList(filters)).matchCount,before.matchCount);
+ await second.client.projectsSave(projectReview.reviewId);
+ const created=(await first.client.projectsList(filters)).projects.find(row=>row.title===draft.title);
+ assert.equal(created.status,'Planned');
+ assert.deepEqual((await second.client.readProjectTemplate(selection.selectionToken)).fields,fields);
+});
+
+test('workspace archive preserves the independent template and refuses injected project links',()=>{
+ const ownerId=randomUUID(),stamp='2026-11-21T12:00:00.000Z',key=randomBytes(32);
+ const source={id:randomUUID(),owner_id:ownerId,household_id:null,visibility:'private',section:'Work',
+  item_type:PROJECT_TEMPLATE_TYPE,origin:PROJECT_TEMPLATE_ORIGIN,version:1,deleted_at:null,created_at:stamp,updated_at:stamp,
+  payload:{fictional:true,schemaVersion:1,name:'Fictional template',title:'Project title',
+   description:'\nPreserved details',section:'Work',separateRecurring:false}};
+ try{
+  const projectRef='fictional123';
+  const sealed=sealPrivateWorkspace({projectRef,ownerId,rows:[source],key,now:Date.parse(stamp),snapshotId:randomUUID()});
+  const {records:[record]}=inspectPrivateWorkspace(sealed.bytes,{projectRef,ownerId,key});
+  assert.deepEqual(record,source);
+  assert.equal(supportsOrdinaryWorkspaceRestore(record),true);
+  assert.equal(supportsOrdinaryWorkspaceRestore({...record,payload:{...record.payload,noteIds:[randomUUID()]}}),false);
+ }finally{key.fill(0);}
+});

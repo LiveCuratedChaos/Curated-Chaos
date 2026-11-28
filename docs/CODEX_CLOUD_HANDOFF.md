@@ -469,3 +469,27 @@ Mac Terminal follow-up (user-reported): both focused Chromium cases
 passed at `de50e93a6e90b859fe234ec56eb737be10b2e253`. The runtime and
 tests match `459d050`. This closes the integrated browser rerun for the
 existing-project template workflow.
+
+### R14 Step 3 named project templates
+
+The private Projects screen now saves a named template from the project
+editor through an explicit template approval. The library stores its own
+owner-private record with a name, project title, details, area and recurring
+progress preference. Choosing a template opens a new Planned project draft
+with the ordinary project approval. Source identities, linked records and
+specialized project metadata are excluded. The archive contract recognizes
+the new record type.
+
+167 focused checks passed, including signed-in template persistence across
+browser sessions, review replay refusal, separately approved project
+creation, editor behavior and encrypted archive round-trip. The new desktop
+and mobile Chromium cases were discovered. Both stopped before execution
+because macOS denied the sandboxed browser launch (Mach error 1100).
+
+From the integration checkout in Mac Terminal:
+
+```sh
+npm run test:browser -- --grep 'a named project template'
+```
+
+Hosted and final release revision acceptance remain pending.

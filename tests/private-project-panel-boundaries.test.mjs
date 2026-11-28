@@ -1,10 +1,10 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {createPrivateProjectPanel} from '../src/private-project-panel.mjs';
 const now=Date.parse('2026-11-17T12:00:00Z'),projectToken='p'.repeat(43),turn=()=>new Promise(r=>setImmediate(r));
-function setup(t){let allowed=true,clock=now;const changes=[],calls={list:0,read:0,review:0,save:0,cancel:0};
+function setup(t,templates={}){let allowed=true,clock=now;const changes=[],calls={list:0,read:0,review:0,save:0,cancel:0};
  const summary={projectToken,title:'Fictional project',section:'Work',status:'Active'},fields={title:summary.title,description:'Exact fictional\n<details>',section:'Work',status:'Active',separateRecurring:true};
  const response={projects:[summary],query:'',section:'all',status:'all',matchCount:1,offset:0,limit:50,viewId:'v'.repeat(43),expiresAt:now+300000};
- const client={async projectsList(v){calls.list++;return{...response,query:v.query,section:v.section,status:v.status,offset:v.offset};},async projectsRead(){calls.read++;return{...fields,projectToken,expiresAt:now+300000};},async projectsReview(v){calls.review++;this.lastCareer=v.fields.career;this.lastFields=v.fields;this.lastReview=v;return{...v.fields,action:v.action,reviewId:'r'.repeat(43),expiresAt:now+300000};},async projectsSave(){calls.save++;return{saved:true};},async projectsCancel(){calls.cancel++;return{cancelled:true};}};
+ const client={...templates,async projectsList(v){calls.list++;return{...response,query:v.query,section:v.section,status:v.status,offset:v.offset};},async projectsRead(){calls.read++;return{...fields,projectToken,expiresAt:now+300000};},async projectsReview(v){calls.review++;this.lastCareer=v.fields.career;this.lastFields=v.fields;this.lastReview=v;return{...v.fields,action:v.action,reviewId:'r'.repeat(43),expiresAt:now+300000};},async projectsSave(){calls.save++;return{saved:true};},async projectsCancel(){calls.cancel++;return{cancelled:true};}};
  const panel=createPrivateProjectPanel({client,clock:()=>clock,canUse:()=>allowed,onChange:f=>changes.push(f)});t.after(()=>panel.dispose());
  const click=(selector,dataset={})=>panel.click({target:{closest:s=>s===selector?{dataset}:null}}),input=(name,value)=>panel.input({target:{name,value}}),submit=()=>panel.submit({target:{id:'private-project-editor'},preventDefault(){}});
  async function draft(){click('#private-projects-open');await turn();click('#private-project-new');input('project-title','Fictional retained new project');input('project-description','Retained exact\n<draft>');submit();await turn();}
@@ -83,4 +83,41 @@ test('using a project as a template only prepares a reviewed new project',async 
  s.click('#private-project-save');
  await turn();
  assert.equal(s.calls.save,1);
+});
+
+test('named project templates use separate approvals and restore only the reviewed project fields',async t=>{
+ const expiresAt=now+300000,selectionToken='t'.repeat(43),reviewId='r'.repeat(43);
+ let fields,saved=false;
+ const s=setup(t,{
+  async listProjectTemplates(){return {templates:saved?[{name:fields.name,selectionToken}]:[],expiresAt};},
+  async reviewProjectTemplate(value){fields=value;return {fields,reviewId,expiresAt};},
+  async saveProjectTemplate(id){assert.equal(id,reviewId);saved=true;return {saved:true};},
+  async readProjectTemplate(id){assert.equal(id,selectionToken);return {fields,expiresAt};}
+ });
+ s.click('#private-projects-open');
+ await turn();
+ s.click('[data-private-project-template]',{privateProjectTemplate:projectToken});
+ await turn();
+ s.panel.submit({target:{id:'private-project-template-form',elements:{name:{value:'Fictional reusable template'}}},preventDefault(){}});
+ await turn();
+ assert.match(s.panel.render(),/Approve template save/);
+ assert.equal(saved,false);
+ s.submit();
+ await turn();
+ assert.equal(s.calls.review,0);
+ s.click('#private-project-template-save');
+ await turn();
+ assert.equal(saved,true);
+ assert.equal(s.calls.save,0);
+ s.click('#private-project-discard');
+ await turn();
+ s.click('#private-project-templates');
+ await turn();
+ assert.match(s.panel.render(),/Fictional reusable template/);
+ s.click('[data-use-named-template]',{useNamedTemplate:selectionToken});
+ await turn();
+ s.submit();
+ await turn();
+ assert.deepEqual(s.client.lastReview,{action:'create',fields:{...s.fields,status:'Planned'}});
+ assert.equal(s.calls.save,0);
 });

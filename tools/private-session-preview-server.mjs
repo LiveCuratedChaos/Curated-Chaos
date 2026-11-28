@@ -85,6 +85,7 @@ function fixtureApi({fixtureSavedMail=[],fixtureSavedTransactions=[],undated=fal
  ].map(row=>({...row,owner_id:ownerId,household_id:null,visibility:'private',section:'School',item_type:'school_fixture',origin:'M2E_SCHOOL_QA',version:1,created_at:createdAt,updated_at:createdAt,deleted_at:null})):[];
  const schoolVersions=[];
  function captureSchoolVersion(row){if(history)schoolVersions.push({id:randomUUID(),owner_id:ownerId,record_id:row.id,source_version:row.version,item_type:row.item_type,operation:'UPDATE',captured_at:new Date().toISOString(),snapshot:structuredClone(row)});}
+ const projectTemplateRows=[];
  const widgetLayoutRows=[],projectRows=[],projectLinkRows=[],projectHierarchyRows=[],savedSearchRows=[],commonTaskLinks=[];
  const deletedStates=new Map();function records(includeDeleted=false){const day=briefDateInZone(Date.now(),'America/New_York');const current=[...['task','note','event'].map((type,i)=>({id:['cccccccc-cccc-4ccc-8ccc-cccccccccccc','dddddddd-dddd-4ddd-8ddd-dddddddddddd','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'][i],owner_id:ownerId,household_id:null,visibility:'private',section:type==='note'?'Personal Life':type==='event'?'Calendar':taskSection,item_type:type,origin:['PRIVATE_COOKIE_TASK_CREATE','PRIVATE_COOKIE_NOTE_CREATE','PRIVATE_COOKIE_EVENT_CREATE'][i],version:i===0?taskVersion:i===1?noteVersion:eventVersion,deleted_at:null,created_at:createdAt,updated_at:i===0?taskUpdated:i===1?noteUpdated:eventUpdated,payload:i===0&&taskPayload?structuredClone(taskPayload):i===1&&notePayload?structuredClone(notePayload):i===2&&eventPayload?structuredClone(eventPayload):{fictional:true,title:['Fictional plan for today','Fictional planning note','Fictional check-in'][i],day,done:i===0?taskDone:false,time:'10:30',...(i===0?{description:'Fictional task details for a quiet morning.',subtasks:[{id:'11111111-1111-4111-8111-111111111111',title:'Fictional first step',done:true},{id:'22222222-2222-4222-8222-222222222222',title:'Fictional next step',done:false}]}:{}),body:'Fictional note text. Plan a quiet morning. <script>Never execute note text.</script>'}})),...addedTasks,...addedNotes,...addedEvents];return current.map(row=>({...row,deleted_at:deletedStates.get(row.id)??null})).filter(row=>includeDeleted||row.deleted_at===null);}
  addedTasks.push(...(undated?[{id:'abababab-abab-4bab-8bab-abababababab',owner_id:ownerId,household_id:null,visibility:'private',section:'Personal Life',item_type:'task',version:1,deleted_at:null,created_at:createdAt,updated_at:createdAt,payload:{fictional:true,title:'Fictional unscheduled planning',day:null,done:false,priority:'High',description:'Fictional undated instructions.',subtasks:[{id:'acacacac-acac-4cac-8cac-acacacacacac',title:'Fictional undated first step',done:false}]}}]:[]));
@@ -274,6 +275,14 @@ function fixtureApi({fixtureSavedMail=[],fixtureSavedTransactions=[],undated=fal
   if(!active.has(token)||!note||!project||note.owner_id!==ownerId||note.version!==v.noteVersion||project.version!==v.projectVersion)throw Error('Work project or note changed.');
   const row={...project,payload:linkedNotePayload(project,v.noteId,v.linked),version:project.version+1,updated_at:new Date().toISOString()};
   captureSchoolVersion(project);projectRows[index]=row;return structuredClone(row);
+ },
+ listProjectTemplates:async(token,owner)=>active.has(token)&&owner===ownerId?structuredClone(projectTemplateRows):[],
+ getProjectTemplate:async(token,owner,id)=>active.has(token)&&owner===ownerId?structuredClone(projectTemplateRows.filter(row=>row.id===id)):[],
+ addProjectTemplate:async(token,record)=>{
+  if(!active.has(token)||record.owner_id!==ownerId||projectTemplateRows.some(row=>row.id===record.id))throw Error('Fictional template insert refused.');
+  const row={...structuredClone(record),version:1,deleted_at:null};
+  projectTemplateRows.push(row);
+  return [structuredClone(row)];
  },
  listPrivateProjects:async(token,owner,{applications=false,careerGoals=false}={})=>{
   if(!active.has(token)||owner!==ownerId)return [];
