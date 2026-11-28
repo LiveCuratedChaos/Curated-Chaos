@@ -464,3 +464,8 @@ existing-project template cases on this candidate from Mac Terminal:
 ```sh
 cd ~/Developer/Curated-Chaos/.local/r14-release-integration && npm run test:browser -- --grep 'a private project template'
 ```
+
+Mac Terminal follow-up (user-reported): both focused Chromium cases
+passed at `de50e93a6e90b859fe234ec56eb737be10b2e253`. The runtime and
+tests match `459d050`. This closes the integrated browser rerun for the
+existing-project template workflow.

@@ -1186,7 +1186,7 @@ Acceptance: Calendar search/workspace/filter, event create/edit, and client suit
 ### R14 Step 4 templates
 
 Partial. The integrated candidate at `459d050` passed 190 focused checks.
-Desktop and mobile Chromium passed the existing-project template workflow
-on `4f8d1eb`. The integrated candidate's browser rerun was blocked before
-page execution by macOS Mach port permission error 1100. The dedicated
+Mac Terminal passed both existing-project template cases in desktop and
+mobile Chromium at `de50e93` (user-reported), which differs from
+`459d050` only in checklist and handoff documentation. The dedicated
 named project-template library remains open.
