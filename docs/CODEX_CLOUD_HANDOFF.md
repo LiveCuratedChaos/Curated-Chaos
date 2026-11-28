@@ -758,3 +758,12 @@ rows in the selected-day and upcoming Brief sections. Each shift keeps
 its original event selection and contributes once to the event count.
 Other category labels and event details are excluded from this marker.
 All 381 focused Brief, controller, narrative and week tests passed.
+
+### R16 Step 6 saved Work shifts
+
+Today's and upcoming event lists label confirmed saved Work Shift
+categories. The existing event row supplies the time, original
+selection and count. Titles alone do not classify an event as a shift.
+All 382 focused storage, Brief, controller, narrative and week checks
+passed. Broader source coverage and Household release verification
+remain open.
