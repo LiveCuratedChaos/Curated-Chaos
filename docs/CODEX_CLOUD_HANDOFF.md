@@ -833,3 +833,10 @@ All 357 focused checks passed. The combined School outage and saved
 email expiry Playwright scenarios at d725429 were discovered for both
 Chromium profiles. macOS denied Mach port registration before either
 test body ran, so combined browser acceptance remains open.
+
+Sam reported both combined source cases passed in Mac Terminal for the
+test introduced at `d725429`. Desktop and mobile Chromium verified the
+selected-date saved-email link, its removal on expiry, and continued
+display of the saved task and School outage notice. This closes that
+combined browser scenario. The saved financial account link introduced
+at `f87b5d9` has separate focused local evidence.
