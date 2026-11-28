@@ -158,3 +158,12 @@ The readiness RPC requires an active signed-in session, so a management
 SQL result does not establish signed-in readiness. No schema or records
 changed. The Mac Tailscale CLI could not load preferences in this
 session. The iPhone-reachable HTTPS origin is still needed.
+
+The R15 launcher binds direct TLS on port 443 of the Mac's Tailscale
+IPv4 address and uses the existing strict HTTPS workspace transport.
+It targets only the approved isolated project and allows sign-in only
+with the first disposable account from the isolated config. The
+existing Serve rule on 8443 remains separate. All 28 HTTPS workspace
+tests passed, including reviewed hierarchy structure and rejection of
+forwarded requests. Live listener and physical-device results are
+pending Mac Terminal startup with the tailnet certificate.
