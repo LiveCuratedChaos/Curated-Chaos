@@ -97,3 +97,46 @@ test('completed occurrences cannot push an outstanding routine off the selected 
  assert.equal(routines.rows.length,20);
  assert.deepEqual(routines.rows[0],{title:'Z outstanding routine',section:'Home',done:false});
 });
+
+test('Daily Brief labels only saved Work Shift events and keeps their original selections',()=>{
+ const shift=row('event');
+ shift.payload.calendarCategory='Work Shift';
+ const ordinary=row('event',2);
+ ordinary.payload.title='Work Shift in title only';
+ const next={...row('event',3),payload:{...shift.payload,day:'2026-11-10'}};
+ const result=privateWorkspaceBrief({rows:[shift,ordinary,next],ownerId:owner,now,
+  eventAction:record=>({eventEditToken:record===shift?'shift-selection':'other-selection'})});
+ assert.equal(result.counts.eventsToday,2);
+ assert.equal(result.counts.upcomingEvents,1);
+ assert.equal(result.eventsToday[0].workShift,true);
+ assert.equal(result.eventsToday[0].eventEditToken,'shift-selection');
+ assert.equal(result.eventsToday[1].workShift,undefined);
+ assert.equal(result.upcomingEvents[0].workShift,true);
+ assert.doesNotMatch(JSON.stringify(result),/PRIVATE_BODY|PRIVATE_SECRET|calendarCategory/);
+});
+
+test('saved Work shifts reuse the original Calendar row and its selected action',()=>{
+ const shift=row('event'),otherEvent=row('event',2),selected='s'.repeat(43);
+ shift.payload.calendarCategory='Work Shift';
+ otherEvent.payload.calendarCategory='Fictional private category';
+ const brief=privateWorkspaceBrief({rows:[shift,otherEvent],ownerId:owner,now,
+  eventAction:record=>record.id===shift.id?{eventReadToken:selected}:{}});
+ assert.equal(brief.counts.eventsToday,2);
+ assert.equal(brief.eventsToday.length,2);
+ assert.deepEqual(brief.eventsToday[0],{title:shift.payload.title,workShift:true,time:'10:30',eventReadToken:selected});
+ assert.equal(brief.eventsToday[1].workShift,undefined);
+ assert.doesNotMatch(JSON.stringify(brief),/Fictional private category|PRIVATE_BODY/);
+});
+
+test('Brief storage projects the saved event category and discards unrelated values',async()=>{
+ const project='devproject12345';
+ const records=[row('event'),row('event',2),row('task',3)];
+ const api=createDevApi({supabaseUrl:'https://'+project+'.supabase.co',projectRef:project,publishableKey:'sb_publishable_fictional'},async url=>{
+  assert.ok(new URL(url).searchParams.get('select').split(',').includes('brief_calendar_category:payload->calendarCategory'));
+  return {ok:true,text:async()=>JSON.stringify(records.map((record,index)=>({
+   ...record,payload:undefined,brief_calendar_category:index===1?'Other category':'Work Shift'
+  })))};
+ });
+ const saved=await api.listPrivateBriefRecords('fictional-token',owner);
+ assert.deepEqual(saved.map(record=>record.payload.calendarCategory),['Work Shift',undefined,undefined]);
+});

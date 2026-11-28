@@ -752,3 +752,9 @@ references and refund notes stay out of the summary. All 379 focused
 controller, server, narrative and week checks passed, including a
 delivery row with one title and the original task control. Broader
 source integrations and Household selection remain open.
+
+R16 Step 6 now identifies saved Work shifts on their existing Calendar
+rows in the selected-day and upcoming Brief sections. Each shift keeps
+its original event selection and contributes once to the event count.
+Other category labels and event details are excluded from this marker.
+All 381 focused Brief, controller, narrative and week tests passed.
