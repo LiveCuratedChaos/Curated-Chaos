@@ -205,3 +205,13 @@ the selection expires or the acknowledged save cannot be rechecked.
 All 51 focused tests passed, including the new deadline and valid
 post-save refetch regression. The signed-in iPhone retest awaits a
 restart of the tailnet listener on the fixed checkout.
+
+On physical iPhone Safari with `fb6377d`, adding the existing shared
+task to Child saved and refreshed in place. With both links active,
+Master B's inclusive view showed one row, one linked subproject and
+0 of 1 counted tasks complete. The original-task detail request then
+exposed a related lease mismatch: its read token could outlive the
+task view. The detail token now shares the project selection deadline.
+All 51 focused checks passed, including the returned detail deadline.
+The launcher now exposes reviewed recoverable removal for fixture
+cleanup. Device retest of original opening and cleanup are pending.

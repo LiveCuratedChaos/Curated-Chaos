@@ -26,4 +26,8 @@ test('task membership reviews stay within the project selection lifetime and can
  assert.equal(after.status, 200);
  assert.equal(after.data.tasks.find(task => task.title === selected.title)?.linked, true);
  assert.ok(after.data.expiresAt <= projects.data.expiresAt);
+ const linkedTask = after.data.tasks.find(task => task.title === selected.title);
+ const original = await s.call('tasks/read', {taskReadToken:linkedTask.taskReadToken});
+ assert.equal(original.status, 200);
+ assert.ok(original.data.expiresAt <= after.data.expiresAt);
 });

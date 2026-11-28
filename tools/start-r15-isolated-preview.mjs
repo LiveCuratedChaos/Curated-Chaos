@@ -30,7 +30,7 @@ async function start() {
     allowTaskPriority: true, allowSearchDates: true, allowUndatedTasks: true,
     allowTaskEdit: true, allowTaskDescriptionEdit: true,
     allowTaskCompletion: true, allowTaskReopen: true,
-    allowProjectTaskLinks: true, allowProjectHierarchy: true,
+    allowProjectTaskLinks: true, allowProjectHierarchy: true, allowRecentlyDeleted: true,
   }, {
     projectRoot: fileURLToPath(new URL('../', import.meta.url)),
     configLoader: () => config,
