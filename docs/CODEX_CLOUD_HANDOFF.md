@@ -649,3 +649,16 @@ The available hosted integration exposes a project restore action but
 does not expose a backup inventory or a verified snapshot restore result.
 Hosted writes remain pending a verified backup and recovery path for this
 specific target.
+
+### R16 Step 3 selected-day bills
+
+At `8238b52`, all 22 focused Daily Brief bills, finance widget, bill
+schedule and signed-in bill workflow checks passed. Coverage includes
+recurring due dates and saved payment status for the selected date,
+paging an eleven-bill day, refusing a stale page after a schedule edit,
+and opening each same-named bill's exact original. Existing read-only
+details omit amounts and clear on financial concealment.
+
+The existing selected-day bill browser case was discovered for desktop
+and mobile Chromium. Both launches stopped with macOS Mach port
+permission error 1100 before either case ran on this revision.
