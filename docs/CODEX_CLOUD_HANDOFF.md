@@ -497,3 +497,8 @@ Hosted and final release revision acceptance remain pending.
 The asset-boundary fix at `e57b150` passed 199 focused checks and the
 full offline gate with all 3,643 tests passing. Privacy, whitespace and
 launcher checks also passed.
+
+Sam reported both named project-template browser cases passing in Mac
+Terminal on checkpoint `9245472`. Desktop and mobile Chromium verified
+that a named template survives reload and creates a new Planned project
+through a separate approval. This closes R14 Step 3 local acceptance.
