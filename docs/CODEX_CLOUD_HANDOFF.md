@@ -767,3 +767,9 @@ selection and count. Titles alone do not classify an event as a shift.
 All 382 focused storage, Brief, controller, narrative and week checks
 passed. Broader source coverage and Household release verification
 remain open.
+
+The focused Work shift controller check confirms that the summary
+renders one shift label and the saved time range. It keeps the location
+out of the Brief until opening the exact Calendar event with its
+original selection. All 383 focused checks passed. This is local
+controller evidence. Release-candidate browser acceptance remains open.

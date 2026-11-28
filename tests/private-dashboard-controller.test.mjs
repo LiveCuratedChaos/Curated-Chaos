@@ -1308,3 +1308,31 @@ test('Daily Brief labels the saved delivery without repeating its task or exposi
  assert.doesNotMatch(s.root.innerHTML,/PRIVATE_TRACKING/);
  assert.match(s.root.innerHTML,new RegExp('data-private-task-open="'+token+'"'));
 });
+
+test('Daily Brief labels saved shifts and opens only the selected Calendar original',async t=>{
+ const s=await setup(t,{allowEventEdit:true,allowEventDetails:true});
+ const title='Fictional evening shift',token='s'.repeat(43);
+ s.client.brief=async()=>({...structuredClone(data),counts:{...data.counts,eventsToday:2},
+  eventsToday:[
+   {title,time:'17:00',endTime:'21:00',workShift:true,eventEditToken:token},
+   {title:'Fictional appointment',time:'09:00'}
+  ]});
+ const requests=[];
+ s.client.readEventEdit=async value=>{
+  requests.push(value);
+  return {title,day:data.day,time:'17:00',end_time:'21:00',section:'Calendar',
+   location:'Fictional shift location',description:'',expiresAt:1000000};
+ };
+ const click=(selector,dataset)=>s.events.click({target:{closest:q=>q===selector?{dataset}:null}});
+ click('#private-brief-refresh');
+ await turn();
+ assert.match(s.root.innerHTML,/Fictional evening shift.*Work shift · 17:00–21:00/);
+ assert.equal(s.root.innerHTML.split('Work shift ·').length-1,1);
+ assert.doesNotMatch(s.root.innerHTML,/Fictional shift location/);
+ assert.deepEqual(requests,[]);
+ click('[data-private-event-open]',{privateEventOpen:token});
+ await turn();
+ assert.deepEqual(requests,[token]);
+ assert.match(s.root.innerHTML,/private-event-details-title[^>]*>Fictional evening shift/);
+ assert.match(s.root.innerHTML,/Fictional shift location/);
+});
