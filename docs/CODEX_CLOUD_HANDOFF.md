@@ -792,3 +792,9 @@ link, hide behavior and one explicit saved-copy request. Chromium
 discovered both cases but stopped at macOS Mach startup error 1100
 before either ran. The related controller, narrative and saved-mail
 regression run passed 361/361.
+
+R16 Step 6 labels Home maintenance on existing Daily Brief project rows
+when the verified overview includes an asset summary. The label uses
+the same original project selection and adds no second row or read.
+Usage, warranty and asset label remain out of the Brief row. All 354
+focused controller, project overview and narrative tests passed.
