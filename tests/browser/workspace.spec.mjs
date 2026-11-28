@@ -294,6 +294,33 @@ test('Daily Brief links opened finance copies and pending event review',async({p
  await expect(approvals).toHaveCount(0);
 });
 
+test('Daily Brief opens the exact saved Work shift from its selected date',async({page})=>{
+ const date=page.getByLabel('Brief date',{exact:true});
+ await expect(date).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+ const day=await date.inputValue();
+ const title='Fictional opening shift';
+ await page.goto('/dev-calendar.html');
+ await page.getByRole('button',{name:'Add a workspace event',exact:true}).click();
+ await page.getByLabel('Event title',{exact:true}).fill(title);
+ await page.getByLabel('Event date',{exact:true}).fill(day);
+ await page.getByLabel('Calendar category (optional)',{exact:true}).fill('Work Shift');
+ await page.getByLabel('Event location (optional)',{exact:true}).fill('Fictional staff entrance');
+ await page.getByRole('button',{name:'Review event creation',exact:true}).click();
+ await page.getByRole('button',{name:'Approve event creation',exact:true}).click();
+ await expect(page.locator('#private-task-create-form')).toHaveCount(0);
+
+ await page.goto('/dev-dashboard.html');
+ await expect(date).toHaveValue(day);
+ const row=page.locator('[data-private-brief-section="eventsToday"]').getByRole('listitem').filter({
+  has:page.getByText(title,{exact:true}),
+ });
+ await expect(row).toHaveCount(1);
+ await expect(row).toContainText('Work shift');
+ await expect(row).not.toContainText('Fictional staff entrance');
+ await row.getByRole('button',{name:'Open event',exact:true}).click();
+ await expect(page.getByRole('region',{name:title,exact:true})).toContainText('Fictional staff entrance');
+});
+
 test('Daily Brief links selected-date saved email and clears it when hidden',async({page})=>{
  const date=page.getByLabel('Brief date',{exact:true});
  await expect(date).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
