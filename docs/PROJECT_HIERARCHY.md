@@ -195,3 +195,13 @@ progress showed 0 of 1 complete. No pre-existing records were changed.
 The stale task-panel refresh remains a defect to investigate. The
 second task link under Child, inclusive progress deduplication and
 fixture cleanup still need physical-device verification.
+
+The device run exposed a lifetime mismatch. A Project tasks panel and
+its review could remain valid after the parent project selection had
+expired, so an acknowledged save could be followed by a rejected
+list refresh. Task views and link reviews now inherit the project
+selection deadline. The panel directs users to refresh Projects when
+the selection expires or the acknowledged save cannot be rechecked.
+All 51 focused tests passed, including the new deadline and valid
+post-save refetch regression. The signed-in iPhone retest awaits a
+restart of the tailnet listener on the fixed checkout.
