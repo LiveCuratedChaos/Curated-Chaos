@@ -1189,3 +1189,19 @@ Background runs with the app closed remain open.
 Step 4 covers more approved sources, permission-filtered Household
 sections and cross-source summaries. The local worker refs reviewed for
 this update did not include a Step 4 checkpoint or `5ce1bc9`.
+
+### Latest R17 worker integration
+
+- Step 2 local acceptance is complete. Sam reported both native Chromium
+  cases passed on `f668a2b` for saved day/week views, week range and
+  first weekday. Worker record: `f1a5cb5`.
+- Step 3 summary preferences and Step 5 refresh choices each passed
+  desktop and mobile Chromium on `4c2e01c`, as reported by Sam and
+  recorded at `a88907e`. The refresh worker also recorded both browser
+  passes on `7d9b277`. See [Step 3 verification](R17_STEP_3_VERIFICATION.md).
+- Integrated the browser regressions, confirmed School save notices,
+  and a controller regression for overlapping deferred refresh triggers.
+  All 470 focused tests passed on combined code revision `e882bdc`.
+  The new School-save path still needs browser verification on the
+  combined revision. Closed-app scheduling, additional Step 4 source
+  coverage, and the separate Step 1 worker revision remain open.

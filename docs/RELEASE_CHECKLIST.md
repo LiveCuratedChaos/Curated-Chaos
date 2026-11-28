@@ -1299,3 +1299,8 @@ Local acceptance complete. Reviewed section order and presentation
 persist, completed tasks support expanded, hidden and collapsed views,
 and reviewed reset restores the default order and collapsed completed
 tasks. All 454 focused checks passed. See the handoff for browser status.
+
+R17 Step 2 local browser acceptance is complete. Worker browser
+passes for Steps 3 and 5 and the 470 focused checks on the combined
+code are recorded in the [latest R17 worker integration](CODEX_CLOUD_HANDOFF.md#latest-r17-worker-integration).
+R17 remains Partial for the remaining source and refresh acceptance.
