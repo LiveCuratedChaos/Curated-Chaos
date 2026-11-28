@@ -9,7 +9,7 @@ import {assertDevTarget, loadLocalConfig} from './dev-env.mjs';
 import {makePrivateSessionPreview} from './private-session-preview-server.mjs';
 
 const project = 'fngauurauwvbawlfzbbe';
-const origin = 'https://sams-macbook-air.tail2394b3.ts.net';
+const origin = 'https://sams-macbook-air.tail2394b3.ts.net:8444';
 
 async function start() {
   const [host, certPath, keyPath, configPath, mode] = process.argv.slice(2);
@@ -42,7 +42,7 @@ async function start() {
       }};
     },
   });
-  const preview = createHttpsPrivateWorkspacePreview({origin, application});
+  const preview = createHttpsPrivateWorkspacePreview({origin, application, allowR15Tailnet: true});
   const listener = createServer({cert, key}, preview.handle);
   if (mode === '--check') {
     await preview.dispose();
@@ -54,7 +54,7 @@ async function start() {
     process.exitCode = 1;
     void preview.dispose();
   });
-  listener.listen(443, host, () => console.log(`R15 isolated preview: ${origin}/dev-tasks.html`));
+  listener.listen(8444, host, () => console.log(`R15 isolated preview: ${origin}/dev-tasks.html`));
   const stop = () => listener.close(() => void preview.dispose());
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
