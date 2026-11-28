@@ -968,3 +968,17 @@ The native rerun on `dece489` passed on desktop and mobile Chromium.
 Both profiles confirmed the save on the selected date, found one
 labeled Work shift, and opened its original Calendar event. Playwright
 recorded a passed run with no failed test IDs.
+
+### R16 Household server lock guard
+
+The Household Brief reader now requires a server-provided unlocked
+section resolver. It forwards only eligible Brief sections to the
+signed-in SQL reader and discards results if that scope changes in
+flight. Unavailable scope fails closed. All 23 focused local checks
+passed, including selected-day SQL, revocation, and rollback.
+
+The owner-approved R13 lock implementation is at `729466f` in
+`r13-document-lock`. This integration checkout lacks that handler.
+The new reader remains off the HTTP/UI paths until wired to the
+integrated session and authoritative locks. Household selection and
+combined browser acceptance on the confirmed revision remain open.
