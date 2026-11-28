@@ -1021,3 +1021,14 @@ All 89 focused checks passed, including the launcher, direct signed-in
 SQL with a locked or expired section, grants in a different session,
 and relock during a request. Household UI and combined browser
 acceptance remain separate R16 work.
+
+### R16 Household selector
+
+The opt-in Brief now lists the signed-in viewer's available Households
+and reads counts for the current selected date. Date changes clear the
+prior counts before rechecking the selected Household. The panel clears
+counts on relock broadcasts, offline, sign-out, and before periodic
+permission checks. Membership loss removes the affected choice and
+late responses cannot restore a cleared view. All 463 focused panel,
+controller, session, and fictional Household SQL checks passed.
+Browser acceptance on the confirmed release revision is pending.
