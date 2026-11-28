@@ -34,3 +34,19 @@ test('optional routine counts use saved occurrences on each exact date',()=>{
  assert.throws(()=>verifyPrivateBriefWeek(duplicated,options),/Saved routine counts could not be verified/);
  assert.throws(()=>verifyPrivateBriefWeek(view,{...options,includeRoutines:false}));
 });
+
+test('weekly counts reconcile across dates against one current saved inventory',()=>{
+ const options={anchor:values.anchor,dateView:values,now};
+ const view=build([
+  row(1,'event',{title:'Fictional dated meeting',day:'2026-11-17',time:'10:00'}),
+  row(2,'task',{title:'Fictional later task',day:'2026-11-18',done:false}),
+ ]);
+ const falling=structuredClone(view);
+ falling.days[2].dueTasksCount=0;
+ falling.days[2].tasks=[];
+ assert.throws(()=>verifyPrivateBriefWeek(falling,options),/contradict the current inventory/);
+ const undercountedInventory=structuredClone(view);
+ undercountedInventory.sourceRecords=1;
+ assert.throws(()=>verifyPrivateBriefWeek(undercountedInventory,options),/contradict the current inventory/);
+ assert.deepEqual(verifyPrivateBriefWeek(view,options),view);
+});
