@@ -1267,4 +1267,17 @@ outage in the Daily Brief narrative alongside available date facts.
 Absent sources and hidden sections do not add a message. Existing
 freshness and malformed-response checks remain in effect. The 361
 focused narrative, controller, project and School checks passed.
-Broader source coverage and original-record links remain open.
+Subsequent desktop and mobile Chromium runs verified saved-email
+source links and expiry, Finance and School links, pending event
+approval, and the original saved Work shift on its selected day.
+The Work shift retest passed on `dece489`. See the handoff for the
+individual revisions and test results.
+
+### R16 Step 7 Household selection
+
+The local selected-day Household SQL and adapter enforce membership,
+section grants, and server-provided lock scope. The reader at
+`15bb25f` discards counts when the lock scope changes during the read.
+Completion still requires wiring the selected Household into the Daily
+Brief with the authoritative R13 lock resolver, then verifying selection,
+date changes, and revocation on the combined review revision.
