@@ -1221,3 +1221,18 @@ The worker recorded four desktop and mobile Chromium passes on
 The latest combined-branch refresh rerun stopped before assertions
 because Chromium could not launch. The cloud Step 1 and Step 4 worker
 history remains pending import into this Mac checkout.
+
+### Mac import of the R17 Household handoff
+
+Fetched the complete worker bundle through `f1cb386` into
+`workers/household-handoff`. Imported Step 1 as `8c2d7cd`, preserving
+the existing saved date-view test. The combined focused suite passed
+511 checks on rerun. The first run had one failure in the scheduled
+refresh controller test, which did not recur.
+
+Step 4 is available locally and pending reconciliation. Both branches
+use layout schema 7 for different payloads: the Mac branch saves
+refresh preferences, and the worker branch adds source sections.
+The Mac Household panel and worker controller also use different
+request lifecycles. Reconcile both saved formats and retain the
+Mac panel's permission and relock behavior before accepting Step 4.
