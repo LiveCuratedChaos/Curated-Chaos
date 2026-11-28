@@ -1074,3 +1074,20 @@ Sam approved R16 application revision
 Checkpoint `7b1243d` differs only in documentation. Final acceptance
 requires verifying the Household Brief SQL and R13 lock enforcement on
 a confirmed isolated target. No hosted changes were made.
+
+### R16 isolated hosted SQL acceptance
+
+Sam approved the Household Hub and Household Brief migrations for the
+isolated R13 test project `raiuyopzigtkorijzdrz`. Applied
+`r16_isolated_household_hub` followed by `r16_isolated_household_brief`
+from the approved `ff78aba` checkout. Catalog verification confirmed
+all three installed functions run with invoker rights, grant execution
+to authenticated, and deny anonymous execution.
+
+A rollback-only fictional hosted fixture verified the authenticated
+Household picker, zero counts while locked, one due task when Home was
+unlocked, zero on a different date, and zero after scoped relock.
+The post-rollback check confirmed the fictional account was absent.
+Hosted SQL acceptance passed. A browser run against the configured
+hosted-backed application remains unverified. The prior Chromium
+passes used the local fictional fixture.
