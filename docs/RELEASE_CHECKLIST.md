@@ -1286,3 +1286,10 @@ Playwright recorded no failures. The private Work shift passed on
 desktop and mobile in the preceding native run on `33d77f6`.
 Step 7 local acceptance is complete. The hosted SQL update and
 broader release acceptance remain pending.
+
+### R17 Step 4 section layout
+
+Local acceptance complete. Reviewed section order and presentation
+persist, completed tasks support expanded, hidden and collapsed views,
+and reviewed reset restores the default order and collapsed completed
+tasks. All 454 focused checks passed. See the handoff for browser status.

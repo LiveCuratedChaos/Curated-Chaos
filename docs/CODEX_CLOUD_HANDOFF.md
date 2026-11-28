@@ -1114,3 +1114,14 @@ before assertions. Native acceptance:
 ```sh
 cd ~/Developer/Curated-Chaos/.local/r14-release-integration && npm run test:browser -- --grep 'reviewed narrative preferences'
 ```
+
+### R17 Step 4 section layout
+
+Section layout is locally verified. The existing reviewed workflow
+reorders sections, saves Expanded, Collapsed and Hidden presentation,
+and restores defaults. Controller acceptance now checks completed tasks
+in all three states and confirms that resetting the draft changes
+nothing until approval. All 454 focused checks passed. The earlier
+fictional browser acceptance is recorded in PRIVATE_BRIEF_LAYOUT.md.
+A fresh Playwright run stopped while starting the local fixture, before
+browser assertions.

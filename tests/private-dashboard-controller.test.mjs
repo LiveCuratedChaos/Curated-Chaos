@@ -301,6 +301,20 @@ test('reviewed Brief layout persists order and presentation without changing sou
  for(let n=0;n<6;n++)click('[data-brief-layout-up]',{briefLayoutUp:'notes'});s.events.input({target:{name:'brief-layout-display-dueTasks',value:'hidden'}});s.events.input({target:{name:'brief-layout-display-completedTasks',value:'expanded'}});assert.match(s.root.innerHTML,/Fictional task &lt;script&gt;/);assert.equal(writes,0);
  click('#private-brief-layout-review');for(let n=0;n<4;n++)await turn();assert.match(s.root.innerHTML,/Review Daily Brief layout/);assert.equal(writes,0);click('#private-brief-layout-approve');for(let n=0;n<8;n++)await turn();assert.equal(writes,1);assert.equal(s.state.briefLayout.sections[0].id,'notes');assert.match(s.root.innerHTML,/<h2>Recent note titles<\/h2>/);assert.doesNotMatch(s.root.innerHTML,/Fictional task &lt;script&gt;|<h2>Due and overdue tasks<\/h2>/);assert.match(s.root.innerHTML,/<h2>Completed tasks<\/h2>/);
  click('#private-brief-refresh');for(let n=0;n<6;n++)await turn();assert.doesNotMatch(s.root.innerHTML,/<h2>Due and overdue tasks<\/h2>/);assert.match(s.root.innerHTML,/Fictional private note/);assert.equal(writes,1);
+ click('#private-brief-layout-open');for(let n=0;n<4;n++)await turn();
+ s.events.input({target:{name:'brief-layout-display-completedTasks',value:'hidden'}});
+ click('#private-brief-layout-review');for(let n=0;n<4;n++)await turn();
+ click('#private-brief-layout-approve');for(let n=0;n<8;n++)await turn();
+ assert.equal(writes,2);assert.doesNotMatch(s.root.innerHTML,/<h2>Completed tasks<\/h2>|id="private-completed-tasks"/);
+
+ click('#private-brief-layout-open');for(let n=0;n<4;n++)await turn();
+ click('#private-brief-layout-defaults');
+ assert.equal(writes,2);assert.doesNotMatch(s.root.innerHTML,/<h2>Due and overdue tasks<\/h2>/);
+ click('#private-brief-layout-review');for(let n=0;n<4;n++)await turn();
+ click('#private-brief-layout-approve');for(let n=0;n<8;n++)await turn();
+ assert.equal(writes,3);assert.deepEqual(s.state.briefLayout,defaultBriefLayout());
+ assert.match(s.root.innerHTML,/<details class="panel" id="private-completed-tasks"\s*>/);
+ assert.ok(s.root.innerHTML.indexOf('<h2>Due and overdue tasks</h2>')<s.root.innerHTML.indexOf('<h2>Recent note titles</h2>'));
 });
 test('Brief layout can hide projects without querying that optional source and malformed settings do not reveal default sections',async t=>{
  const s=await setup(t,{allowBriefLayout:true,allowProjects:true});const layout=defaultBriefLayout();layout.sections.find(s=>s.id==='projects').display='hidden';s.state.briefLayout=layout;let projectReads=0;s.client.projectOverview=async()=>{projectReads++;throw Error('Hidden source should not be read');};s.events.click({target:{closest:q=>q==='#private-brief-refresh'?{}:null}});for(let n=0;n<6;n++)await turn();assert.equal(projectReads,0);assert.doesNotMatch(s.root.innerHTML,/Current private projects/);assert.match(s.root.innerHTML,/Fictional task &lt;script&gt;/);
