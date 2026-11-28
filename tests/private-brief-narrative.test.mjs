@@ -95,7 +95,8 @@ test('explicit source outages appear alongside verified facts and respect sectio
 
 test('expired optional sources retire independently while the selected day remains readable',()=>{
  const brief={...fixture(),projectOverview:projects(),schoolOverview:{...school(),expiresAt:now+10000}};
- const preferences=only('notes','projects','school');
+ brief.routines={count:1,completed:0,rows:[{title:brief.dueTasks[0].title,section:brief.dueTasks[0].section,done:false}]};
+ const preferences=only('dueTasks','eventsToday','notes','projects','school','routines');
  const initial=generateBriefNarrative(brief,preferences,{now});
  assert.equal(initial.expiresAt,now+5000);
  const next=generateBriefNarrative(brief,preferences,{now:now+5000});
@@ -108,6 +109,13 @@ test('expired optional sources retire independently while the selected day remai
  assert.match(text(last),/Saved School information is unavailable/);
  assert.match(text(last),/2 saved notes/);
  assert.doesNotMatch(text(last),/Saved course/);
+ for(const result of [initial,next,last]){
+  const summary=text(result);
+  assert.match(summary,/3 open tasks due/);
+  assert.match(summary,/1 saved routine scheduled/);
+  assert.match(summary,/1 saved workspace event overlaps/);
+  assert.equal(summary.split('“'+brief.dueTasks[0].title+'”').length-1,1);
+ }
 });
 
 test('short summaries keep source outage notices without displacing verified facts',()=>{

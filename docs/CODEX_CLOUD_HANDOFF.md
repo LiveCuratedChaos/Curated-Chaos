@@ -712,3 +712,10 @@ at every narrative length. The length preference limits verified facts
 without hiding outage messages or displacing available date facts.
 All 363 focused checks passed. Additional domain sources and their
 original-record links remain open.
+
+Combined Step 6 regression coverage exercises selected-day task, event,
+note and routine facts through independent Projects and School expiry.
+A routine already counted as a due task is identified as a breakdown
+without repeating the task title or increasing the due-task total.
+All 88 focused narrative, workspace Brief, controller, bill and week
+checks passed. Broader source inputs and original links remain open.
