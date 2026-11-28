@@ -52,3 +52,38 @@ test('anonymous access is denied, revoked sessions get no totals, and rollback p
  assert.deepEqual(await visibleLabels(db),before);
  await assert.rejects(db.query('select * from public.cc_household_hub_choices()'),/does not exist/);
 });
+
+test('Household Brief counts only permitted records for the requested date and active membership',async t=>{
+ const db=await setup(t);
+ await db.exec(await draft('private_household_brief'));
+ const day='2026-11-19';
+ for(const [section,kind,date,done,visibility,household] of [
+  ['Home','task',day,false,'household',i.home],
+  ['Home','task',day,true,'household',i.home],
+  ['Home','task','2026-11-20',false,'household',i.home],
+  ['School','event',day,false,'household',i.home],
+  ['Finances','task',day,false,'household',i.home],
+  ['Home','task',day,false,'private',null],
+ ]){
+  await db.query(`insert into public.cc_records(owner_id,household_id,visibility,section,item_type,payload)
+   values ($1,$2,$3,$4,$5,$6)`,[i.a,household,visibility,section,kind,JSON.stringify({fictional:true,day:date,done})]);
+ }
+ const counts=async(household,date=day)=>(await db.query(
+  'select * from public.cc_household_brief_day($1,$2)',[household,date])).rows;
+ await actor(db,i.b,i.sb);
+ assert.deepEqual(await counts(i.home),[{due_tasks:1,completed_tasks:1,events:1}]);
+ assert.deepEqual(await counts(i.other),[]);
+ assert.deepEqual(await counts(i.home,'2026-11-21'),[{due_tasks:0,completed_tasks:0,events:0}]);
+ await administrator(db);
+ await db.query("update public.cc_household_memberships set write_sections='{}' where user_id=$1",[i.b]);
+ await actor(db,i.b,i.sb);
+ assert.deepEqual(await counts(i.home),[{due_tasks:1,completed_tasks:1,events:0}]);
+ await administrator(db);
+ await db.query("update public.cc_household_memberships set status='removed' where user_id=$1",[i.b]);
+ await actor(db,i.b,i.sb);
+ assert.deepEqual(await counts(i.home),[]);
+ await administrator(db);
+ const before=(await db.query('select count(*) as total from public.cc_records')).rows;
+ await db.exec(await draft('private_household_brief_rollback'));
+ assert.deepEqual((await db.query('select count(*) as total from public.cc_records')).rows,before);
+});

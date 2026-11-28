@@ -871,3 +871,18 @@ Mach port permission error 1100 before running assertions. The Mac
 Terminal command above targets this exact set. The Household Hub SQL
 currently returns section/type aggregates and viewer-owned counts. It
 does not return selected-date records or original-record selections.
+
+### R16 Step 7 selected-date Household source
+
+A reversible local SQL draft now returns counts of permitted shared
+tasks due or completed and events starting on a selected date. It
+reuses the current session, membership, section grants and record
+policies. An authorized empty date returns zero counts. An unavailable
+household returns no row. The draft does not expose titles, identifiers
+or original-record actions. All 14 focused Household policy, Hub and
+Brief HTTP checks passed, including a changed section grant, removed
+membership, other household, private record exclusion and rollback.
+
+Connecting the selected Household to the Daily Brief still needs a
+lock-aware server adapter and browser verification. The SQL was used
+only in the fictional local database.
