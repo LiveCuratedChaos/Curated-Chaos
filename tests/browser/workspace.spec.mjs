@@ -243,12 +243,13 @@ test('Daily Brief links opened finance copies and pending event review',async({p
  const date=page.getByLabel('Brief date',{exact:true});
  await expect(date).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
  const selectedDay=await date.inputValue();
+ await page.clock.install();
  let accountReads=0,transactionReads=0;
- const snapshot=()=>({readOnly:true,snapshot:true,providerRead:false,currency:'USD',
-  checkedAt:new Date().toISOString(),expiresAt:Date.now()+60000});
+ const snapshot=(lifetime=120000)=>({readOnly:true,snapshot:true,providerRead:false,currency:'USD',
+  checkedAt:new Date().toISOString(),expiresAt:Date.now()+lifetime});
  await page.route('**/auth/workspace/saved-finance-accounts',route=>{
   accountReads++;
-  return route.fulfill({json:{...snapshot(),source:'Saved Chase account copies',limit:10,
+  return route.fulfill({json:{...snapshot(60000),source:'Saved Chase account copies',limit:10,
    accounts:[{name:'Fictional checking',type:'depository',subtype:'checking',currentMinor:123456,availableMinor:null,savedAt:new Date().toISOString()}]}});
  });
  await page.route('**/auth/workspace/saved-finance-transactions',route=>{
@@ -270,9 +271,13 @@ test('Daily Brief links opened finance copies and pending event review',async({p
  await expect(page.getByText('Fictional purchase',{exact:true})).toBeVisible();
  await expect(summary).not.toContainText(/Fictional checking|Fictional purchase|1,234/);
  expect(transactionReads).toBe(1);
- await page.getByRole('button',{name:'Hide saved accounts',exact:true}).click();
+ await page.clock.fastForward(61000);
+ await expect(page.locator('#private-finance-status')).toContainText('account view expired');
  await expect(account).toHaveCount(0);
  await expect(transaction).toBeVisible();
+ await expect(date).toHaveValue(selectedDay);
+ expect(accountReads).toBe(1);
+ expect(transactionReads).toBe(1);
  await page.getByRole('button',{name:'Hide saved transactions',exact:true}).click();
  await expect(transaction).toHaveCount(0);
  const approvals=page.getByRole('region',{name:'Pending Approvals',exact:true});

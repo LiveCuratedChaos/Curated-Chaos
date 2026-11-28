@@ -7,3 +7,29 @@ test('hiding pending transactions aborts and suppresses late amounts without ano
 test('transaction ciphertext query is bounded and never reads accounts, credentials or bank endpoints',async()=>{const key=Buffer.alloc(32,5),rows=savedTransactionRows(1),encrypted=rows.map(row=>({...row,payload:{version:1,scheme:'chase-private-v1',encrypted:createTokenSealer(key).seal(row.payload,'finance-record:'+owner+':'+row.id)}}));let calls=0,keys=0;const read=createPrivateSavedTransactionReader({supabaseUrl:'https://devproject12345.supabase.co',projectRef:'devproject12345',publishableKey:'sb_publishable_fictional'},{root:'/fictional',keyLoader:async()=>{keys++;return Buffer.from(key);},fetcher:async(input,options)=>{calls++;const u=new URL(input);assert.equal(u.pathname,'/rest/v1/cc_records');assert.equal(u.searchParams.get('item_type'),'eq.provider_bank_transaction');assert.equal(u.searchParams.get('offset'),'20');assert.equal(u.searchParams.get('limit'),'21');assert.equal(options.method,undefined);return{ok:true,json:async()=>encrypted};}});assert.equal(keys,0);for(const offset of [-20,1,500])await assert.rejects(read({ownerId:owner,accessToken:'FICTIONAL'},{offset}));assert.equal(calls,0);assert.deepEqual(await read({ownerId:owner,accessToken:'FICTIONAL'},{offset:20}),rows);assert.equal(keys,1);assert.equal(calls,1);});
 test('approved transaction view is enabled in current real launcher and explicit scope forwards through factory/config',async t=>{const {readFile}=await import('node:fs/promises'),{makePrivateSessionPreview,validatePrivatePreviewArguments}=await import('../tools/private-session-preview-server.mjs');assert.match(await readFile('tools/Open-Private-Workspace.command','utf8'),/--allow-private-saved-transactions-read/);assert.throws(()=>validatePrivatePreviewArguments(['--fixtures-only','--allow-private-saved-transactions-read']));const app=makePrivateSessionPreview({fixtures:true,allowBriefRead:true,serveWorkspace:true,allowSavedFinanceRead:true,allowSavedTransactionsRead:true});t.after(()=>app.dispose());const res={writeHead(status,headers){this.status=status;this.headers=headers;return this;},end(body){this.body=body;}};await app.server.listeners('request')[0]({url:'/dev-config.json',method:'GET',headers:{host:'127.0.0.1:5312'}},res);assert.equal(JSON.parse(res.body).privateSavedTransactions,true);});
 test('transaction filters match only loaded merchant/name and pending status, remask amounts and never request more records',async t=>{let reads=0;const p=createSavedTransactionsPanel({clock:()=>now,client:{readSavedTransactions:async()=>{reads++;return view(savedTransactionRows(21));}}});t.after(()=>p.dispose());p.filter('unopened','pending');assert.equal(reads,0);await p.load();p.toggleAmounts();p.filter('FICTIONAL TRANSACTION 1','pending');assert.match(p.render(),/1 of 20 loaded copies match/);assert.doesNotMatch(p.render(),/Fictional transaction 2<|\$12.34/);p.filter('merchant','posted');assert.match(p.render(),/19 of 20 loaded copies match/);p.filter('<script>','all');assert.match(p.render(),/20 of 20 loaded copies match/);p.filter('no match','all');assert.match(p.render(),/No loaded transactions match/);assert.equal(reads,1);p.filter('merchant','invalid');assert.match(p.render(),/No loaded transactions match/);p.clear();assert.doesNotMatch(p.render(),/no match|transaction-query/);});
+
+test('Brief transaction count follows its selected date, page and expiry', async t => {
+ const rows=savedTransactionRows(25);
+ let currentTime=now;
+ const panel=createSavedTransactionsPanel({
+  clock:()=>currentTime,
+  client:{readSavedTransactions:async({offset})=>view(rows.slice(offset,offset+21),offset)},
+ });
+ t.after(()=>panel.dispose());
+ const first=view(rows.slice(0,21));
+ const second=view(rows.slice(20),20);
+ const selectedDay=first.transactions[0].date;
+ assert.equal(panel.countOnOpenPage(selectedDay),null);
+ await panel.load();
+ assert.equal(panel.countOnOpenPage(selectedDay),first.transactions.filter(copy=>copy.date===selectedDay).length);
+ assert.equal(panel.countOnOpenPage('2026-10-01'),0);
+ assert.equal(panel.countOnOpenPage('2026-02-30'),null);
+ panel.filter('no matching name','all');
+ assert.equal(panel.countOnOpenPage(selectedDay),first.transactions.filter(copy=>copy.date===selectedDay).length);
+ await panel.page(1);
+ assert.equal(panel.countOnOpenPage(selectedDay),second.transactions.filter(copy=>copy.date===selectedDay).length);
+ currentTime=second.expiresAt;
+ assert.equal(panel.countOnOpenPage(selectedDay),null);
+ panel.clear();
+ assert.equal(panel.countOnOpenPage(selectedDay),null);
+});

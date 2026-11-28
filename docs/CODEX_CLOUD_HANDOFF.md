@@ -886,3 +886,10 @@ membership, other household, private record exclusion and rollback.
 Connecting the selected Household to the Daily Brief still needs a
 lock-aware server adapter and browser verification. The SQL was used
 only in the fictional local database.
+
+The same browser command now also checks that an expired saved-account
+link clears independently while the selected date and valid transactions
+remain. Focused transaction checks cover the selected date, page changes,
+filters, and expiry. The existing native rerun command still applies.
+The in-sandbox Chromium retry reproduced Mach permission error 1100
+before assertions on both profiles.
