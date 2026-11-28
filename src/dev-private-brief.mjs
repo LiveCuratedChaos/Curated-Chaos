@@ -231,7 +231,7 @@ export function mountPrivateBrief(root,{client=createPrivateWorkspaceClient(),cl
  }
  function scheduleNarrative(){
   clearTimeout(narrativeTimer);if(!allowBriefLayout||recordWorkspace&&!needsBriefCanvas()||!data||!user)return;let value;try{value=generateBriefNarrative(canvasData??data,briefLayout,{now:clock()});}catch{return;}if(!value.available)return;
-  const owned=data,owner=user.id;narrativeTimer=setTimeout(()=>{if(disposed||data!==owned||user?.id!==owner)return;const region=root.querySelector?.('#private-brief-narrative');if(region)region.innerHTML=narrativeContents();updateCurationSource();},Math.max(1,value.expiresAt-clock()));narrativeTimer.unref?.();
+  const owned=data,owner=user.id;narrativeTimer=setTimeout(()=>{if(disposed||data!==owned||user?.id!==owner)return;const region=root.querySelector?.('#private-brief-narrative');if(region)region.innerHTML=narrativeContents();updateCurationSource();scheduleNarrative();},Math.max(1,value.expiresAt-clock()));narrativeTimer.unref?.();
  }
  function schoolOverviewContents(){
   const value=data?.schoolOverview,heading='<h2 id="private-brief-school-title" tabindex="-1">Saved School</h2>';

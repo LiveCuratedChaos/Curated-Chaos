@@ -53,7 +53,8 @@ export function generateBriefNarrative(brief,layout,options={}){
    if(section.id==='school'){
     const school=brief.schoolOverview;
     if(school==null)continue;
-    if(school.available===false&&Object.keys(school).length===1){
+    if((school.available===false&&Object.keys(school).length===1)||
+       (Number.isFinite(school.expiresAt)&&school.expiresAt<=now)){
      facts.push({text:'Saved School information is unavailable.',titles:[]});
      continue;
     }
@@ -67,7 +68,9 @@ export function generateBriefNarrative(brief,layout,options={}){
     facts.push({text:`${total} saved ${noun(total,'routine')} scheduled for ${brief.day}: ${total-completed} due and ${completed} complete.`,titles:[]});
    }else if(section.id==='projects'){
     if(brief.projectOverview==null)continue;
-    const projects=verifyPrivateProjectOverview(brief.projectOverview,{now});if(!projects.available){
+    const source=brief.projectOverview;
+    const projects=Number.isFinite(source.expiresAt)&&source.expiresAt<=now?null:verifyPrivateProjectOverview(source,{now});
+    if(!projects?.available){
      facts.push({text:'Saved project information is unavailable.',titles:[]});
      continue;
     }

@@ -693,3 +693,16 @@ case on the initial run and the desktop case after `8c4bcc9` made the
 test wait for the selected date. The latest Playwright run reports
 passed with no failed test IDs. The 381 focused checks remain applicable
 because the recurrence retest change only touched the browser test.
+
+### R16 Step 6 independent source expiry
+
+The Daily Brief narrative now retires expired Projects and School facts
+independently. The current selected-day facts remain visible, and the
+summary schedules the next deadline after removing an expired source.
+All 351 focused narrative, controller, week and bill checks passed,
+including a project-to-School-to-core expiry sequence.
+
+Step 6 still needs the remaining approved source integrations and
+combined end-to-end acceptance. Step 7 needs permission-filtered
+Household record inputs for the selected date and confirmation of the
+release revision.

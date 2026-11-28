@@ -41,7 +41,7 @@ test('projects require the existing exact verified overview and shorten expiry o
  const limited=generateBriefNarrative(brief,layout({length:'short'}),{now});assert.equal(limited.expiresAt,now+300000);assert.doesNotMatch(text(limited),/7 projects|Open project/);
 });
 test('unavailable projects are not invented and hidden stale projects never enter the narrative',()=>{
- const brief={...fixture(),projectOverview:{available:false}},unavailable=generateBriefNarrative(brief,only('projects'),{now});assert.equal(unavailable.available,true);assert.doesNotMatch(text(unavailable),/0 projects|Open project/);brief.projectOverview={...projects(),expiresAt:now};assert.deepEqual(generateBriefNarrative(brief,only('projects'),{now}),{available:false});assert.equal(generateBriefNarrative(brief,only('notes'),{now}).available,true);brief.projectOverview={...projects(),openCount:1};assert.deepEqual(generateBriefNarrative(brief,only('projects'),{now}),{available:false});
+ const brief={...fixture(),projectOverview:{available:false}},unavailable=generateBriefNarrative(brief,only('projects'),{now});assert.equal(unavailable.available,true);assert.doesNotMatch(text(unavailable),/0 projects|Open project/);brief.projectOverview={...projects(),expiresAt:now};assert.match(text(generateBriefNarrative(brief,only('projects'),{now})),/Saved project information is unavailable/);assert.equal(generateBriefNarrative(brief,only('notes'),{now}).available,true);brief.projectOverview={...projects(),openCount:1};assert.deepEqual(generateBriefNarrative(brief,only('projects'),{now}),{available:false});
 });
 test('raw IDs, capabilities, note bodies, financial/provider input and priority metadata are never copied',()=>{
  const brief=fixture();brief.dueTasks[0]={...brief.dueTasks[0],id:'PRIVATE_RECORD_ID',taskReadToken:'PRIVATE_CAPABILITY',priority:'Urgent',description:'PRIVATE_TASK_BODY'};brief.notes[0].body='PRIVATE_NOTE_BODY';brief.providerEmail={subject:'PRIVATE_EMAIL_SUBJECT',body:'PRIVATE_EMAIL_BODY'};brief.finance={balance:'PRIVATE_FINANCIAL_AMOUNT'};brief.appearance={private:'PRIVATE_PREFERENCE'};const result=generateBriefNarrative(brief,layout({length:'detailed',detail:'titles'}),{now});assert.equal(result.available,true);assert.doesNotMatch(JSON.stringify(result),/PRIVATE_|Urgent|providerEmail|taskReadToken|description|note.body/);
@@ -62,7 +62,7 @@ test('past supported events do not invalidate or enter the current selected-day 
 function school(){const p='p'.repeat(43);return{readOnly:true,providerRead:false,checkedAt:new Date(now).toISOString(),expiresAt:now+1000,viewId:'v'.repeat(43),programs:[{schoolReadToken:p,title:'Saved program',progressMetric:'classes',done:1,total:2,percentage:50,courseCount:2}],courses:[0,1].map((n)=>({schoolReadToken:String(n).padStart(43,'s'),title:'Saved course '+n,code:'D'+n,term:'Term 1',status:n===0?'Completed':'In Progress',credits:3,officialOrder:n+1,studyOrder:2-n,targetDate:'',programReadToken:p,programTitle:'Saved program',association:'linked'}))};}
 test('expanded School narrative uses complete verified course counts and bounded titles without merging task totals',()=>{const brief={...fixture(),schoolOverview:school()},result=generateBriefNarrative(brief,only('school'),{now});assert.equal(result.available,true);assert.equal(result.expiresAt,now+1000);assert.match(text(result),/1 saved program and 2 saved courses/);assert.match(text(result),/1 course is currently marked complete/);assert.match(text(result),/Saved course 0/);assert.doesNotMatch(JSON.stringify(result),/schoolReadToken|programReadToken|officialOrder|studyOrder|transcript|assessments|notes|3 open tasks/);});
 test('hidden or collapsed School facts cannot affect source expiry or narrative content',()=>{for(const display of ['hidden','collapsed']){const preferences=layout({length:'detailed',detail:'titles'});preferences.sections.find(s=>s.id==='school').display=display;const result=generateBriefNarrative({...fixture(),schoolOverview:{private:'DO_NOT_READ'}},preferences,{now});assert.equal(result.available,true);assert.equal(result.expiresAt,now+300000);assert.doesNotMatch(text(result),/School|program|course|DO_NOT_READ/);}});
-test('School unavailability is not presented as zero and malformed/stale or forged progress fails closed',()=>{for(const schoolOverview of [null,{available:false}]){const result=generateBriefNarrative({...fixture(),schoolOverview},only('school'),{now});assert.equal(result.available,true);assert.doesNotMatch(text(result),/0 saved|0 course/);}for(const change of [s=>s.expiresAt=now,s=>s.programs[0].done=2,s=>s.courses[0].notes='PRIVATE_BODY',s=>s.programs[0].percentage=100,s=>s.providerRead=true]){const source=school();change(source);assert.deepEqual(generateBriefNarrative({...fixture(),schoolOverview:source},only('school'),{now}),{available:false});}});
+test('School unavailability is not presented as zero and malformed or forged progress fails closed',()=>{for(const schoolOverview of [null,{available:false}]){const result=generateBriefNarrative({...fixture(),schoolOverview},only('school'),{now});assert.equal(result.available,true);assert.doesNotMatch(text(result),/0 saved|0 course/);}for(const change of [s=>s.programs[0].done=2,s=>s.courses[0].notes='PRIVATE_BODY',s=>s.programs[0].percentage=100,s=>s.providerRead=true]){const source=school();change(source);assert.deepEqual(generateBriefNarrative({...fixture(),schoolOverview:source},only('school'),{now}),{available:false});}});
 test('short narrative excludes later School facts and their expiry even when the School section is expanded',()=>{const preferences=layout({length:'short',detail:'titles'});preferences.sections.find(s=>s.id==='school').display='expanded';const result=generateBriefNarrative({...fixture(),schoolOverview:school()},preferences,{now});assert.equal(result.expiresAt,now+300000);assert.doesNotMatch(text(result),/Saved course|saved program|marked complete/);assert.match(text(result),/Additional expanded sections/);});
 
 test('expanded routines contribute a verified count and keep unrelated summary facts available',()=>{
@@ -91,4 +91,21 @@ test('explicit source outages appear alongside verified facts and respect sectio
  assert.doesNotMatch(output,/0 projects|0 courses/);
  assert.doesNotMatch(text(generateBriefNarrative(brief,only('eventsToday'),{now})),/unavailable/);
  assert.doesNotMatch(text(generateBriefNarrative(fixture(),only('projects','school'),{now})),/unavailable/);
+});
+
+test('expired optional sources retire independently while the selected day remains readable',()=>{
+ const brief={...fixture(),projectOverview:projects(),schoolOverview:{...school(),expiresAt:now+10000}};
+ const preferences=only('notes','projects','school');
+ const initial=generateBriefNarrative(brief,preferences,{now});
+ assert.equal(initial.expiresAt,now+5000);
+ const next=generateBriefNarrative(brief,preferences,{now:now+5000});
+ assert.equal(next.expiresAt,now+10000);
+ assert.match(text(next),/Saved project information is unavailable/);
+ assert.doesNotMatch(text(next),/Open project/);
+ assert.match(text(next),/saved program/);
+ const last=generateBriefNarrative(brief,preferences,{now:now+10000});
+ assert.equal(last.expiresAt,now+300000);
+ assert.match(text(last),/Saved School information is unavailable/);
+ assert.match(text(last),/2 saved notes/);
+ assert.doesNotMatch(text(last),/Saved course/);
 });
