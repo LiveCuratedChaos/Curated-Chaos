@@ -34,3 +34,35 @@ test('private Brief history preserves captured counts and filters them again whe
  allowed.delete('dueTasks');
  assert.deepEqual((await history.read(owner, id)).counts, {});
 });
+
+test('embedded PostgreSQL stores snapshots across service instances and denies direct browser access', async t => {
+ const {readFile} = await import('node:fs/promises');
+ const {actor, administrator, createIsolatedDevelopmentDatabase, identities} =
+  await import('./fixtures/isolated-development-database.mjs');
+ const {createPrivateBriefHistoryStore} = await import('../server/private-brief-history-storage.mjs');
+ const db = await createIsolatedDevelopmentDatabase();
+ t.after(() => db.close());
+ await db.exec(await readFile(new URL('../supabase/drafts/private_brief_history.sql', import.meta.url), 'utf8'));
+ const {a:owner, b:other, sa:session} = identities;
+ const day = '2026-11-28';
+ const now = () => Date.parse(day + 'T18:00:00Z');
+ const openHistory = canRead => createPrivateBriefHistory({
+  store:createPrivateBriefHistoryStore({query:db.query.bind(db)}), now, canRead
+ });
+ const id = await openHistory(() => true).capture({ownerId:owner, rows:[], layout:defaultBriefLayout(), day});
+ const history = openHistory((_owner, section) => section === 'dueTasks');
+ assert.deepEqual(await history.read(owner, id), {
+  day, capturedAt:new Date(now()).toISOString(), counts:{dueTasks:0}
+ });
+ assert.equal(await history.read(other, id), null);
+ const store = createPrivateBriefHistoryStore({query:db.query.bind(db)});
+ for (const counts of [{title:'Fictional title'}, {dueTasks:'2'}, {dueTasks:0.5}]) {
+  await assert.rejects(store.insert(owner, {day, capturedAt:new Date(now()).toISOString(), counts}),
+   {code:'23514'});
+ }
+ await actor(db, owner, session);
+ await assert.rejects(db.query('select counts from cc_private.brief_snapshots'), {code:'42501'});
+ await assert.rejects(db.query('delete from cc_private.brief_snapshots'), {code:'42501'});
+ await administrator(db);
+ assert.equal((await db.query('select count(*)::int as total from cc_private.brief_snapshots')).rows[0].total, 1);
+});
