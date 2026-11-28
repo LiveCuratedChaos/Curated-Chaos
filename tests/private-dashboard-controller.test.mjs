@@ -1336,3 +1336,63 @@ test('Daily Brief labels saved shifts and opens only the selected Calendar origi
  assert.match(s.root.innerHTML,/private-event-details-title[^>]*>Fictional evening shift/);
  assert.match(s.root.innerHTML,/Fictional shift location/);
 });
+
+test('Daily Brief links only the matching open saved email page and clears the fact when hidden',async t=>{
+ const now=Date.parse('2026-11-19T17:00:00Z'),snapshot=narrativeSnapshot(now);
+ const s=await setup(t,{allowSavedMailRead:true,allowBriefLayout:true,clock:()=>now,briefReader:async()=>snapshot});
+ const summary={innerHTML:''};
+ s.root.querySelector=selector=>selector==='#private-brief-narrative'?summary:null;
+ let reads=0;
+ s.client.readSavedMail=async()=>{
+  reads++;
+  return {source:'Saved Gmail copies',readOnly:true,snapshot:true,providerRead:false,bodyRead:false,
+   limit:5,offset:0,hasMore:false,browseLimitReached:false,checkedAt:new Date(now).toISOString(),
+   expiresAt:now+5000,records:[{
+    subject:'Fictional subject kept out of summary',sender:'Fictional sender',
+    receivedAt:snapshot.day+'T15:00:00Z',savedAt:new Date(now).toISOString()
+   }]};
+ };
+ const click=selector=>s.events.click({target:{closest:q=>q===selector?{}:null}});
+ assert.equal(reads,0);
+ click('#private-mail-load');
+ await turn();
+ assert.equal(reads,1);
+ assert.match(summary.innerHTML,new RegExp('1 saved email copy on the open page arrived on '+snapshot.day));
+ assert.match(summary.innerHTML,/href="#private-saved-mail-panel"/);
+ assert.doesNotMatch(summary.innerHTML,/Fictional subject|Fictional sender/);
+ click('#private-mail-hide');
+ assert.doesNotMatch(summary.innerHTML,/on the open page|href="#private-saved-mail-panel"/);
+ assert.equal(reads,1);
+});
+
+test('selected-day Brief links to the opened saved email page and clears the fact on hide',async t=>{
+ const now=narrativeInstant;
+ const s=await setup(t,{allowBriefLayout:true,allowSavedMailRead:true,clock:()=>now});
+ const snapshot=narrativeSnapshot(now);
+ s.client.brief=async()=>snapshot;
+ await refreshNarrative(s);
+ const summary={innerHTML:summaryMarkup(s)},mail={innerHTML:'',contains:()=>false};
+ s.root.querySelector=selector=>selector==='#private-brief-narrative'?summary:
+  selector==='#private-saved-mail-panel'?mail:null;
+ let reads=0;
+ s.client.readSavedMail=async()=>{
+  reads++;
+  return {source:'Saved Gmail copies',readOnly:true,snapshot:true,providerRead:false,bodyRead:false,
+   limit:5,offset:0,hasMore:false,browseLimitReached:false,checkedAt:new Date(now).toISOString(),
+   expiresAt:now+60000,records:[
+    {subject:'Fictional private subject',sender:'Fictional private sender',receivedAt:snapshot.day+'T15:00:00Z',savedAt:new Date(now).toISOString()},
+    {subject:'Fictional previous day',sender:'Fictional prior sender',receivedAt:snapshot.day+'T04:59:00Z',savedAt:new Date(now).toISOString()},
+   ]};
+ };
+ assert.equal(reads,0);
+ assert.doesNotMatch(summary.innerHTML,/saved email copy on the open page/);
+ clickIntent(s,'#private-mail-load');
+ await turn();
+ assert.equal(reads,1);
+ assert.match(summary.innerHTML,/1 saved email copy on the open page arrived on/);
+ assert.match(summary.innerHTML,/href="#private-saved-mail-panel"/);
+ assert.doesNotMatch(summary.innerHTML,/Fictional private subject|Fictional private sender/);
+ clickIntent(s,'#private-mail-hide');
+ assert.doesNotMatch(summary.innerHTML,/saved email copy on the open page|href="#private-saved-mail-panel"/);
+ assert.equal(reads,1);
+});

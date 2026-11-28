@@ -780,3 +780,8 @@ date. It labels the count as limited to the open page and updates when
 the page changes, is hidden, or expires. The summary exposes no subjects,
 senders or message text and initiates no provider reads. All 359 focused
 saved-mail, Daily Brief controller and narrative checks passed.
+
+The Daily Brief controller retest also verifies that opening a fictional
+saved-email page adds its matching-day count and source link without
+copying subject or sender. Hiding the page removes both from the
+narrative without another read. All 360 focused checks passed.
