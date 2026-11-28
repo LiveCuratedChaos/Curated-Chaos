@@ -1245,9 +1245,11 @@ project counts and progress, current School program and course facts,
 on-demand original-record details, and unavailable-source handling.
 Selected-date recovery is recorded separately above.
 
-Desktop and mobile Chromium each selected four cases. All eight stopped
-before assertions because macOS denied Chromium startup with Mach error
-1100. Browser acceptance for this revision remains pending.
+Local acceptance complete. Six desktop and mobile Chromium cases
+passed in the initial Mac Terminal run. The remaining Projects case
+passed in both browsers after the overview refresh fix at `ac0e82a`.
+The saved Mac Terminal rerun reports 2 of 2 passed in 3.5 seconds.
+This closes all eight Step 2 browser cases across the two runs.
 
 ### R16 Step 5 Detailed week local verification
 
