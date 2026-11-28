@@ -1158,3 +1158,17 @@ Mach port error 1100. The native acceptance command is:
 ```sh
 cd ~/Developer/Curated-Chaos/.local/r14-release-integration && npm run test:browser -- --grep 'saved strip and detailed week'
 ```
+
+### R17 Step 5 active Brief refresh verification
+
+The active Daily Brief refreshes after 7 a.m. New York time and after
+same-account notices for confirmed saved record changes. Project saves
+now signal other Brief tabs through the same notice, while retaining
+the existing local project canvas refresh. Refresh waits while the tab
+is hidden, a control has focus, or an editor or review is open. The
+selected date remains in place during a change-triggered refresh.
+
+All 444 focused controller, Brief and Household panel checks passed
+with in-process HTTP and fictional data. Per-profile refresh settings,
+background runs with the app closed, and browser acceptance for the
+refresh behavior remain open.
