@@ -1236,3 +1236,19 @@ refresh preferences, and the worker branch adds source sections.
 The Mac Household panel and worker controller also use different
 request lifecycles. Reconcile both saved formats and retain the
 Mac panel's permission and relock behavior before accepting Step 4.
+
+### R17 Step 4 integrated source controls
+
+The Mac integration branch reconciles the two version 7 layouts into
+version 8. Reads preserve saved section order, visibility and refresh
+preferences without writing back. Reviewed saves use the merged format.
+Saved email, financial accounts and transactions, approvals, and
+Household are available through the existing layout controls.
+
+Household counts use the Mac panel's permission rechecks and relock
+invalidation. Its optional requests leave the Private Brief usable,
+and expired or invalidated counts leave the cross-source summary.
+513 focused checks passed with fictional data, including both legacy
+formats and suppression of a delayed count after relock. The updated
+desktop and mobile browser case was discovered, but both Chromium
+profiles stopped at macOS Mach port bootstrap before assertions.

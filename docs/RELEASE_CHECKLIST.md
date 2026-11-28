@@ -1308,3 +1308,8 @@ R17 remains Partial for the remaining source and refresh acceptance.
 The [R17 refresh and history integration](CODEX_CLOUD_HANDOFF.md#r17-refresh-and-history-worker-integration)
 records the latest worker passes and 510 focused checks on the combined code.
 R17 remains Partial.
+
+R17 Step 4 source controls are integrated with the Mac refresh settings.
+Both legacy layout variants, independent Household expiry, and late
+replies after relock passed focused checks. Browser acceptance of the
+combined revision remains open.

@@ -222,7 +222,7 @@ test('a newer palette save rejects a pending Brief wording review and preserves 
  const appearance = appearanceTab.client;
  const initial = await brief.briefLayoutRead();
  const savedLayout = {
-  ...initial.layout, schemaVersion:7, refresh:{morning:false, recordChanges:false}
+  ...initial.layout, schemaVersion:8, refresh:{morning:false, recordChanges:false}
  };
  const refreshReview = await brief.briefLayoutReview({baseTag:initial.baseTag, layout:savedLayout});
  await brief.briefLayoutSave(refreshReview.reviewId);

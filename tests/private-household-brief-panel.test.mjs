@@ -45,3 +45,27 @@ test('Household Brief ignores a count response after losing the session',async()
  await reading;
  assert.doesNotMatch(panel.render(),/Fictional Home|due tasks/);
 });
+
+test('summary expires independently and cannot reappear after relock clears an in-flight read',async()=>{
+ const day='2026-11-28';
+ let now=0,release;
+ const panel=createHouseholdBriefPanel({clock:()=>now,context:()=>({day}),onChange:()=>{},client:{
+  householdBriefChoices:async()=>({choices:[{householdId:'fictional',name:'Fictional Home'}]}),
+  householdBriefDay:()=>new Promise(resolve=>{release=resolve;})
+ }});
+ const summary={day,dueTasks:1,completedTasks:2,events:3};
+ await panel.open();
+ const initial=panel.select('fictional');
+ release({summary});
+ await initial;
+ assert.deepEqual(panel.currentSummary(),summary);
+ now+=30000;
+ assert.equal(panel.currentSummary(),null);
+ assert.doesNotMatch(panel.render(),/due tasks/);
+ const late=panel.select('fictional');
+ panel.clearCounts();
+ release({summary});
+ await late;
+ assert.equal(panel.currentSummary(),null);
+ assert.doesNotMatch(panel.render(),/due tasks/);
+});

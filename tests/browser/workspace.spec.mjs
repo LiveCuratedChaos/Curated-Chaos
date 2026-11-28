@@ -1373,6 +1373,15 @@ test('Daily Brief switches households and dates and ignores counts returned afte
  await delivered.promise;
  await expect(panel).toContainText(`For ${nextDate} · 0 due tasks`);
  await expectNoHorizontalOverflow(page);
+ const narrative=page.getByRole('region',{name:'Your saved-record summary'});
+ await expect(narrative).toContainText(`Household on ${nextDate}: 0 open tasks`);
+ await page.getByRole('button',{name:'Customize Daily Brief',exact:true}).click();
+ await page.getByLabel('Household Brief',{exact:true}).selectOption('hidden');
+ await page.getByRole('button',{name:'Review Brief layout',exact:true}).click();
+ await page.getByRole('button',{name:'Approve Brief layout',exact:true}).click();
+ await expect(panel).toHaveCount(0);
+ await expect(narrative).not.toContainText('Household on');
+ await expect(dueTasks).toBeVisible();
 });
 
 test('Daily Brief saves reviewed refresh preferences and ignores record notices in manual-only mode',async({page})=>{

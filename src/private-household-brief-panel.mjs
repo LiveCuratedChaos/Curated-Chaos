@@ -1,10 +1,12 @@
 import {escapeHtml as escape} from './core.mjs';
 
-export function createHouseholdBriefPanel({client,context,onChange}){
- let choices=null,selected='',summary=null,pending=false,error='',generation=0;
+export function createHouseholdBriefPanel({client,context,onChange,clock=Date.now}){
+ let choices=null,selected='',summary=null,pending=false,error='',generation=0,expiresAt=0,expiryTimer;
+ const currentSummary=()=>summary&&summary.day===context()?.day&&expiresAt>clock()?summary:null;
+ function clearSummary(){clearTimeout(expiryTimer);summary=null;expiresAt=0;}
  function clearCounts(){
   generation++;
-  summary=null;pending=false;error='';
+  clearSummary();pending=false;error='';
  }
  function reset(){
   clearCounts();
@@ -14,7 +16,7 @@ export function createHouseholdBriefPanel({client,context,onChange}){
   const current=context();
   if(!current)return;
   const version=++generation;
-  selected=householdId;summary=null;pending=true;error='';onChange();
+  selected=householdId;clearSummary();pending=true;error='';onChange();
   try{
    if(refresh){
     const result=await client.householdBriefChoices();
@@ -29,7 +31,9 @@ export function createHouseholdBriefPanel({client,context,onChange}){
    if(version!==generation||context()?.day!==current.day)return;
    if(!result||result.day!==current.day||
       !['dueTasks','completedTasks','events'].every(key=>Number.isSafeInteger(result[key])&&result[key]>=0))throw Error();
-   summary=result;
+   summary=result;expiresAt=clock()+30000;
+   expiryTimer=setTimeout(()=>{clearSummary();onChange();},30000);
+   expiryTimer.unref?.();
   }catch{
    if(version!==generation)return;
    choices=null;selected='';summary=null;error='Household access could not be verified.';
@@ -39,10 +43,12 @@ export function createHouseholdBriefPanel({client,context,onChange}){
  }
  return {
   reset,clearCounts,
+  currentSummary,
   open:()=>load('',true),
   select:id=>{if(id===''||choices?.some(choice=>choice.householdId===id))return load(id);},
   recheck:()=>{if(selected&&!pending)void load(selected,true);},
   render({blocked=false}={}){
+   const summary=currentSummary();
    const disabled=blocked?' disabled':'';
    return '<h2>Household Brief</h2>'+
     (choices?'<label>Household <select id="private-household-brief-choice"'+disabled+'><option value="">Choose a Household</option>'+

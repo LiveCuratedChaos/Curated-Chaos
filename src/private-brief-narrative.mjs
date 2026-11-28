@@ -85,7 +85,7 @@ export function generateBriefNarrative(brief,layout,options={}){
      continue;
     }
     facts.push({text:`${projects.totalCount} ${noun(projects.totalCount,'project')} ${is(projects.totalCount)} currently saved: ${projects.openCount} open and ${projects.completedCount} marked complete.`,titles:projects.projects.map(row=>row.title),expiresAt:projects.expiresAt});
-   }else facts.push({text:coreFact(section.id,brief.counts[section.id],brief.day),titles:brief[section.id].map(row=>row.title)});
+   }else if(coreSections.includes(section.id))facts.push({text:coreFact(section.id,brief.counts[section.id],brief.day),titles:brief[section.id].map(row=>row.title)});
   }
   const settings=preferences.narrative,limits={short:2,standard:4,detailed:10},titlesPerSection={short:1,standard:2,detailed:3},shown=facts.slice(0,limits[settings.length]);
   const introductions={'elegant-warm':`A glimpse of your current saved records for ${brief.day}.`,professional:`Current saved-record summary for ${brief.day}.`,gentle:`Here is a look at your current saved records for ${brief.day}.`};
@@ -93,7 +93,7 @@ export function generateBriefNarrative(brief,layout,options={}){
   for(const fact of shown){let paragraph=fact.text;if(settings.detail==='titles'&&fact.titles.length)paragraph+=' Shown titles: '+fact.titles.slice(0,titlesPerSection[settings.length]).map(value=>'“'+value+'”').join('; ')+'.';paragraphs.push(paragraph);}
   paragraphs.push(...unavailable);
   if(facts.length>shown.length)paragraphs.push('Additional expanded sections are shown below.');
-  if(!facts.length&&!unavailable.length)paragraphs.push('No expanded sections with verified saved-record information are selected for this summary.');
+  if(!facts.length&&!unavailable.length&&options.hasSupplementalFacts!==true)paragraphs.push('No expanded sections with verified saved-record information are selected for this summary.');
   return{available:true,checkedAt:fresh.checkedAt,expiresAt:Math.min(fresh.expiresAt,...shown.filter(fact=>fact.expiresAt!==undefined).map(fact=>fact.expiresAt)),paragraphs};
  }catch{return{available:false};}
 }
