@@ -410,3 +410,25 @@ retry committed exactly one link, and a stale attempt left the committed
 rows unchanged. The original course and project payloads were preserved.
 This closes the local native concurrency check. Hosted acceptance still
 needs a confirmed release revision and an approved isolated R14 target.
+
+### R14 acceptance checkpoint
+
+The clean integration revision `8a3283fba9173d52fef76a0f280e16cdeaf3b5d4`
+passed a fresh 116-test focused run with no failures or skips. Coverage
+included the original project and course paths, project-task summaries,
+widgets, template workflows, and task-to-project link constraints.
+The existing 18 native Chromium passes and temporary PostgreSQL 19
+concurrency pass remain recorded above.
+
+Hosted acceptance requires an approved isolated database with matching
+prerequisites and confirmation of the application revision. Use the
+reviewed `private_common_task_memberships_forward.sql`,
+`private_common_task_memberships_ready.sql`, and
+`private_common_task_memberships_inverse.sql` package. Verify the
+signed-in link, unlink and relink path, concurrent write handling, and
+exact source preservation after rollback against that target. No hosted
+changes were made for this checkpoint.
+
+R14 remains Partial. The dedicated named project-template library is
+still open. Household project sharing needs explicit rules for which
+linked tasks a grantee can see and which actions they can take.
