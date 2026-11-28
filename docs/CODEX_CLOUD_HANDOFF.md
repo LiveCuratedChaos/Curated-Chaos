@@ -623,3 +623,19 @@ Prefer the general isolated development project if reserved for fictional
 R14 work, with a verified pretest snapshot and restore path before any
 committed rehearsal. Confirm the target and exclusive window. No hosted
 changes were made.
+
+### R14 hosted catalog result
+
+Sam approved exclusive R14 use of `curated-chaos-dev-isolated`
+(`fngauurauwvbawlfzbbe`). Read-only preflight matched the reviewed
+legacy task-link, recurring chore and hierarchy writer hashes. The
+School recovery readiness function returned false. Its body hash was
+`53f093e71e89c7a4309700a2fde367b3` versus the required
+`5ccdd01d242af0faaaf47502ce3b9bb3`. The R14 forward package would
+refuse that catalog. The separate R03 restore project lacks the
+readiness function entirely.
+
+The hosted gate is blocked on the School prerequisite. Repairing that
+existing subsystem expands the approved rehearsal. Obtain approval
+before changing it and verify a recovery path first. No snapshot or
+restore was verified, and no hosted writes were made.
