@@ -223,3 +223,17 @@ displayed the original fictional task in read-only view, with progress
 still at 0 of 1 counted tasks complete. An unrelated task editor was
 opened during navigation and exited without saving. The fictional
 test fixtures remain pending recoverable cleanup.
+
+#### R15 fixture cleanup and release revision
+
+Using the signed-in iPhone preview, the shared task and three fictional
+projects were moved to Recently Deleted. The remaining Child-to-Master B
+relationship was retired through reviewed unlink. A read-only check on
+`curated-chaos-dev-isolated` confirmed all four exact fictional titles are
+recoverably removed and each has zero active task or hierarchy links.
+No permanent deletion was used.
+
+All 51 focused checks passed again with runtime, tooling and test inputs
+identical to `8f15e65`. This is the proposed replacement for the previously
+approved `f5818ef`, which predates both lease fixes. The release branch
+has not been updated. Final R15 release revision confirmation is pending.
