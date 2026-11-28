@@ -736,7 +736,8 @@ completed count and tomorrow's due count before opening tomorrow.
 The fixture server started, but all four Chromium cases stopped at
 browser launch with macOS Mach port registration error 1100. No browser
 assertions ran. The previously reported 476 focused passes remain local
-evidence. Step 5 browser acceptance is pending a Mac Terminal run.
+evidence. Sam reported all four checks passed in Mac Terminal on the
+`ee8f2ce` test checkpoint. This closes Step 5 local browser acceptance.
 
 ```sh
 cd ~/Developer/Curated-Chaos/.local/r14-release-integration && npm run test:browser -- --grep 'Daily Brief bills show|Daily Brief Routines opens'
