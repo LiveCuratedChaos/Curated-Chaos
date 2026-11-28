@@ -662,3 +662,10 @@ details omit amounts and clear on financial concealment.
 The existing selected-day bill browser case was discovered for desktop
 and mobile Chromium. Both launches stopped with macOS Mach port
 permission error 1100 before either case ran on this revision.
+
+Sam reported both Mac Terminal Chromium cases passing at `8453a06`.
+Playwright's last-run record shows a passed run with no failed test IDs.
+The browser case verifies the selected-day original schedule and
+financial concealment. The focused tests cover recurrence, payment
+status, pagination, and exact selection among same-named bills.
+R16 Step 3 local acceptance is complete.
