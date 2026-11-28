@@ -151,3 +151,27 @@ test('a saved Work shift keeps the combined Brief and sparse widget sources vali
  assert.equal(result.widgetSources.schedule.all.rows[0].workShift,undefined);
  assert.doesNotThrow(()=>verifyCurationWidgetSources(result.widgetSources));
 });
+
+test('opening a past date shows current records and cannot reconstruct a preserved Brief', () => {
+ const selectedDay = '2026-11-08';
+ const original = row('task');
+ original.payload.day = selectedDay;
+ original.payload.title = 'Fictional original task';
+ const view = records => privateWorkspaceBrief({rows:records, ownerId:owner, now, selectedDay});
+
+ const before = view([original]);
+ assert.equal(before.day, selectedDay);
+ assert.equal(before.selectedDate, true);
+ assert.equal(before.currentRecords, true);
+ assert.equal(before.checkedAt, new Date(now).toISOString());
+ assert.equal(before.dueTasks[0].title, 'Fictional original task');
+
+ const current = structuredClone(original);
+ current.payload.title = 'Fictional revised task';
+ current.payload.done = true;
+ const after = view([current]);
+ assert.equal(after.day, selectedDay);
+ assert.equal(after.currentRecords, true);
+ assert.equal(after.dueTasks.length, 0);
+ assert.equal(after.completedTasks[0].title, 'Fictional revised task');
+});

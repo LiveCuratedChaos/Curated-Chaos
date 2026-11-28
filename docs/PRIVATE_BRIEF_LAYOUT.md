@@ -78,3 +78,22 @@ The source section labels current saved-course state separately from the selecte
 All2,302 local tests pass with zero failures/skips/cancellations, plus privacy/content/whitespace/launcher checks. Independent review found no required fixes. Fictional browser verified default hidden state, reviewed inclusion,4-course/3-currently-complete facts, narrative provenance, shared cached viewer, explicit notes,390px no overflow (document375px), reviewed hiding, reload persistence and session cleanup.112 desktop/narrow browser cases are prepared/discovered, not claimed executed. The temporary fixture server/session/tab were cleaned up and viewport reset.
 
 Recovery: disable School read to prevent access, or review School back to Hidden to prevent automatic metadata reads. Preserve saved schema4 and every other preference extension. Older layout-only code must leave newer values intact rather than downgrade/overwrite them. No real record/schema/provider/credential/archive/production change, owner restart, hosted CI, publication, AI call or spending occurred. Cross-domain intelligence, other remaining sources, School writes/canonical tasks, history and refresh scheduling remain required release work.
+
+### Preserved Brief history boundary
+
+Date browsing filters current records. Revisiting an earlier date after a task
+changes returns the revised title and current completion state, with the current
+check time. This behavior is covered by a fictional regression test. Neither
+the selected date nor the check time establishes a historical record of what
+the Brief showed on that date.
+
+The approved blueprint calls for an independent, optional history of read-only
+captures. A capture needs its own capture time and Brief date, with display
+content drawn from sources available to that profile at capture time. Before
+reopening a capture, recheck current source permissions and locks. Historical
+content must never carry live edit or approval handles.
+
+Still open are protected capture storage and reads, reviewed per-profile
+manual and scheduled capture choices, history navigation, retention including
+indefinite preservation, and favorite protection subject to privacy and
+deletion rules. The existing refresh schedule updates the current Brief.
