@@ -49,3 +49,17 @@ This completes the bounded isolated schema/rollback-only acceptance, not final r
 ## Canonical task browsing integration — November17
 
 The task panel now offers explicit inclusive subproject browsing using a complete validated sparse graph. Direct-only remains the default. Shared tasks count once; inherited-source counts are visible, while membership reviews only alter the selected root. Selected task details reuse the existing protected read service on demand without task copies. Full local acceptance is1,973/1,973 plus privacy/content/whitespace/launcher. Fictional browser verified inheritance, exact detail read, root link/unlink preserving child links, search-independent progress,390px layout and sign-out clearing. See PROJECT_TASK_LINKING.md for boundaries and remaining device/automated-browser gates. No further database migration or owner launcher activation.
+
+### R15 Step 2 browser acceptance
+
+On integration revision `8139c8345ad40deaa8f6c4613ad2f736109c2650`,
+all 108 hierarchy tests passed. The recovery suite restored and reopened
+the fictional hierarchy with its original academic and manual task
+memberships. Prior R14–R15 Chromium passes remain evidence for the
+earlier checkpoints. The current browser rerun selected 12 cases and
+stopped at Chromium launch with macOS Mach permission error 1100.
+The check remains open on this candidate.
+
+```sh
+cd ~/Developer/Curated-Chaos/.local/r14-release-integration && npm run test:browser -- --grep 'single-master hierarchy|hierarchy rollups|larger project browses shared subproject tasks|typed project tasks open|canonical manual task membership|linked tasks block project removal'
+```
