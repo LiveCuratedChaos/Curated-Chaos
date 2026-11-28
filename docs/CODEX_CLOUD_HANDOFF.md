@@ -940,3 +940,10 @@ Pending Approvals, and School cases remain recorded separately.
 ```sh
 cd ~/Developer/Curated-Chaos/.local/r14-release-integration && npm run test:browser -- tests/browser/workspace.spec.mjs -g 'exact saved Work shift'
 ```
+
+The Mac Terminal Work shift run saved the event, then both profiles
+timed out with a blank Brief date after navigating back. The corrected
+case saves the shift for tomorrow and explicitly opens that day using
+Show date before asserting the original event. The corrected case passed
+syntax validation. The sandbox rerun hit Mach error 1100 at startup,
+so the same Mac Terminal command is needed for browser acceptance.

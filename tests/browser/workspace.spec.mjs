@@ -297,7 +297,8 @@ test('Daily Brief links opened finance copies and pending event review',async({p
 test('Daily Brief opens the exact saved Work shift from its selected date',async({page})=>{
  const date=page.getByLabel('Brief date',{exact:true});
  await expect(date).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
- const day=await date.inputValue();
+ const today=await date.inputValue();
+ const day=new Date(Date.parse(today+'T00:00:00Z')+86400000).toISOString().slice(0,10);
  const title='Fictional opening shift';
  await page.goto('/dev-calendar.html');
  await page.getByRole('button',{name:'Add a workspace event',exact:true}).click();
@@ -310,6 +311,9 @@ test('Daily Brief opens the exact saved Work shift from its selected date',async
  await expect(page.locator('#private-task-create-form')).toHaveCount(0);
 
  await page.goto('/dev-dashboard.html');
+ await expect(date).toBeEnabled();
+ await date.fill(day);
+ await page.getByRole('button',{name:'Show date',exact:true}).click();
  await expect(date).toHaveValue(day);
  const row=page.locator('[data-private-brief-section="eventsToday"]').getByRole('listitem').filter({
   has:page.getByText(title,{exact:true}),
