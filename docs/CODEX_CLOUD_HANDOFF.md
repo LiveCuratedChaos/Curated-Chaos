@@ -893,3 +893,10 @@ remain. Focused transaction checks cover the selected date, page changes,
 filters, and expiry. The existing native rerun command still applies.
 The in-sandbox Chromium retry reproduced Mach permission error 1100
 before assertions on both profiles.
+
+Sam reported four Mac Terminal Chromium passes for the Finance,
+Pending Approvals and School rerun. Desktop and mobile passed the
+source links, pending event review and independent account expiry
+scenario prepared at `e446e6c`. This closes the local Step 6 browser
+rerun. Step 7 still needs Household Brief integration and verification
+on the confirmed release revision.
