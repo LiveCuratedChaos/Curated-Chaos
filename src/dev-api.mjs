@@ -1,3 +1,4 @@
+import {briefDateRange} from './private-brief-dates.mjs';
 import {createPrivateProjectTemplateApi} from './private-project-template-api.mjs';
 import {createPrivateRecordVersionsApi} from './private-record-versions-api.mjs';
 import {createPrivateCommonTaskLinkApi} from './private-common-task-link-api.mjs';
@@ -68,6 +69,22 @@ export function createDevApi(config,fetcher=fetch,{timeoutMs=15000,includeAllDay
   function recoveryPath(ownerId){if(!recoveryUuid(ownerId))throw Error('Verified recovery owner required.');return '/rest/v1/cc_records?select='+recoverySelect+'&owner_id=eq.'+encodeURIComponent(ownerId)+'&visibility=eq.private&household_id=is.null&item_type=in.(task,note,event'+(includeProjects?',project':'')+')';}
   function recoveryRows(rows,max=1){if(!Array.isArray(rows)||rows.length>max)throw Error('Sparse recovery response unverified.');return rows.map(({recovery_fictional,recovery_title,recovery_schema,...row})=>({...row,payload:{fictional:recovery_fictional,title:recovery_title,...(includeProjects&&row.item_type==='project'?{schemaVersion:recovery_schema}:{})}}));}
   return {
+    async readHouseholdBriefDay(token,{householdId,day,visibleSections}={}){
+      const sections=['Home','Personal Life','Work','School','Calendar'];
+      if(typeof token!=='string'||!token.trim()||!recoveryUuid(householdId)||
+         !Array.isArray(visibleSections)||visibleSections.length>sections.length||
+         new Set(visibleSections).size!==visibleSections.length||
+         [...visibleSections].some(section=>!sections.includes(section)))throw Error('A verified Household Brief scope is required.');
+      briefDateRange(day,{range:'rolling',weekStart:0});
+      const rows=await request('/rest/v1/rpc/cc_household_brief_day',{method:'POST',body:JSON.stringify({
+        p_household:householdId,p_day:day,p_visible_sections:visibleSections,
+      })},token);
+      if(Array.isArray(rows)&&rows.length===0)return null;
+      const row=Array.isArray(rows)&&rows.length===1?rows[0]:null;
+      if(!row||Object.keys(row).sort().join(',')!=='completed_tasks,due_tasks,events'||
+         !Object.values(row).every(count=>Number.isSafeInteger(count)&&count>=0))throw Error('Household Brief counts could not be verified.');
+      return {day,dueTasks:row.due_tasks,completedTasks:row.completed_tasks,events:row.events};
+    },
     ...(includeRecordVersions?createPrivateRecordVersionsApi(request):{}),
     ...(includeListTemplates?createPrivateListTemplateApi(request,{includeHome:includeHomeGroceries}):{}),
     ...createPrivateSchoolReadApi(request),

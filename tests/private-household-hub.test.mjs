@@ -68,11 +68,14 @@ test('Household Brief counts only permitted records for the requested date and a
   await db.query(`insert into public.cc_records(owner_id,household_id,visibility,section,item_type,payload)
    values ($1,$2,$3,$4,$5,$6)`,[i.a,household,visibility,section,kind,JSON.stringify({fictional:true,day:date,done})]);
  }
- const counts=async(household,date=day)=>(await db.query(
-  'select * from public.cc_household_brief_day($1,$2)',[household,date])).rows;
+ const counts=async(household,date=day,sections=['Home','School','Finances'])=>(await db.query(
+  'select * from public.cc_household_brief_day($1,$2,$3)',[household,date,sections])).rows;
  await actor(db,i.b,i.sb);
  assert.deepEqual(await counts(i.home),[{due_tasks:1,completed_tasks:1,events:1}]);
  assert.deepEqual(await counts(i.other),[]);
+ assert.deepEqual(await counts(i.home,day,['Home']),[{due_tasks:1,completed_tasks:1,events:0}]);
+ assert.deepEqual(await counts(i.home,day,[]),[{due_tasks:0,completed_tasks:0,events:0}]);
+ assert.deepEqual(await counts(i.home,day,null),[]);
  assert.deepEqual(await counts(i.home,'2026-11-21'),[{due_tasks:0,completed_tasks:0,events:0}]);
  await administrator(db);
  await db.query("update public.cc_household_memberships set write_sections='{}' where user_id=$1",[i.b]);

@@ -900,3 +900,12 @@ source links, pending event review and independent account expiry
 scenario prepared at `e446e6c`. This closes the local Step 6 browser
 rerun. Step 7 still needs Household Brief integration and verification
 on the confirmed release revision.
+
+R16 Step 7 now has a tested selected-day adapter for the draft Household
+counts. The adapter requires an explicit visible-section list. SQL
+intersects that list with the signed-in viewer's active membership and
+section grants. The adapter distinguishes zero counts from an unavailable
+Household and rejects surplus response fields. All 19 focused local
+checks passed. The Daily Brief still needs to resolve the viewer's current
+lock state on the server, pass that scope to the adapter, and wire up the
+Household selector. The draft is local only.
