@@ -608,3 +608,18 @@ approved isolated Supabase target, reset path, and installation window.
 Household project sharing awaits a decision on visibility and actions for
 linked manual and academic tasks. Existing private access remains the
 verified behavior.
+
+### R14 owner approval and hosted target discovery
+
+Sam approved the proposed application revision
+`f5818ef61392c47953269bb01f736fe3e9ce3746` and keeping projects private
+for this release. Household sharing is outside this R14 acceptance scope.
+
+Read-only catalog discovery found both non-production Supabase projects
+active. The general isolated development project (`fngauurauwvbawlfzbbe`)
+and R03 restore test project (`raiuyopzigtkorijzdrz`) both have the core
+workspace tables. Neither has been authorized as the R14 write target.
+Prefer the general isolated development project if reserved for fictional
+R14 work, with a verified pretest snapshot and restore path before any
+committed rehearsal. Confirm the target and exclusive window. No hosted
+changes were made.
