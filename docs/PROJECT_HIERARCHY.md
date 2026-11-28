@@ -142,3 +142,11 @@ physical iPhone Safari, use only fictional records to verify:
    and fictional fixture cleanup.
 
 No physical-device acceptance is recorded yet.
+
+Sam approved `f5818ef61392c47953269bb01f736fe3e9ce3746` as the R15
+acceptance candidate. The native and browser evidence carries forward
+because the intervening changes are documentation and the native test
+runner. No reachable isolated R15 HTTPS preview was identified. The
+existing browser fixture is loopback-only and uses simulated sign-in.
+Physical acceptance still needs an isolated HTTPS origin backed by a
+disposable account on the approved test target.
