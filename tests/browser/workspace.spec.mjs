@@ -1396,7 +1396,8 @@ test('Daily Brief saves reviewed refresh preferences and ignores record notices 
  await expect(review).toContainText('Off');
  await page.getByRole('button',{name:'Approve Brief layout',exact:true}).click();
  await expect(customize).toBeVisible();
- await page.clock.install();
+ // Keep the simulated browser slightly ahead of the real fixture server's expiry clock.
+ await page.clock.install({time:new Date(Date.now()+2000)});
  await page.reload();
  await customize.click();
  await expect(morning).not.toBeChecked();
