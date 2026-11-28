@@ -1100,7 +1100,9 @@ test('monthly budget navigation preserves the selected view and conceals amounts
 });
 
 test('Daily Brief Routines opens the original and follows its next saved occurrence',async({page})=>{
- const date=page.getByLabel('Brief date',{exact:true}),day=await date.inputValue();
+ const date=page.getByLabel('Brief date',{exact:true});
+ await expect(date).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+ const day=await date.inputValue();
  const tomorrow=new Date(Date.parse(day+'T00:00:00Z')+86400000).toISOString().slice(0,10);
  const title='Fictional morning stretch',menu=page.locator('#private-quick-add');
  await menu.locator('summary').click();
