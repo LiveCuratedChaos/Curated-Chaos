@@ -1194,3 +1194,9 @@ rerun stopped at launch with macOS Mach permission error 1100. Sam subsequently 
 cases passing, closing the local existing-project template rerun. The
 Terminal output did not include the checkout SHA. R14 release acceptance
 remains pending.
+
+### R15 Step 2 local acceptance
+
+Complete. All 108 focused hierarchy tests passed, and Sam reported all
+12 requested desktop and mobile Chromium cases passing in Mac Terminal.
+See `PROJECT_HIERARCHY.md` for the revision and coverage.

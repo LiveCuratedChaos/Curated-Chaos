@@ -58,7 +58,11 @@ the fictional hierarchy with its original academic and manual task
 memberships. Prior R14–R15 Chromium passes remain evidence for the
 earlier checkpoints. The current browser rerun selected 12 cases and
 stopped at Chromium launch with macOS Mach permission error 1100.
-The check remains open on this candidate.
+Sam subsequently reported 12 of 12 passing from the requested Mac
+Terminal rerun across desktop and mobile Chromium. The report did not
+include a tested SHA. Checkpoint `d377d3d` changed only this document
+relative to the integration revision above. R15 Step 2 local acceptance
+is complete.
 
 ```sh
 cd ~/Developer/Curated-Chaos/.local/r14-release-integration && npm run test:browser -- --grep 'single-master hierarchy|hierarchy rollups|larger project browses shared subproject tasks|typed project tasks open|canonical manual task membership|linked tasks block project removal'
