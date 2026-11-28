@@ -639,3 +639,13 @@ The hosted gate is blocked on the School prerequisite. Repairing that
 existing subsystem expands the approved rehearsal. Obtain approval
 before changing it and verify a recovery path first. No snapshot or
 restore was verified, and no hosted writes were made.
+
+Sam approved the School prerequisite repair on the isolated R14 target.
+Catalog comparison identified older School record readiness and recovery
+guard definitions plus the missing School tombstone restore readiness
+function. The approved application candidate passed all 41 focused local
+School records, School recovery and canonical membership database checks.
+The available hosted integration exposes a project restore action but
+does not expose a backup inventory or a verified snapshot restore result.
+Hosted writes remain pending a verified backup and recovery path for this
+specific target.
