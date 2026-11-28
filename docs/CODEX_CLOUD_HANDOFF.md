@@ -1205,3 +1205,19 @@ this update did not include a Step 4 checkpoint or `5ce1bc9`.
   The new School-save path still needs browser verification on the
   combined revision. Closed-app scheduling, additional Step 4 source
   coverage, and the separate Step 1 worker revision remain open.
+
+### R17 refresh and history worker integration
+
+Integrated eight worker changes covering confirmed Project and School save
+notices, refresh cause labels, selected-date preservation, wording versus
+theme approvals, and the private count-snapshot service with isolated
+PostgreSQL storage. All 510 focused tests passed on combined code
+`eff25ee`, including snapshot storage. The history SQL remains a draft.
+Application history wiring, closed-app scheduling, and enabled-account
+acceptance remain open.
+
+The worker recorded four desktop and mobile Chromium passes on
+`65091f2` for manual-only refresh and confirmed Project and School notices.
+The latest combined-branch refresh rerun stopped before assertions
+because Chromium could not launch. The cloud Step 1 and Step 4 worker
+history remains pending import into this Mac checkout.
