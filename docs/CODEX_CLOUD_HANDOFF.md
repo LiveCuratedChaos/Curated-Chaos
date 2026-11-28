@@ -1123,7 +1123,7 @@ Record new worker evidence with its tested revision and environment.
 
 | Worker | Latest evidence | Remaining |
 | --- | --- | --- |
-| [iPhone Zoom Test](https://chatgpt.com/share/6b0b53c5-6e50-83ea-a0e3-74089def01f9) | R16 local desktop and mobile Chromium passed for Work shift opening, Household/date switching and discarding counts after relock. Recorded at `7b1243d`. | R17 Step 4 has no agreed numbered scope in the snapshot. |
+| [iPhone Zoom Test](https://chatgpt.com/share/6b0b53c5-6e50-83ea-a0e3-74089def01f9) | R16 local desktop and mobile Chromium passed for Work shift opening, Household/date switching and discarding counts after relock. Recorded at `7b1243d`. | Section layout is Step 1. Step 4 covers remaining approved sources, permission-filtered Household information and cross-source summaries. |
 | [Verification Gap Testing](https://chatgpt.com/share/6b0b53d7-e430-83e9-9b9e-8a765ac30362) | R17 Step 3, 409 focused checks passed for length, detail and tone at `979cd0d`. | Desktop and mobile Chromium stopped at macOS launch. |
 | [Report R53 status](https://chatgpt.com/share/6b0b53e7-9af0-83ea-ba0b-b869a6b861e6) | R17 Step 2, 99 focused checks passed for saved date views on `3f3a398`. Evidence from `828cc7b` is incorporated in this branch. | Desktop and mobile Chromium stopped at macOS launch. See [Step 2 verification](R17_STEP_2_VERIFICATION.md). |
 | [Finish R02 Mac Test](https://chatgpt.com/share/6b0b5407-cf14-83ea-95a3-7669c68abced) | Worker reports four local cross-tab Chromium cases for the R16 candidate at `ba46551`, recorded at `bafbe52`. R17 Step 1 report at `5ce1bc9` records a Detailed week inventory fix, 479 focused checks and four local Chromium cases. | The worker revisions are separate from the Mac baseline. Import and compare their changes before carrying the passes forward to the integrated revision. |
@@ -1134,7 +1134,8 @@ exclusion and date refresh. The remaining hosted browser scenario is a
 positive unlocked count followed by relock in the same combined
 application and session. R17 stays Partial while the worker revisions
 and remaining browser checks are reconciled.
-### R17 Step 4 section layout
+
+### R17 Step 1 section layout
 
 Section layout is locally verified. The existing reviewed workflow
 reorders sections, saves Expanded, Collapsed and Hidden presentation,
@@ -1172,3 +1173,19 @@ All 444 focused controller, Brief and Household panel checks passed
 with in-process HTTP and fictional data. Per-profile refresh settings,
 background runs with the app closed, and browser acceptance for the
 refresh behavior remain open.
+
+### Integrated R17 worker checkpoints
+
+Integrated section-layout and saved date-view verification
+(`cea5360`, `f668a2b`), active-Brief refresh and profile preferences
+(`b3bfb44`, `104c396`), and cross-tab project-save notices
+(`2aec375`, applied as `df68e38`). The integrated code passed all
+449 focused Brief, Household and controller checks, including database
+storage. Active refresh and its per-profile controls are integrated.
+Browser acceptance remains open. The configured fixture port was in
+use, and the alternate port was rejected by the isolated fixture guard.
+Background runs with the app closed remain open.
+
+Step 4 covers more approved sources, permission-filtered Household
+sections and cross-source summaries. The local worker refs reviewed for
+this update did not include a Step 4 checkpoint or `5ce1bc9`.
