@@ -785,3 +785,10 @@ The Daily Brief controller retest also verifies that opening a fictional
 saved-email page adds its matching-day count and source link without
 copying subject or sender. Hiding the page removes both from the
 narrative without another read. All 360 focused checks passed.
+
+The saved-email source link now has a prepared desktop and mobile
+Chromium check. It verifies the selected-date count, original panel
+link, hide behavior and one explicit saved-copy request. Chromium
+discovered both cases but stopped at macOS Mach startup error 1100
+before either ran. The related controller, narrative and saved-mail
+regression run passed 361/361.

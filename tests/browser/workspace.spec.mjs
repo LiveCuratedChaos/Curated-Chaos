@@ -236,6 +236,40 @@ test('saved source panels read only when manually opened and clear on hide',asyn
  expect(reads).toEqual([]);await page.getByRole('button',{name:'View saved transactions',exact:true}).click();await expect(page.getByText('No saved copies on this page.',{exact:true})).toBeVisible();expect(reads).toEqual(['/auth/workspace/saved-finance-transactions']);await page.getByRole('button',{name:'Hide saved transactions',exact:true}).click();await expect(page.getByText('Saved transactions have not been opened.',{exact:true})).toBeVisible();
 });
 
+test('Daily Brief links selected-date saved email and clears it when hidden',async({page})=>{
+ const date=page.getByLabel('Brief date',{exact:true});
+ await expect(date).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+ const day=await date.inputValue();
+ const summary=page.locator('#private-brief-narrative');
+ const mail=page.locator('#private-saved-mail-panel');
+ const fact=summary.getByRole('link',{name:'View saved email',exact:true});
+ let reads=0;
+ await page.route('**/auth/workspace/saved-mail',route=>{
+  reads++;
+  const now=Date.now();
+  return route.fulfill({json:{
+   source:'Saved Gmail copies',readOnly:true,snapshot:true,providerRead:false,bodyRead:false,
+   limit:5,offset:0,hasMore:false,browseLimitReached:false,checkedAt:new Date(now).toISOString(),
+   expiresAt:now+60000,records:[
+    {subject:'Fictional summary test email',sender:'fictional@example.test',
+     receivedAt:day+'T15:00:00Z',savedAt:new Date(now).toISOString()},
+   ],
+  }});
+ });
+ await expect(summary).toBeVisible();
+ await expect(fact).toHaveCount(0);
+ expect(reads).toBe(0);
+ await mail.getByRole('button',{name:'View saved email',exact:true}).click();
+ await expect(summary).toContainText('1 saved email copy on the open page arrived on '+day);
+ await expect(summary).not.toContainText('Fictional summary test email');
+ await expect(fact).toHaveAttribute('href','#private-saved-mail-panel');
+ await fact.click();
+ await expect(mail.getByText('Fictional summary test email',{exact:true})).toBeVisible();
+ await mail.getByRole('button',{name:'Hide saved email',exact:true}).click();
+ await expect(fact).toHaveCount(0);
+ expect(reads).toBe(1);
+});
+
 test('task edits preserve checklist state and remain unchanged until approval',async({page})=>{
  const row=page.locator('li').filter({has:page.getByText('Fictional plan for today',{exact:true})});await row.getByRole('button',{name:'Edit task',exact:true}).click();
  await expect(page.locator('[name="create-subtask-0"]')).toBeChecked();await expect(page.locator('[name="create-subtask-1"]')).not.toBeChecked();await page.locator('[name="create-title"]').fill('Fictional edited task');await page.locator('[name="create-description"]').fill('Fictional edited details');await page.locator('[name="create-priority"]').selectOption('High');await page.locator('[name="create-subtask-title-1"]').fill('Fictional renamed next step');
