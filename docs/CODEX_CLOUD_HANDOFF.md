@@ -1102,3 +1102,15 @@ exposes those routes but does not serve the R16 Household Brief. The
 positive unlocked count and subsequent relock still need browser
 acceptance in a combined application using the same session. The
 fictional fixture remains in the approved isolated project for retest.
+
+### R17 Step 3 narrative preferences
+
+At `3f3a398`, all 409 narrative, layout, storage, HTTP and controller
+checks passed. Reviewed length, detail and tone apply independently
+of theme and respect hidden sections. The desktop and mobile Chromium
+cases were discovered, but macOS Mach port error 1100 stopped both
+before assertions. Native acceptance:
+
+```sh
+cd ~/Developer/Curated-Chaos/.local/r14-release-integration && npm run test:browser -- --grep 'reviewed narrative preferences'
+```
