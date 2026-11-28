@@ -1435,3 +1435,31 @@ test('Daily Brief links open saved financial copies without exposing account det
  assert.doesNotMatch(summary.innerHTML,/href="#private-saved-finance-panel"/);
  assert.equal(reads,1);
 });
+
+test('the visible Daily Brief refreshes once after 7 a.m. New York time',async t=>{
+ let now=Date.parse('2026-11-09T11:59:00Z');
+ const s=await setup(t,{clock:()=>now});
+ await s.tick();
+ assert.equal(s.state.reads,1);
+ now+=60000;
+ await s.tick();
+ await s.tick();
+ assert.equal(s.state.reads,2);
+});
+
+test('Daily Brief defers same-account change notices while a control has focus',async t=>{
+ const channel={postMessage(){},close(){}};
+ const s=await setup(t,{channel});
+ channel.onmessage({data:{type:'brief-records-updated',owner:'different-account'}});
+ await s.tick();
+ assert.equal(s.state.reads,1);
+ s.document.activeElement={closest:()=>({})};
+ const owner=(await s.client.status()).user.id;
+ channel.onmessage({data:{type:'brief-records-updated',owner}});
+ await s.tick();
+ assert.equal(s.state.reads,1);
+ s.document.activeElement=null;
+ await s.tick();
+ await s.tick();
+ assert.equal(s.state.reads,2);
+});
