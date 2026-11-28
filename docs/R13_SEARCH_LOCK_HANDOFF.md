@@ -135,3 +135,12 @@ The open detail then disappeared in the left window without a manual
 refresh. This passes the open-view invalidation check using two visible
 windows and the local fictional preview. The earlier fresh-search check
 also passed in both tabs after locking.
+
+## Owner-approved release candidate
+
+Sam approved candidate `729466f3029c2611b224f246591cebe111938e4d`.
+On that revision, all 148 focused signed-in HTTP and scoped SQL checks
+passed, including the Documents lock. Playwright discovered eight
+desktop and mobile cases for document reopening, scoped search,
+cross-tab relock, and interpreted search, but macOS blocked Chromium
+startup before any case executed. Final browser sign-off remains open.
