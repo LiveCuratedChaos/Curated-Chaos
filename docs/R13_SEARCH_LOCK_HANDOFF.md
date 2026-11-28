@@ -126,3 +126,12 @@ unlock and original fictional note text. Original open returned HTTP
 HTTP 409 without source data. A fresh search returned zero results.
 This closes the isolated hosted scoped-search relock check for this
 candidate. Final R13 release acceptance remains separate.
+
+## Physical iPad Safari cross-window pass
+
+Sam confirmed the fictional note remained open in the left Safari
+window until they tapped Lock scoped search in the right Safari window.
+The open detail then disappeared in the left window without a manual
+refresh. This passes the open-view invalidation check using two visible
+windows and the local fictional preview. The earlier fresh-search check
+also passed in both tabs after locking.
