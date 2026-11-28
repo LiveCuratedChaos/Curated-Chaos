@@ -947,3 +947,10 @@ case saves the shift for tomorrow and explicitly opens that day using
 Show date before asserting the original event. The corrected case passed
 syntax validation. The sandbox rerun hit Mach error 1100 at startup,
 so the same Mac Terminal command is needed for browser acceptance.
+
+The second native Work shift run reached the selected date input but
+found no event row. The case now waits for the selected day's events
+heading, creates the shift on that Brief, and verifies the confirmed
+save before asserting exactly one row and opening the original.
+Syntax and diff checks passed. Browser acceptance still needs the
+native rerun.

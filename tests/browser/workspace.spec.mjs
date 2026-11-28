@@ -300,7 +300,9 @@ test('Daily Brief opens the exact saved Work shift from its selected date',async
  const today=await date.inputValue();
  const day=new Date(Date.parse(today+'T00:00:00Z')+86400000).toISOString().slice(0,10);
  const title='Fictional opening shift';
- await page.goto('/dev-calendar.html');
+ await date.fill(day);
+ await page.getByRole('button',{name:'Show date',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Workspace events on '+day,exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Add a workspace event',exact:true}).click();
  await page.getByLabel('Event title',{exact:true}).fill(title);
  await page.getByLabel('Event date',{exact:true}).fill(day);
@@ -308,12 +310,7 @@ test('Daily Brief opens the exact saved Work shift from its selected date',async
  await page.getByLabel('Event location (optional)',{exact:true}).fill('Fictional staff entrance');
  await page.getByRole('button',{name:'Review event creation',exact:true}).click();
  await page.getByRole('button',{name:'Approve event creation',exact:true}).click();
- await expect(page.locator('#private-task-create-form')).toHaveCount(0);
-
- await page.goto('/dev-dashboard.html');
- await expect(date).toBeEnabled();
- await date.fill(day);
- await page.getByRole('button',{name:'Show date',exact:true}).click();
+ await expect(page.getByText('Workspace event created and checked.',{exact:true})).toBeVisible();
  await expect(date).toHaveValue(day);
  const row=page.locator('[data-private-brief-section="eventsToday"]').getByRole('listitem').filter({
   has:page.getByText(title,{exact:true}),
