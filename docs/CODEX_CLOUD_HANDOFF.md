@@ -679,3 +679,11 @@ occurrence after reviewed completion. The desktop and mobile Chromium
 cases both stopped before execution with macOS Mach port error 1100.
 Rerun from Mac Terminal with
 `npm run test:browser -- --grep 'Daily Brief Routines opens'`.
+
+The R16 Step 2 browser traces showed two project overview requests while
+saving two fictional projects from Tasks. The save callback refreshed
+the overview even when the page had no visible summary that used it.
+Initial loading and post-save refresh now share the same visibility
+condition. All 459 focused controller, project and HTTP checks passed.
+Port 5316 was free during the retry. Chromium still stopped before
+the browser assertions because macOS denied Mach port registration.
