@@ -67,3 +67,14 @@ is complete.
 ```sh
 cd ~/Developer/Curated-Chaos/.local/r14-release-integration && npm run test:browser -- --grep 'single-master hierarchy|hierarchy rollups|larger project browses shared subproject tasks|typed project tasks open|canonical manual task membership|linked tasks block project removal'
 ```
+
+### R15 Step 3 subproject browsing and progress
+
+Local acceptance is complete. On `55ca4b9`, all 208 focused hierarchy,
+project task and progress tests passed. The 12-case desktop and mobile
+Chromium run reported for Step 2 included the Step 3 workflows:
+switching between direct and inherited tasks, opening original task
+details, counting shared tasks once, keeping progress independent of
+search, and preserving inherited membership when unlinking a direct
+membership. Only documentation changed since the browser handoff
+`d377d3d`. Overall R15 release acceptance remains open.

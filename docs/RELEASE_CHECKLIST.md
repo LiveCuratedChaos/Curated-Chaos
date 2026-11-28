@@ -1200,3 +1200,9 @@ remains pending.
 Complete. All 108 focused hierarchy tests passed, and Sam reported all
 12 requested desktop and mobile Chromium cases passing in Mac Terminal.
 See `PROJECT_HIERARCHY.md` for the revision and coverage.
+
+### R15 Step 3 local acceptance
+
+Complete for subproject browsing and deduplicated progress. All 208
+focused tests passed on `55ca4b9`. Reused the desktop and mobile Chromium
+passes for the unchanged workflows. See `PROJECT_HIERARCHY.md`.
