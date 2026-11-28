@@ -982,3 +982,13 @@ The owner-approved R13 lock implementation is at `729466f` in
 The new reader remains off the HTTP/UI paths until wired to the
 integrated session and authoritative locks. Household selection and
 combined browser acceptance on the confirmed revision remain open.
+
+At `c190c1c`, the combined R16 regression passed all 410 selected
+checks. This covers the existing Brief sources and the isolated
+Household SQL and lock-aware reader. R13 acceptance is recorded on
+its separate branch at `854f85f`. Step 7 still needs that lock runtime
+integrated with the signed-in Household route and selector. Before
+using the Household draft on a release target, its authenticated RPC
+must enforce current lock visibility itself or be callable only by
+the trusted server, so a caller-supplied section filter cannot
+substitute for the authoritative scope.
