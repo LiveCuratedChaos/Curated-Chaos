@@ -1257,3 +1257,12 @@ selection opens the original Daily Brief. The checks also cover
 independent expiry and unavailable results. This closes the covered
 local scope. The fresh desktop and mobile Chromium run could not launch
 because macOS denied Chromium Mach port registration.
+
+### R16 Step 6 cross-domain availability
+
+An expanded Projects or School section now reports a verified source
+outage in the Daily Brief narrative alongside available date facts.
+Absent sources and hidden sections do not add a message. Existing
+freshness and malformed-response checks remain in effect. The 361
+focused narrative, controller, project and School checks passed.
+Broader source coverage and original-record links remain open.

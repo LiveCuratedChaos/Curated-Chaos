@@ -81,3 +81,14 @@ test('expanded routines contribute a verified count and keep unrelated summary f
  brief.routines.completed=0;
  assert.deepEqual(generateBriefNarrative(brief,preferences,{now}),{available:false});
 });
+
+test('explicit source outages appear alongside verified facts and respect section visibility',()=>{
+ const brief={...fixture(),projectOverview:{available:false},schoolOverview:{available:false}};
+ const output=text(generateBriefNarrative(brief,only('eventsToday','projects','school'),{now}));
+ assert.match(output,/1 saved workspace event overlaps 2026-11-17/);
+ assert.match(output,/Saved project information is unavailable/);
+ assert.match(output,/Saved School information is unavailable/);
+ assert.doesNotMatch(output,/0 projects|0 courses/);
+ assert.doesNotMatch(text(generateBriefNarrative(brief,only('eventsToday'),{now})),/unavailable/);
+ assert.doesNotMatch(text(generateBriefNarrative(fixture(),only('projects','school'),{now})),/unavailable/);
+});
