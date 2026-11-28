@@ -588,3 +588,9 @@ permissions are tracked separately from local development acceptance.
 The full offline gate passed all 3,645 tests, including the new PostgreSQL
 template case, with zero failures or skips. Repository privacy, whitespace
 and launcher checks passed.
+
+Sam reported all four cases passing from Mac Terminal after the
+`68e2d28` handoff. The run covers the named-template and existing-project
+template workflows in desktop and mobile Chromium. Local R14 verification
+is complete for the implemented workflows. Hosted and release gates
+remain open as described above.
