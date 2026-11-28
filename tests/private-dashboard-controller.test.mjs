@@ -1449,6 +1449,7 @@ test('the visible Daily Brief refreshes once after 7 a.m. New York time',async t
  await s.tick();
  await s.tick();
  assert.equal(s.state.reads,2);
+ assert.match(s.root.innerHTML,/Refreshed on the morning schedule/);
 });
 
 test('Daily Brief defers same-account change notices while a control has focus',async t=>{
@@ -1516,7 +1517,9 @@ test('scheduled refresh leaves a browsed date alone and a record notice refreshe
  await s.tick();
  assert.deepEqual(reads,[day]);
  channel.onmessage({data:{type:'brief-records-updated',owner:(await s.client.status()).user.id}});
+ assert.match(s.root.innerHTML,/role="status">Refreshing the Daily Brief after saved records changed/);
  await turn();
  assert.deepEqual(reads,[day,day]);
+ assert.match(s.root.innerHTML,/Refreshed after saved records changed/);
  assert.match(s.root.innerHTML,/Workspace events on 2026-11-08/);
 });
