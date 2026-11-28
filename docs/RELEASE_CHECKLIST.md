@@ -1182,3 +1182,11 @@ The owner approved the source/category/household model. Calendar source labels d
 
 Acceptance: Calendar search/workspace/filter, event create/edit, and client suites pass119/119. The focused controller control-flow acceptance passes1/1. Syntax checks pass for changed Calendar source/server modules; `npm run check:privacy` reports0 unprotected paths and0 tracked private files; JSON parsing and `git diff --check` pass. A broader Calendar controller pattern reproduced the known empty initial controller render (2 expected-result failures before interruption); it remains a separate diagnostic and is not counted as passing. Full offline remains inconclusive at3,106/3,136 with listener `EPERM`; Chromium startup remains denied. No live event/provider, household grant, schema, owner activation, deployment or spending changed. R21 remains Partial for destination overrides, internal/external deduplication, grant-backed household integration and browser/device acceptance.
 
+
+### R14 Step 4 templates
+
+Partial. The integrated candidate at `459d050` passed 190 focused checks.
+Desktop and mobile Chromium passed the existing-project template workflow
+on `4f8d1eb`. The integrated candidate's browser rerun was blocked before
+page execution by macOS Mach port permission error 1100. The dedicated
+named project-template library remains open.

@@ -446,3 +446,21 @@ fixtures and SQL match the prior integrated checkpoint `c725356`.
 
 The hosted installation and release-revision gates still apply to R14
 overall. No hosted changes were made.
+
+### R14 Step 4 template verification
+
+For Step 4, this checkpoint covers project and task templates. On
+`459d050`, all 190 focused template, project-panel and workspace-session
+checks passed. The earlier desktop and mobile Chromium passes on
+`4f8d1eb` verify creating a separate Planned project through ordinary
+approval while preserving the original Active project. The integrated
+project panel and browser spec differ from that checkout. The two fresh
+Chromium cases stopped before page execution with macOS Mach port
+permission error 1100.
+
+The dedicated named project-template library remains open. Rerun the
+existing-project template cases on this candidate from Mac Terminal:
+
+```sh
+cd ~/Developer/Curated-Chaos/.local/r14-release-integration && npm run test:browser -- --grep 'a private project template'
+```
