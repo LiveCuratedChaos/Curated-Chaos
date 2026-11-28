@@ -4,6 +4,7 @@ import {randomBytes,randomUUID} from 'node:crypto';
 import {supportsOrdinaryWorkspaceRestore} from '../server/private-workspace-restore-contract.mjs';
 import {sealPrivateWorkspace,inspectPrivateWorkspace} from '../server/private-workspace-backup.mjs';
 import {PROJECT_TEMPLATE_TYPE,PROJECT_TEMPLATE_ORIGIN} from '../src/private-project-template-model.mjs';
+import {actor,createIsolatedDevelopmentDatabase,identities} from './fixtures/isolated-development-database.mjs';
 import {privateWorkspaceFixture} from './support/private-workspace-fixture.mjs';
 
 test('named project templates persist independently and create a separately reviewed project',async t=>{
@@ -77,4 +78,24 @@ test('a refused project template selection cannot return an earlier pending orig
  await assert.rejects(pending,/changed/);
  await assert.rejects(service.read('session',actor,selection.selectionToken),/Select a displayed template/);
  assert.equal(reads,2);
+});
+
+test('PostgreSQL keeps named templates private even from a Household member with area access',async t=>{
+ const db=await createIsolatedDevelopmentDatabase();
+ t.after(()=>db.close());
+ const {a,b,sa,sb}=identities,id=randomUUID();
+ const payload={fictional:true,schemaVersion:1,name:'Fictional Home template',title:'Fictional project',
+  description:'Reusable Home details',section:'Home',separateRecurring:true};
+ const insert=(key,owner)=>db.query(
+  "insert into public.cc_records(id,owner_id,household_id,visibility,section,item_type,origin,payload) values($1,$2,null,'private','Home',$3,$4,$5) returning version",
+  [key,owner,PROJECT_TEMPLATE_TYPE,PROJECT_TEMPLATE_ORIGIN,JSON.stringify(payload)]);
+ await actor(db,a,sa);
+ assert.equal((await insert(id,a)).rows[0].version,1);
+ const read=()=>db.query('select payload from public.cc_records where id=$1',[id]);
+ assert.deepEqual((await read()).rows,[{payload}]);
+ await actor(db,b,sb);
+ assert.deepEqual((await read()).rows,[]);
+ await assert.rejects(insert(randomUUID(),a),{code:'42501'});
+ await actor(db,a,sa);
+ assert.deepEqual((await read()).rows,[{payload}]);
 });
