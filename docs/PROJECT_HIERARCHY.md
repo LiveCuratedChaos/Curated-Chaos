@@ -78,3 +78,15 @@ details, counting shared tasks once, keeping progress independent of
 search, and preserving inherited membership when unlinking a direct
 membership. Only documentation changed since the browser handoff
 `d377d3d`. Overall R15 release acceptance remains open.
+
+### R15 Step 4 recovery and database protections
+
+Complete. All 39 focused archive, restore, storage and rollback tests
+passed on `91e62ec4902dbc11a79d67baa6b7c16238f78174`. The fictional
+restore reopened original relationships, preserved retired history and
+refused a second active master atomically. Rollback preserved existing
+records and refused active or retired relationships, restricted roles
+and stale snapshots. The earlier isolated single-master install and
+rollback-only fixture rehearsal at migration `20261117192954` remain
+the hosted evidence for this step. No hosted changes were made during
+this verification. Overall R15 release acceptance remains open.

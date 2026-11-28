@@ -1206,3 +1206,9 @@ See `PROJECT_HIERARCHY.md` for the revision and coverage.
 Complete for subproject browsing and deduplicated progress. All 208
 focused tests passed on `55ca4b9`. Reused the desktop and mobile Chromium
 passes for the unchanged workflows. See `PROJECT_HIERARCHY.md`.
+
+### R15 Step 4 recovery and database protections
+
+Complete. All 39 focused checks passed on `91e62ec`. Reused the isolated
+single-master install and rollback-only fixture results. See
+`PROJECT_HIERARCHY.md` for the exact revision and protections verified.
