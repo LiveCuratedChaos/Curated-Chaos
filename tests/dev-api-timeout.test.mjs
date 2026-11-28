@@ -33,3 +33,29 @@ test('Household Brief requires an explicit visibility scope and verifies the sel
  response=[{due_tasks:1,completed_tasks:0,events:0,title:'Fictional record'}];
  await assert.rejects(api.readHouseholdBriefDay('fixture',fields),/could not be verified/);
 });
+
+test('Household Brief choices preserve distinct households with the same name and reject incomplete lists',async()=>{
+ const first={household_id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',name:'Fictional home',is_owner:true};
+ const second={...first,household_id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',is_owner:false};
+ let response=[first,second],reads=0;
+ const api=createDevApi(config,async(url,options)=>{
+  reads++;
+  assert.match(url,/\/rest\/v1\/rpc\/cc_household_hub_choices$/);
+  assert.equal(options.headers.Authorization,'Bearer fixture');
+  assert.equal(options.cache,'no-store');
+  assert.deepEqual(JSON.parse(options.body),{});
+  return {ok:true,text:async()=>JSON.stringify(response)};
+ });
+ await assert.rejects(api.listHouseholdBriefChoices(''));
+ assert.equal(reads,0);
+ assert.deepEqual(await api.listHouseholdBriefChoices('fixture'),[
+  {householdId:first.household_id,name:first.name,isOwner:true},
+  {householdId:second.household_id,name:second.name,isOwner:false},
+ ]);
+ for(const invalid of [[first,first],Array(101).fill(first),[{...first,member_email:'fictional@example.test'}]]){
+  response=invalid;
+  await assert.rejects(api.listHouseholdBriefChoices('fixture'),/could not be verified/);
+ }
+ response=[];
+ assert.deepEqual(await api.listHouseholdBriefChoices('fixture'),[]);
+});

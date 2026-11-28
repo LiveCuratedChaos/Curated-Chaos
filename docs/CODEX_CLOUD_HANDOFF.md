@@ -924,3 +924,19 @@ error 1100 stopped Chromium before assertions. Native rerun:
 ```sh
 cd ~/Developer/Curated-Chaos/.local/r14-release-integration && npm run test:browser -- --grep 'opens the exact saved Work shift'
 ```
+
+The Household Brief adapter can now list the viewer's active Household
+choices through the existing Hub draft. It keeps same-named households
+distinct, rejects duplicate IDs and oversized results, and leaves an
+empty membership list distinct from an unavailable response. All 20
+focused adapter, policy, and Brief checks passed. The selector still
+needs the signed-in server route, current lock scope, and UI wiring.
+
+The extra original Work shift browser test at `c3d697f` reached both
+Chromium profiles in the local run. macOS stopped both browsers at Mach
+permission error 1100 before assertions. The four accepted Finance,
+Pending Approvals, and School cases remain recorded separately.
+
+```sh
+cd ~/Developer/Curated-Chaos/.local/r14-release-integration && npm run test:browser -- tests/browser/workspace.spec.mjs -g 'exact saved Work shift'
+```

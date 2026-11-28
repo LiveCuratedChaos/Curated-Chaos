@@ -69,6 +69,18 @@ export function createDevApi(config,fetcher=fetch,{timeoutMs=15000,includeAllDay
   function recoveryPath(ownerId){if(!recoveryUuid(ownerId))throw Error('Verified recovery owner required.');return '/rest/v1/cc_records?select='+recoverySelect+'&owner_id=eq.'+encodeURIComponent(ownerId)+'&visibility=eq.private&household_id=is.null&item_type=in.(task,note,event'+(includeProjects?',project':'')+')';}
   function recoveryRows(rows,max=1){if(!Array.isArray(rows)||rows.length>max)throw Error('Sparse recovery response unverified.');return rows.map(({recovery_fictional,recovery_title,recovery_schema,...row})=>({...row,payload:{fictional:recovery_fictional,title:recovery_title,...(includeProjects&&row.item_type==='project'?{schemaVersion:recovery_schema}:{})}}));}
   return {
+    async listHouseholdBriefChoices(token){
+      if(typeof token!=='string'||!token.trim())throw Error('A verified Household Brief session is required.');
+      const rows=await request('/rest/v1/rpc/cc_household_hub_choices',{method:'POST',body:'{}'},token);
+      if(!Array.isArray(rows)||rows.length>100||rows.some(row=>!row||
+         Object.keys(row).sort().join(',')!=='household_id,is_owner,name'||
+         !recoveryUuid(row.household_id)||typeof row.is_owner!=='boolean'||
+         typeof row.name!=='string'||!row.name.trim()||[...row.name].length>100)||
+         new Set(rows.map(row=>row.household_id.toLowerCase())).size!==rows.length){
+        throw Error('Household Brief choices could not be verified.');
+      }
+      return rows.map(row=>({householdId:row.household_id,name:row.name,isOwner:row.is_owner}));
+    },
     async readHouseholdBriefDay(token,{householdId,day,visibleSections}={}){
       const sections=['Home','Personal Life','Work','School','Calendar'];
       if(typeof token!=='string'||!token.trim()||!recoveryUuid(householdId)||
