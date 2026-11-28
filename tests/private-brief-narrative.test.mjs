@@ -131,3 +131,17 @@ test('short summaries keep source outage notices without displacing verified fac
  assert.match(text(result),/Saved School information is unavailable/);
  assert.doesNotMatch(text(result),/Open project/);
 });
+
+test('only an expanded Bills section contributes a current selected-date count',()=>{
+ const brief=fixture(),bills={day,total:11,expiresAt:now+5000};
+ const preferences=only('bills','notes');
+ const summary=generateBriefNarrative(brief,preferences,{now,bills});
+ assert.match(text(summary),/11 saved bills due on 2026-11-17/);
+ assert.equal(summary.expiresAt,bills.expiresAt);
+ for(const options of [{now},{now:now+5000,bills},{now,bills:{...bills,day:'2026-11-18'}}]){
+  const result=generateBriefNarrative(brief,preferences,options);
+  assert.match(text(result),/2 saved notes/);
+  assert.doesNotMatch(text(result),/bills due/);
+ }
+ assert.doesNotMatch(text(generateBriefNarrative(brief,only('notes'),{now,bills})),/bills due/);
+});

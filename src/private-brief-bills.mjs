@@ -125,5 +125,10 @@ export function createBriefBills({client,clock=Date.now,context,onChange}){
    (result.offset+result.rows.length<result.total?'<button class="btn" type="button" data-brief-bills-page="next"'+(current.busy?' disabled':'')+'>More bills</button>':'')+
    (current.sourceError?'<p role="status">The bill changed or its schedule expired. Refresh bills due.</p>':'')+original+button;
  }
- return {open,openWeek,openSource,closeSource,render,renderWeek,reset};
+ function narrativeSummary(day){
+  if(!current?.result||current.day!==day||!available(day)||current.expiresAt<=clock()||
+     current.result.currentDay!==newYorkTaskDay(clock()))return null;
+  return {day,total:current.result.total,expiresAt:current.expiresAt};
+ }
+ return {open,openWeek,openSource,closeSource,render,renderWeek,narrativeSummary,reset};
 }

@@ -719,3 +719,10 @@ A routine already counted as a due task is identified as a breakdown
 without repeating the task title or increasing the due-task total.
 All 88 focused narrative, workspace Brief, controller, bill and week
 checks passed. Broader source inputs and original links remain open.
+
+The expanded Daily Brief Bills section now contributes a verified
+selected-date bill count to the narrative after the user opens the
+schedule. The count is independent of paging. Bill names, payment
+amounts and selections stay in the underlying schedule. Concealment,
+a changed date, or expiry removes the count. All 355 focused narrative,
+bill, controller and finance widget checks passed.

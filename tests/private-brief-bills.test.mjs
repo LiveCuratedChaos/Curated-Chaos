@@ -16,7 +16,13 @@ test('source change, concealment and expiry remove previously requested bill lab
  context={day,expiresAt:now+1000};
  const next=panel.open();complete(result);await next;
  assert.match(panel.render(day),/Rent &lt;November&gt; · Overdue/);
+ assert.deepEqual(panel.narrativeSummary(day),{day,total:1,expiresAt:now+1000});
+ const visibleContext=context;
+ context=null;
+ assert.equal(panel.narrativeSummary(day),null);
+ context=visibleContext;
  clock+=1000;
+ assert.equal(panel.narrativeSummary(day),null);
  assert.doesNotMatch(panel.render(day),/Rent/);
  clock=now;const changed=panel.open();context={day:'2026-11-20',expiresAt:now+1000};
  complete(result);await changed;

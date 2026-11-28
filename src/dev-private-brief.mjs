@@ -225,7 +225,7 @@ export function mountPrivateBrief(root,{client=createPrivateWorkspaceClient(),cl
 
  function narrativeContents(){
   const heading='<h2 id="private-brief-narrative-title">Your saved-record summary</h2>';
-  if(!data||!user)return'';let value;try{value=generateBriefNarrative(data,briefLayout,{now:clock()});}catch{value={available:false};}
+  if(!data||!user)return'';let value;try{value=generateBriefNarrative(data,briefLayout,{now:clock(),bills:briefBills?.narrativeSummary(data.day)});}catch{value={available:false};}
   if(!value.available)return heading+'<p class="notice" role="status">This summary is unavailable or expired. Fetch latest to verify your saved records.</p>';
   return heading+value.paragraphs.map(paragraph=>'<p>'+e(paragraph)+'</p>').join('')+'<p class="tiny muted">Open the supporting records in the sections below. Generated locally from saved workspace records; connected providers are not refreshed.</p>';
  }

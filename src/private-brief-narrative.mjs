@@ -49,8 +49,14 @@ export function generateBriefNarrative(brief,layout,options={}){
   if(!options||typeof options!=='object'||Array.isArray(options))fail();const now=options.now===undefined?Date.now():options.now;
   const preferences=validateBriefLayout(layout),fresh=checkedCore(brief,now),facts=[],unavailable=[];
   for(const section of preferences.sections){
-   if(section.display!=='expanded'||section.id==='bills'||section.id==='undatedTasks'&&!fresh.undated)continue;
-   if(section.id==='school'){
+   if(section.display!=='expanded'||section.id==='undatedTasks'&&!fresh.undated)continue;
+   if(section.id==='bills'){
+    const bills=options.bills;
+    if(bills?.day===brief.day&&Number.isInteger(bills.total)&&bills.total>=0&&bills.total<=100&&
+       Number.isFinite(bills.expiresAt)&&bills.expiresAt>now&&bills.expiresAt<=now+300000){
+     facts.push({text:`${bills.total} saved ${noun(bills.total,'bill')} due on ${brief.day}.`,titles:[],expiresAt:bills.expiresAt});
+    }
+   }else if(section.id==='school'){
     const school=brief.schoolOverview;
     if(school==null)continue;
     if((school.available===false&&Object.keys(school).length===1)||
