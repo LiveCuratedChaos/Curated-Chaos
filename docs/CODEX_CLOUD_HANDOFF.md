@@ -798,3 +798,9 @@ when the verified overview includes an asset summary. The label uses
 the same original project selection and adds no second row or read.
 Usage, warranty and asset label remain out of the Brief row. All 354
 focused controller, project overview and narrative tests passed.
+
+Sam reported both desktop and mobile Chromium cases passing for the
+selected-date saved-email link prepared in `482553a`. Playwright's
+last-run record shows passed status with no failed test IDs. This closes
+local browser acceptance for the saved-email count, source link and hide
+behavior.
