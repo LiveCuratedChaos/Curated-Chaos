@@ -432,3 +432,17 @@ changes were made for this checkpoint.
 R14 remains Partial. The dedicated named project-template library is
 still open. Household project sharing needs explicit rules for which
 linked tasks a grantee can see and which actions they can take.
+
+### R14 Step 2 completion
+
+Step 2 is complete for canonical project and task linking and original
+record opening in the development candidate. On
+`85aaf26088755013bb011e4a81c9216c452ed16e`, all 379 project-focused
+tests passed. The ten native Step 2 Chromium cases on `e1d41fe` and the
+integrated browser and PostgreSQL evidence recorded above cover manual
+and academic membership, typed original opening and unlink, inherited
+subproject tasks, and read-only summaries. Runtime, browser cases,
+fixtures and SQL match the prior integrated checkpoint `c725356`.
+
+The hosted installation and release-revision gates still apply to R14
+overall. No hosted changes were made.
