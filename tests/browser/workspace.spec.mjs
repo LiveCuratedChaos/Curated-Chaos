@@ -1006,10 +1006,14 @@ test('compact Search widget focuses the original form and submits an area search
 });
 
 test('Daily Brief bills show a reviewed schedule for the day and honor finance concealment',async({page})=>{
+ const date=page.getByLabel('Brief date',{exact:true});
+ await expect(date).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+ const billDay=new Date(Date.parse((await date.inputValue())+'T00:00:00Z')+86400000).toISOString().slice(0,10);
  const manager=page.locator('#private-manual-bills');
  await manager.getByRole('button',{name:'Open bills',exact:true}).click();
  await manager.getByRole('button',{name:'Add bill',exact:true}).click();
  await manager.getByLabel('Bill name').fill('Fictional internet for the Brief');
+ await manager.getByLabel('First due date').fill(billDay);
  await manager.getByLabel('Expected amount').fill('45.00');
  await manager.getByRole('button',{name:'Review bill',exact:true}).click();
  await manager.getByRole('button',{name:'Approve and save',exact:true}).click();
@@ -1024,7 +1028,9 @@ test('Daily Brief bills show a reviewed schedule for the day and honor finance c
  const weekly=section.getByRole('region',{name:'Weekly bills'});
  await expect(weekly).toContainText('1 unpaid · 0 paid');
  await expect(weekly).not.toContainText('Fictional internet for the Brief');
- await section.getByRole('button',{name:'View bills due'}).click();
+ await weekly.getByRole('button',{name:'Open bill date '+billDay,exact:true}).click();
+ await expect(date).toHaveValue(billDay);
+ await section.getByRole('button',{name:'View bills due',exact:true}).click();
  await expect(section).toContainText('Fictional internet for the Brief · Due');
  await section.getByRole('button',{name:'Open schedule for Fictional internet for the Brief'}).click();
  await expect(section.getByRole('region',{name:'Original bill schedule'})).toContainText('One time');
@@ -1132,6 +1138,7 @@ test('Daily Brief Routines opens the original and follows its next saved occurre
  await page.getByRole('button',{name:'Approve completion and next chore',exact:true}).click();
  await expect(original).toContainText('Complete');
  const week=page.locator('[data-private-brief-summary-day="'+tomorrow+'"]');
+ await expect(page.locator('[data-private-brief-summary-day="'+day+'"]')).toContainText('0 due · 1 complete');
  await expect(week).toContainText('1 due · 0 complete');
  await page.getByRole('button',{name:'Show Daily Brief for '+tomorrow,exact:true}).click();
  await expect(date).toHaveValue(tomorrow);

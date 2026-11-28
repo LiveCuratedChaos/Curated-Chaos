@@ -726,3 +726,18 @@ schedule. The count is independent of paging. Bill names, payment
 amounts and selections stay in the underlying schedule. Concealment,
 a changed date, or expiry removes the count. All 355 focused narrative,
 bill, controller and finance widget checks passed.
+
+### R16 Step 5 browser retest
+
+On top of `edaa2e8`, the fictional weekly bill case now opens a
+different date from the weekly bill count and verifies the original
+schedule in that day's Brief. The routine case checks both today's
+completed count and tomorrow's due count before opening tomorrow.
+The fixture server started, but all four Chromium cases stopped at
+browser launch with macOS Mach port registration error 1100. No browser
+assertions ran. The previously reported 476 focused passes remain local
+evidence. Step 5 browser acceptance is pending a Mac Terminal run.
+
+```sh
+cd ~/Developer/Curated-Chaos/.local/r14-release-integration && npm run test:browser -- --grep 'Daily Brief bills show|Daily Brief Routines opens'
+```
