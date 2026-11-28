@@ -90,3 +90,23 @@ and stale snapshots. The earlier isolated single-master install and
 rollback-only fixture rehearsal at migration `20261117192954` remain
 the hosted evidence for this step. No hosted changes were made during
 this verification. Overall R15 release acceptance remains open.
+
+### R15 Step 5 release acceptance
+
+The existing fictional desktop and mobile Chromium results cover the
+signed-in hierarchy workflow on the integration candidate. Step 4 also
+covers isolated database session-context and ownership checks. Real
+signed-in acceptance and physical-device workflow evidence tied to the
+confirmed release revision remain open. The R14 candidate approval does
+not identify a final R15 release revision.
+
+Added a fictional PostgreSQL rehearsal for two independent sessions
+competing to attach the same smaller project to different masters. It
+checks rollback, retry, a stale request, a fresh second-master refusal
+and preservation of original project payloads. Syntax passed. The
+sandbox denied shared memory during PostgreSQL initialization before
+the rehearsal could start. Run on the Mac:
+
+```sh
+cd ~/Developer/Curated-Chaos/.local/r14-release-integration && CC_R15_PG_BIN=/Applications/Postgres.app/Contents/Versions/19/bin node tools/test-r15-hierarchy-concurrency.mjs
+```
