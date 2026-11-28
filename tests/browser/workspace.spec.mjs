@@ -44,7 +44,7 @@ test('reviewed Brief section settings survive reload without hiding source recor
  await page.goto('/dev-dashboard.html');await page.getByRole('button',{name:'Customize Daily Brief',exact:true}).click();await page.getByRole('button',{name:'Reset layout to defaults',exact:true}).click();await page.getByRole('button',{name:'Review Brief layout',exact:true}).click();await page.getByRole('button',{name:'Approve Brief layout',exact:true}).click();await expect(page.getByText('Fictional plan for today',{exact:true})).toBeVisible();await expect(page.locator('#private-completed-tasks')).toHaveJSProperty('open',false);await expect(page.locator('body')).toHaveAttribute('data-theme',initialTheme);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
 test('saved School section contributes verified Brief facts only when explicitly included',async({page})=>{
- let reads=0,details=0;page.on('request',r=>{if(r.url().endsWith('/school/overview'))reads++;if(r.url().endsWith('/school/read'))details++;});expect(reads).toBe(0);await page.getByRole('button',{name:'Customize Daily Brief',exact:true}).click();await page.getByLabel('School',{exact:true}).selectOption('expanded');await page.getByLabel('Brief length',{exact:true}).selectOption('detailed');await page.getByLabel('Brief detail',{exact:true}).selectOption('titles');await page.getByRole('button',{name:'Review Brief layout',exact:true}).click();expect(reads).toBe(0);await page.getByRole('button',{name:'Approve Brief layout',exact:true}).click();const source=page.locator('#private-brief-school-source');await expect(source).toContainText('4 course(s)');await expect(source).toContainText('3 currently marked complete');expect(reads).toBe(1);expect(details).toBe(0);await expect(page.locator('#private-brief-narrative')).toContainText('4 saved courses');await expect(page.getByLabel('Course notes',{exact:true})).toHaveCount(0);await page.getByRole('button',{name:'View saved School',exact:true}).click();expect(reads).toBe(1);await source.getByRole('button',{name:'Open School record: Fictional course 1',exact:true}).click();await expect(page.getByLabel('Course notes',{exact:true})).toContainText('Exact fictional course notes');expect(details).toBe(1);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.getByRole('button',{name:'Hide saved School',exact:true}).click();await page.getByRole('button',{name:'Customize Daily Brief',exact:true}).click();await page.getByLabel('School',{exact:true}).selectOption('hidden');await page.getByRole('button',{name:'Review Brief layout',exact:true}).click();await page.getByRole('button',{name:'Approve Brief layout',exact:true}).click();await expect(source).toHaveCount(0);expect(reads).toBe(1);await page.reload();await expect(source).toHaveCount(0);expect(reads).toBe(1);
+ let reads=0,details=0;page.on('request',r=>{if(r.url().endsWith('/school/overview'))reads++;if(r.url().endsWith('/school/read'))details++;});expect(reads).toBe(0);await page.getByRole('button',{name:'Customize Daily Brief',exact:true}).click();await page.getByLabel('School',{exact:true}).selectOption('expanded');await page.getByLabel('Brief length',{exact:true}).selectOption('detailed');await page.getByLabel('Brief detail',{exact:true}).selectOption('titles');await page.getByRole('button',{name:'Review Brief layout',exact:true}).click();expect(reads).toBe(0);await page.getByRole('button',{name:'Approve Brief layout',exact:true}).click();const source=page.locator('#private-brief-school-source');await expect(source).toContainText('4 course(s)');await expect(source).toContainText('3 currently marked complete');expect(reads).toBe(1);expect(details).toBe(0);await expect(page.locator('#private-brief-narrative')).toContainText('4 saved courses');await page.getByRole('link',{name:'View saved School progress',exact:true}).click();await expect(source).toBeVisible();await expect(page.getByLabel('Course notes',{exact:true})).toHaveCount(0);await page.getByRole('button',{name:'View saved School',exact:true}).click();expect(reads).toBe(1);await source.getByRole('button',{name:'Open School record: Fictional course 1',exact:true}).click();await expect(page.getByLabel('Course notes',{exact:true})).toContainText('Exact fictional course notes');expect(details).toBe(1);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.getByRole('button',{name:'Hide saved School',exact:true}).click();await page.getByRole('button',{name:'Customize Daily Brief',exact:true}).click();await page.getByLabel('School',{exact:true}).selectOption('hidden');await page.getByRole('button',{name:'Review Brief layout',exact:true}).click();await page.getByRole('button',{name:'Approve Brief layout',exact:true}).click();await expect(source).toHaveCount(0);expect(reads).toBe(1);await page.reload();await expect(source).toHaveCount(0);expect(reads).toBe(1);
 });
 test('saved School reads current program progress and preserves official versus study order',async({page})=>{
  let inventories=0,details=0;page.on('request',r=>{if(r.url().endsWith('/school/overview'))inventories++;if(r.url().endsWith('/school/read'))details++;});expect(inventories).toBe(0);await page.getByRole('button',{name:'View saved School',exact:true}).click();const school=page.locator('#private-school-panel');await expect(school).toContainText('1 / 2 (50%)');await expect(school).toContainText('4 courses');expect(inventories).toBe(1);expect(details).toBe(0);await expect(school.getByLabel('Course notes',{exact:true})).toHaveCount(0);await school.getByLabel('Course order',{exact:true}).selectOption('studyOrder');const courseTitles=await school.locator('ul').last().locator('li > strong').allTextContents();expect(courseTitles[0]).toBe('Fictional Values-Based Leadership');await school.getByRole('button',{name:'Open School record: Fictional Values-Based Leadership',exact:true}).click();await expect(school.getByLabel('Course notes',{exact:true})).toHaveText('Exact fictional course notes\n<literal> detail.');await expect(school).toContainText('Fictional objective assessment');await expect(school).toContainText('Fictional study block');expect(details).toBe(1);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await school.getByRole('button',{name:'Hide saved School',exact:true}).click();await expect(school).toHaveCount(0);
@@ -234,6 +234,57 @@ test('all-day calendar event is reviewed before being saved',async({page},info)=
 test('saved source panels read only when manually opened and clear on hide',async({page})=>{
  const reads=[];page.on('request',r=>{if(/\/auth\/workspace\/(saved-mail|saved-finance-accounts|saved-finance-transactions)$/.test(r.url()))reads.push(new URL(r.url()).pathname);});
  expect(reads).toEqual([]);await page.getByRole('button',{name:'View saved transactions',exact:true}).click();await expect(page.getByText('No saved copies on this page.',{exact:true})).toBeVisible();expect(reads).toEqual(['/auth/workspace/saved-finance-transactions']);await page.getByRole('button',{name:'Hide saved transactions',exact:true}).click();await expect(page.getByText('Saved transactions have not been opened.',{exact:true})).toBeVisible();
+});
+
+test('Daily Brief links opened finance copies and pending event review',async({page})=>{
+ const summary=page.locator('#private-brief-narrative');
+ const account=summary.getByRole('link',{name:'View saved financial accounts',exact:true});
+ const transaction=summary.getByRole('link',{name:'View saved financial transactions',exact:true});
+ const selectedDay=await page.getByLabel('Brief date',{exact:true}).inputValue();
+ let accountReads=0,transactionReads=0;
+ const snapshot=()=>({readOnly:true,snapshot:true,providerRead:false,currency:'USD',
+  checkedAt:new Date().toISOString(),expiresAt:Date.now()+60000});
+ await page.route('**/auth/workspace/saved-finance-accounts',route=>{
+  accountReads++;
+  return route.fulfill({json:{...snapshot(),source:'Saved Chase account copies',limit:10,
+   accounts:[{name:'Fictional checking',type:'depository',subtype:'checking',currentMinor:123456,availableMinor:null,savedAt:new Date().toISOString()}]}});
+ });
+ await page.route('**/auth/workspace/saved-finance-transactions',route=>{
+  transactionReads++;
+  return route.fulfill({json:{...snapshot(),source:'Saved Chase transaction copies',limit:20,offset:0,hasMore:false,browseLimitReached:false,
+   transactions:[{name:'Fictional purchase',merchant:'Fictional merchant',date:selectedDay,amountMinor:123456,direction:'outflow',pending:false,savedAt:new Date().toISOString()}]}});
+ });
+ await expect(account).toHaveCount(0);
+ await expect(transaction).toHaveCount(0);
+ await page.getByRole('button',{name:'View saved accounts',exact:true}).click();
+ await expect(account).toHaveAttribute('href','#private-saved-finance-panel');
+ await account.click();
+ await expect(page.getByText('Fictional checking',{exact:true})).toBeVisible();
+ expect(accountReads).toBe(1);
+ expect(transactionReads).toBe(0);
+ await page.getByRole('button',{name:'View saved transactions',exact:true}).click();
+ await expect(transaction).toHaveAttribute('href','#private-saved-transactions-panel');
+ await transaction.click();
+ await expect(page.getByText('Fictional purchase',{exact:true})).toBeVisible();
+ await expect(summary).not.toContainText(/Fictional checking|Fictional purchase|1,234/);
+ expect(transactionReads).toBe(1);
+ await page.getByRole('button',{name:'Hide saved accounts',exact:true}).click();
+ await expect(account).toHaveCount(0);
+ await expect(transaction).toBeVisible();
+ await page.getByRole('button',{name:'Hide saved transactions',exact:true}).click();
+ await expect(transaction).toHaveCount(0);
+ const approvals=page.getByRole('region',{name:'Pending Approvals',exact:true});
+ await expect(approvals).toHaveCount(0);
+ await page.locator('#private-event-new').click();
+ await page.locator('[name="create-title"]').fill('Fictional event awaiting approval');
+ await page.locator('[name="create-all_day"]').check();
+ await page.getByRole('button',{name:'Review event creation',exact:true}).click();
+ const review=approvals.getByRole('link',{name:'Review event changes',exact:true});
+ await expect(review).toHaveAttribute('href','#private-task-create-title');
+ await review.click();
+ await expect(page.getByRole('heading',{name:'Create this workspace event?',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Approve event creation',exact:true}).click();
+ await expect(approvals).toHaveCount(0);
 });
 
 test('Daily Brief links selected-date saved email and clears it when hidden',async({page})=>{

@@ -64,7 +64,11 @@ export function generateBriefNarrative(brief,layout,options={}){
      unavailable.push('Saved School information is unavailable.');
      continue;
     }
-    verifyPrivateSchoolOverview(school,{now});const completed=school.courses.filter(course=>course.status==='Completed').length;facts.push({text:`${school.programs.length} saved ${noun(school.programs.length,'program')} and ${school.courses.length} saved ${noun(school.courses.length,'course')} are currently shown; ${completed} ${noun(completed,'course')} ${is(completed)} currently marked complete.`,titles:school.courses.map(course=>course.title),expiresAt:school.expiresAt});
+    verifyPrivateSchoolOverview(school,{now});
+    const count=status=>school.courses.filter(course=>course.status===status).length;
+    const completed=count('Completed');
+    const progress=school.courses.length?` Current course status: ${count('Not Started')} not started, ${count('In Progress')} in progress, and ${count('Submitted')} submitted.`:'';
+    facts.push({text:`${school.programs.length} saved ${noun(school.programs.length,'program')} and ${school.courses.length} saved ${noun(school.courses.length,'course')} are currently shown; ${completed} ${noun(completed,'course')} ${is(completed)} currently marked complete.${progress}`,titles:school.courses.map(course=>course.title),expiresAt:school.expiresAt});
    }else if(section.id==='routines'){
     const routines=brief.routines;
     if(routines==null)continue;

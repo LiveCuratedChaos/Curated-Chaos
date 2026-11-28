@@ -137,7 +137,7 @@ export function mountPrivateBrief(root,{client=createPrivateWorkspaceClient(),cl
  // this Pause activation lost it to that render, never to a newer user choice.
  async function pauseCalendar(){if(!calendarPanel||!user||disposed)return;const control=root.querySelector?.('#private-mac-calendar-pause'),restoreFocus=Boolean(control&&document.activeElement===control),n=generation,ownerId=user.id;await calendarPanel.pause();if(!restoreFocus||disposed||n!==generation||user?.id!==ownerId||document.activeElement!==document.body)return;const next=root.querySelector?.('#private-mac-calendar-pause');if(next&&!next.disabled&&next.isConnected!==false)next.focus();}
  const canNoteTask=allowNoteCopy&&allowTaskCreate&&allowTaskDescriptions&&allowUndatedTasks&&allowTaskPriority;const canMailTask=allowSavedMailRead&&allowTaskCreate&&allowTaskDescriptions&&allowUndatedTasks&&allowTaskPriority;
- let transactionsPanel=!recordWorkspace&&(!curationWorkspace||canvasPage==='finances')&&allowSavedTransactionsRead?createSavedTransactionsPanel({client,clock,onChange:()=>{const target=!financePrivacy?.hidden&&root.querySelector?.('#private-saved-transactions-panel');if(target){const focused=target.contains?.(document.activeElement);target.innerHTML=transactionsPanel.render({blocked:dateBlocked()});if(focused)target.querySelector?.('#private-transactions-status')?.focus();}}}):null;
+ let transactionsPanel=!recordWorkspace&&(!curationWorkspace||canvasPage==='finances')&&allowSavedTransactionsRead?createSavedTransactionsPanel({client,clock,onChange:()=>{const target=!financePrivacy?.hidden&&root.querySelector?.('#private-saved-transactions-panel');if(target){const focused=target.contains?.(document.activeElement);target.innerHTML=transactionsPanel.render({blocked:dateBlocked()});if(focused)target.querySelector?.('#private-transactions-status')?.focus();}const summary=root.querySelector?.('#private-brief-narrative');if(summary)summary.innerHTML=narrativeContents();}}):null;
  const categoryPanel=allowTransactionCategories&&allowSavedTransactionsRead&&allowManualFinance&&!recordWorkspace&&(!curationWorkspace||canvasPage==='finances')
   ? createTransactionCategoryPanel({client,clock,allowExpenseMatching:allowManualBudgets,allowDocuments,canDownload:()=>Boolean(user&&!financePrivacy?.hidden),canOpen:()=>Boolean(user&&!dateBlocked()),onChange:()=>{
    const region=!financePrivacy?.hidden&&root.querySelector?.('#private-transaction-categories');
@@ -223,6 +223,18 @@ export function mountPrivateBrief(root,{client=createPrivateWorkspaceClient(),cl
  const eventViewSchedule=(view,reviewing=false)=>eventTime({time:view.time,allDay:view.all_day,endDay:view.end_day&&view.end_day>view.day?view.end_day:undefined,endTime:view.end_time&&(view.end_day>view.day||view.end_time>view.time)?view.end_time:undefined,endTimeUnavailable:Boolean(view.end_time&&!view.end_day&&view.end_time<=view.time)})+(reviewing&&!view.all_day&&!view.end_time?' · No end time':'')+(view.all_day?'':' New York time');
  const validEventEndDay=(end,start)=>end===''||typeof end==='string'&&/^(?:20\d\d|2100)-\d{2}-\d{2}$/.test(end)&&Number.isFinite(Date.parse(end+'T00:00:00Z'))&&new Date(end+'T00:00:00Z').toISOString().slice(0,10)===end&&end>=start&&(Date.parse(end+'T00:00:00Z')-Date.parse(start+'T00:00:00Z'))/86400000<=366;
 
+ function pendingBriefApprovals(){
+  if(!user||busy||recordWorkspace||curationWorkspace)return '';
+  const pending=[
+   [recordReview,'private-record-review-title','Review record change'],
+   [appearanceReview,'private-appearance-review-title','Review appearance change'],
+   [creationReview,'private-task-create-title',taskDraft?.event?'Review event changes':'Review task changes'],
+   [noteReview,'private-note-review-title','Review note changes'],
+   [review,'private-task-review-title','Review task action'],
+  ].filter(([proposal])=>proposal&&(!Number.isFinite(proposal.expiresAt)||proposal.expiresAt>clock()));
+  return pending.length?'<section class="panel" aria-labelledby="private-brief-approvals-title"><h2 id="private-brief-approvals-title">Pending Approvals</h2><ul>'+
+   pending.map(([,target,label])=>'<li><a href="#'+target+'">'+label+'</a></li>').join('')+'</ul></section>':'';
+ }
  function narrativeContents(){
   const heading='<h2 id="private-brief-narrative-title">Your saved-record summary</h2>';
   if(!data||!user)return'';let value;try{value=generateBriefNarrative(data,briefLayout,{now:clock(),bills:briefBills?.narrativeSummary(data.day)});}catch{value={available:false};}
@@ -231,7 +243,12 @@ export function mountPrivateBrief(root,{client=createPrivateWorkspaceClient(),cl
   const mailFact=mailCount>0?'<p>'+mailCount+' saved '+(mailCount===1?'email copy':'email copies')+' on the open page arrived on '+e(data.day)+'. <a href="#private-saved-mail-panel">View saved email</a></p>':'';
   const accountCount=financePrivacy?.hidden?null:financePanel?.countOpenCopies();
   const financeFact=accountCount>0?'<p>'+accountCount+' saved financial account '+(accountCount===1?'copy is':'copies are')+' open for review. <a href="#private-saved-finance-panel">View saved financial accounts</a></p>':'';
-  return heading+value.paragraphs.map(paragraph=>'<p>'+e(paragraph)+'</p>').join('')+mailFact+financeFact+'<p class="tiny muted">Open the supporting records in the sections below. Generated locally from saved workspace records; connected providers are not refreshed.</p>';
+  const transactionCount=financePrivacy?.hidden?null:transactionsPanel?.countOnOpenPage(data.day);
+  const transactionFact=transactionCount>0?'<p>'+transactionCount+' saved transaction '+(transactionCount===1?'copy':'copies')+' on the open page dated '+e(data.day)+'. <a href="#private-saved-transactions-panel">View saved financial transactions</a></p>':'';
+  const school=data.schoolOverview;
+  const schoolVisible=briefLayout.sections.some(section=>section.id==='school'&&section.display==='expanded');
+  const schoolLink=schoolVisible&&school?.available!==false&&school?.expiresAt>clock()?'<p><a href="#private-brief-school-source">View saved School progress</a></p>':'';
+  return heading+value.paragraphs.map(paragraph=>'<p>'+e(paragraph)+'</p>').join('')+mailFact+financeFact+transactionFact+schoolLink+'<p class="tiny muted">Open the supporting records in the sections below. Generated locally from saved workspace records; connected providers are not refreshed.</p>';
  }
  function scheduleNarrative(){
   clearTimeout(narrativeTimer);if(!allowBriefLayout||recordWorkspace&&!needsBriefCanvas()||!data||!user)return;let value;try{value=generateBriefNarrative(canvasData??data,briefLayout,{now:clock()});}catch{return;}if(!value.available)return;
@@ -411,6 +428,7 @@ dayNoticeVisible=Boolean(user&&data&&!notesWorkspace&&dayChanged());let content=
   if(allowBriefDates&&!recordWorkspace)content+=`<form id="private-brief-date-form" class="widget-toolbar private-brief-date-controls" aria-label="Brief date controls"><label class="field-label">Brief date<input type="date" name="brief-date" aria-describedby="private-brief-date-help" value="${e(briefDateDraft??data?.day??selectedBriefDay)}" min="2000-01-01" max="2100-12-31" required ${dateBlocked()?'disabled':''}></label><button class="btn" type="submit" ${dateBlocked()?'disabled':''}>Show date</button><button class="btn" type="button" id="private-brief-previous-day" ${dateBlocked()||!shiftedBriefDay(-1)?'disabled':''}>Previous day</button><button class="btn" type="button" id="private-brief-today" ${dateBlocked()?'disabled':''}>Today</button><button class="btn" type="button" id="private-brief-next-day" ${dateBlocked()||!shiftedBriefDay(1)?'disabled':''}>Next day</button><p class="tiny muted" id="private-brief-date-help">Current saved records for the selected date, not a historical snapshot. Recent notes and completed tasks are not date-filtered.${allowUndatedTasks?' Tasks without due dates are shown separately.':''}</p></form>`;
   if(busy)content+='<p role="status">Checking saved workspace records…</p>';else if(data&&!recordWorkspace){content+=`<p class="tiny muted">For ${e(data.day)} · New York time. Saved workspace checked ${e(new Date(data.checkedAt).toLocaleString())}.</p>`;content+=(!curationWorkspace&&allowBriefLayout?'<section class="panel" id="private-brief-narrative" aria-labelledby="private-brief-narrative-title">'+narrativeContents()+'</section>':'');content+=curationWorkspace?'':briefDateView();content+=curationWorkspace?'<div id="private-curation-canvas-source">'+curationCanvasContents()+'</div>':renderBriefSections();if(allowAppearance)content+=data.appearance.available?`<p class="tiny muted">${data.appearance.hasSavedAppearance?'Saved appearance applied.':'Default appearance · no saved appearance yet.'}</p>`:'<p class="warning">Saved appearance could not be loaded. Default view applied.</p>';if(data.counts.omittedRecords)content+=`<p class="warning">${data.counts.omittedRecords} unsupported records are not shown.</p>`;}
   }
+  content+=pendingBriefApprovals();
   if(recordWorkspace&&data&&!busy)content+=`<p class="tiny muted">Current saved ${calendarWorkspace?'workspace events':notesWorkspace?'note titles':'tasks'} · checked ${e(new Date(data.checkedAt).toLocaleString())}. Details open only when you choose ${calendarWorkspace?'an event':notesWorkspace?'a note':'a task'}.</p>`;
   if(calendarPanel&&user)content+='<section class="panel" id="private-mac-calendar-panel" aria-label="Read-only Apple Calendar preview">'+calendarPanel.render()+'</section>';
   if(transactionsPanel&&user&&!financePrivacy?.hidden)content+='<section class="panel" id="private-saved-transactions-panel" aria-label="Saved financial transactions">'+transactionsPanel.render({blocked:dateBlocked()})+'</section>';

@@ -840,3 +840,16 @@ selected-date saved-email link, its removal on expiry, and continued
 display of the saved task and School outage notice. This closes that
 combined browser scenario. The saved financial account link introduced
 at `f87b5d9` has separate focused local evidence.
+
+R16 Step 6 adds Pending Approvals for active private Brief reviews in the
+current tab. Each entry links to its existing approval panel. Finance links
+to the explicitly opened saved account and transaction views. Transactions
+count only copies on the open page dated for the selected day. School
+summarizes verified current course statuses and links to the saved School
+section, where the original course can be opened. All 364 focused checks
+passed. The desktop and mobile Chromium run stopped during browser startup,
+before any assertions. Browser verification remains open.
+
+```sh
+cd ~/Developer/Curated-Chaos/.local/r14-release-integration && npm run test:browser -- tests/browser/workspace.spec.mjs -g 'links opened finance|saved School section contributes'
+```
