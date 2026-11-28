@@ -27,3 +27,21 @@ test('email widget copies share only explicitly opened metadata and original dra
 test('email widget expiry loading and failures never retain metadata actions or fabricate an empty inbox',async t=>{
  t.mock.timers.enable({apis:['setTimeout']});let instant=now,release;const panel=createSavedMailPanel({clock:()=>instant,client:{readSavedMail:()=>new Promise(r=>release=r)}});t.after(()=>panel.dispose());const widget={filter:'all',limit:2},pending=panel.load();assert.match(panel.renderWidget(widget),/Loading saved copies/);release(view());await pending;assert.match(panel.renderWidget(widget),/Fictional/);instant+=300001;t.mock.timers.tick(300001);const expired=panel.renderWidget(widget);assert.match(expired,/expired/);assert.doesNotMatch(expired,/Fictional|No saved copies|data-private-mail-task/);
 });
+
+test('the Brief can count only the current opened saved email page by New York received date',async t=>{
+ let clock=now;
+ const fixture=view();
+ fixture.records=[
+  {subject:'First fictional copy',sender:'test@example.test',receivedAt:'2026-11-12T05:00:00Z',savedAt:'2026-11-12T06:00:00Z'},
+  {subject:'Prior New York day',sender:'test@example.test',receivedAt:'2026-11-12T04:59:59Z',savedAt:'2026-11-12T06:00:00Z'},
+ ];
+ const panel=createSavedMailPanel({clock:()=>clock,client:{readSavedMail:async()=>fixture}});
+ t.after(()=>panel.dispose());
+ assert.equal(panel.countOnOpenPage('2026-11-12'),null);
+ await panel.load();
+ assert.equal(panel.countOnOpenPage('2026-11-12'),1);
+ assert.equal(panel.countOnOpenPage('2026-11-11'),1);
+ assert.equal(panel.countOnOpenPage('2026-11-10'),0);
+ clock=fixture.expiresAt;
+ assert.equal(panel.countOnOpenPage('2026-11-12'),null);
+});

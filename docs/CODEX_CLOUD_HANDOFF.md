@@ -773,3 +773,10 @@ renders one shift label and the saved time range. It keeps the location
 out of the Brief until opening the exact Calendar event with its
 original selection. All 383 focused checks passed. This is local
 controller evidence. Release-candidate browser acceptance remains open.
+
+R16 Step 6 now links the narrative to an explicitly opened saved email
+page when that page contains copies received on the selected New York
+date. It labels the count as limited to the open page and updates when
+the page changes, is hidden, or expires. The summary exposes no subjects,
+senders or message text and initiates no provider reads. All 359 focused
+saved-mail, Daily Brief controller and narrative checks passed.
