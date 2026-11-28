@@ -594,3 +594,17 @@ Sam reported all four cases passing from Mac Terminal after the
 template workflows in desktop and mobile Chromium. Local R14 verification
 is complete for the implemented workflows. Hosted and release gates
 remain open as described above.
+
+### R14 release decisions
+
+The GitHub release-readiness ref resolves to
+`ee868748301dccd0ec3baed3c982d05be887b3e7`. The proposed R14 application
+revision is `f5818ef61392c47953269bb01f736fe3e9ce3746`. The local acceptance
+checkpoint `3dfb932858335f20d9adb7eb7fc7e55bebb16854` differs from that
+application revision only in the checklist and handoff.
+
+Hosted rehearsal awaits confirmation of the application revision and an
+approved isolated Supabase target, reset path, and installation window.
+Household project sharing awaits a decision on visibility and actions for
+linked manual and academic tasks. Existing private access remains the
+verified behavior.
