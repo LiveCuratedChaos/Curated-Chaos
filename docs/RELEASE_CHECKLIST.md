@@ -1334,3 +1334,7 @@ R17 enabled and disabled snapshot browser acceptance passed locally.
 Trusted scheduler host wiring and final enabled-account acceptance
 remain open. The latest [worker intake](CODEX_CLOUD_HANDOFF.md#r17r19-worker-intake)
 records the R18 Home widgets and R19 Quick Add changes and checks.
+
+R17 trusted morning host passed browser-closed generation and signed-in
+reopen and revocation checks in isolated PostgreSQL. Approved runtime
+job wiring and final enabled-account acceptance remain open.

@@ -1419,3 +1419,13 @@ and final enabled-account workflow remain open.
   acceptance remain open.
 
 All 544 focused checks passed on combined code `3c84a71`.
+
+### R17 trusted morning host integration
+
+Integrated `5dc95e6` directly on the cross-chat branch. All 545 focused
+checks passed. The isolated PostgreSQL run generates the morning summary
+before sign-in, reopens it through the fictional signed-in Brief and
+withdraws it after source changes, opt-out or access revocation.
+The remaining gate is wiring an approved runtime job and its current
+account-grant reader, then running final enabled-account acceptance
+against that exact revision.
