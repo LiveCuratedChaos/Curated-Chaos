@@ -1546,3 +1546,17 @@ catalog verification found zero active R17 Cron jobs and confirmed
 the fictional account's grant remains revoked. The dated effort
 audit remains historical. Recurring production scheduling belongs
 to release rollout.
+
+### R18 and R19 worker follow-up
+
+Integrated the R18 Home Routines widget and the desktop/mobile
+Groceries, Cleaning, Deliveries and Routines regression cases.
+The Home worker recorded desktop and mobile passes for each workflow
+through `d57e8eb`. Broader R18 library and navigation work remains open.
+
+Integrated R19 on-device English setup, dictation error handling and
+saved profile browser coverage. The R19 worker recorded 12 native
+Chromium passes across `dff1424` and its selector correction `251f4a3`,
+plus Sam's successful live transcription on `997f521`. All 560 focused
+checks passed on combined code `507a22b`. Browser acceptance evidence
+is from the worker revisions.

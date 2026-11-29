@@ -1351,3 +1351,8 @@ scheduler activation and verification remain release gates.
 R17 hosted staging acceptance passed for one-shot Cron generation,
 signed-in reopening, and grant revocation on `de5babe` with the
 staging Edge Function at version 3. No recurring job remains active.
+
+R18 Home Groceries, Cleaning, Deliveries and Routines browser passes
+are recorded on their worker revisions. R19 worker verification
+includes 12 native Chromium passes and successful live dictation.
+All 560 focused checks passed on the combined integration branch.
