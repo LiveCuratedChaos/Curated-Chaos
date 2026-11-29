@@ -1666,3 +1666,8 @@ unverified. R01 remains Partial.
 The user reported all four enabled Brief history cases passed after the
 desktop Calendar retry. Full default browser acceptance on the combined
 revision and hosted CI allowance remain open.
+
+The supplied full default Mac Chromium log reports 274 passed, four expected
+Brief history skips and zero failures in five minutes. The four opt-in cases
+passed separately. The full-run transcript does not include a Git hash. Hosted
+Actions allowance remains unverified, and no hosted run was triggered.
