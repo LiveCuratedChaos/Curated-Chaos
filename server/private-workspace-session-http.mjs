@@ -125,10 +125,10 @@ export function createPrivateSessionHttp({origin,api,briefHistory=null,briefMorn
  function clearCommonTaskPicker(c){c.commonTaskGeneration=(c.commonTaskGeneration??0)+1;commonTaskPicker?.clear(c.id);}
  const searchSchoolReader=allowSchoolRead&&allowSearch?createPrivateSchoolReader({api,now}):null;
  const schoolReader=allowSchoolRead?createPrivateSchoolReader({api,now,allowRecordHistory:allowSchoolHistory}):null;
- async function readRecordColors(actor){
+ async function readRecordColors(actor,options){
   const rows=await api.listPrivateAppearance(actor.accessToken,actor.ownerId,{allowCategoryColorPreferences:true});
   if(!privateWorkspaceAppearance(rows,actor.ownerId).available)return null;
-  return withRecordColors(null,rows[0]?.payload?.categoryColors);
+  return withRecordColors(null,rows[0]?.payload?.categoryColors,options);
  }
  function visibleRecordColors(actor){return allowCategoryColorPreferences?readRecordColors(actor).catch(()=>null):null;}
  const calendarDays=allowCalendarDayRead?createPrivateCalendarDay({api,now,readColors:allowCategoryColorPreferences?readRecordColors:null,allowAllDay:allowAllDayEvents,allowRanges:allowEventRanges}):null;
@@ -238,7 +238,7 @@ export function createPrivateSessionHttp({origin,api,briefHistory=null,briefMorn
  const documents=allowDocuments?createDocumentLibrary({storage:api.documentStorage,now}):null;
  const favoriteDocumentReader=allowDocuments&&allowFavorites?createDocumentLibrary({storage:api.documentStorage,now}):null;
  const favoriteDocuments=favoriteDocumentReader?createPrivateFavoriteDocuments({api,now,documents,favoriteReader:favoriteDocumentReader}):null;
- const favoritesWidget=favorites&&allowWidgetLayouts?createFavoritesWidget({favorites,now,services:{note:favoriteNotes,task:favoriteTasks,project:favoriteProjects,event:favoriteEvents,program:favoritePrograms,course:favoriteCourses,document:favoriteDocuments}}):null;
+ const favoritesWidget=favorites&&allowWidgetLayouts?createFavoritesWidget({favorites,now,readColors:allowCategoryColorPreferences?actor=>readRecordColors(actor,{includeSection:true}).catch(()=>null):undefined,services:{note:favoriteNotes,task:favoriteTasks,project:favoriteProjects,event:favoriteEvents,program:favoritePrograms,course:favoriteCourses,document:favoriteDocuments}}):null;
  function colorReaderFor(id,token){
   const task=taskReaderFor(id,token);if(task)return {selectedRecord:task.selectedRecord,current:task.current};
   const original=[searchProjectReader,briefProjectReader,favoriteProjectReader].find(reader=>reader?.current(id,token));

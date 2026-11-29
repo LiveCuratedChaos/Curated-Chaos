@@ -57,7 +57,7 @@ test('saved section accents reload through the signed-in Brief and exclude item 
 test('one original task can override its section color, survive other settings changes and return to inheritance',async t=>{
  const {privateWorkspaceFixture}=await import('./support/private-workspace-fixture.mjs');
  const {verifyCurationWidgetSources}=await import('../src/private-curation-sources.mjs');
- const f=privateWorkspaceFixture(t,{allowBriefRead:true,allowAppearance:true,allowAppearanceSave:true,allowCategoryColorPreferences:true,allowTaskRead:true,allowTaskCreate:true,allowTaskCompletion:true,allowWidgetLayouts:true,allowSearch:true});
+ const f=privateWorkspaceFixture(t,{allowBriefRead:true,allowAppearance:true,allowAppearanceSave:true,allowCategoryColorPreferences:true,allowTaskRead:true,allowTaskCreate:true,allowTaskCompletion:true,allowWidgetLayouts:true,allowSearch:true,allowFavorites:true});
  const tab=f.tab(),other=f.tab();await tab.login();await other.login();const client=tab.client,title='Two equal Work titles';
  const initial=await client.preferences();
  await assert.rejects(client.reviewPreferences({baseTag:initial.baseTag,changes:{...initial.preferences,categoryColors:{sections:{},items:{[id]:'warning'}}}}));
@@ -67,12 +67,31 @@ test('one original task can override its section color, survive other settings c
  for(let i=0;i<2;i++){const r=await client.reviewNewTask({title,day,section:'Work'});await client.createTask(r.reviewId);}
  const browse=()=>client.search({query:title,type:'task',section:'Work',status:'all'});
  const rows=(await browse()).results;assert.equal(rows.length,2);
+ for(const row of rows){
+  const favorite=await client.favoriteTaskRead(row.taskReadToken);
+  const review=await client.favoriteTaskReview({baseTag:favorite.baseTag,favorite:true,members:[]});
+  await client.favoriteTaskSave(review.reviewId);
+ }
+ const {createFavoriteWidgetSource}=await import('../src/private-favorites-panel.mjs');
+ const widget=createFavoriteWidgetSource({client,pages:[],openers:{task:()=>{}},isOnline:()=>true,onChange:()=>{}});
+ t.after(()=>widget.reset());
+ widget.show(['Work']);
+ const favoriteColors=async()=>{
+  const value=await client.favoriteWidget('Work');
+  assert.ok(value.items.every(item=>Object.keys(item).sort().join(',')==='choice,displayColor,title,type'));
+  return value.items.map(item=>item.displayColor).sort();
+ };
+ assert.deepEqual(await favoriteColors(),['warning','warning']);
  const token=rows[0].taskReadToken,original=await client.readTask(token);
  const start=await client.itemColor(token);assert.equal(start.itemColor,'section');assert.equal(start.sectionColor,'warning');
  const pending=await client.reviewPreferences({baseTag:start.baseTag,itemColorToken:token,changes:{itemColor:'positive'}});
  assert.deepEqual(pending.changes,[{field:'itemColor',before:'section',after:'positive'}]);
  assert.equal((await client.itemColor(token)).itemColor,'section');
  const ack=await client.savePreferences(pending.reviewId);assert.equal(ack.itemColor,'positive');assert.deepEqual(ack.preferences.categoryColors.items,{});
+ await widget.refresh('Work');
+ const markup=widget.render({filter:'Work'});
+ assert.match(markup,/data-category-color="positive"/);
+ assert.match(markup,/data-category-color="warning"/);
  const reread=await client.readTask(token);assert.deepEqual(reread,original);
  const refresh=await browse();assert.deepEqual(refresh.results.map(r=>r.displayColor??'section').sort(),['positive','section']);
  const brief=await client.brief();verifyCurationWidgetSources(brief.widgetSources);
@@ -86,12 +105,14 @@ test('one original task can override its section color, survive other settings c
  const selected=(await browse()).results.find(r=>r.displayColor==='positive'),view=await client.itemColor(selected.taskReadToken);
  const themeDefault=await client.reviewPreferences({baseTag:view.baseTag,itemColorToken:selected.taskReadToken,changes:{itemColor:'inherit'}});
  assert.equal((await client.savePreferences(themeDefault.reviewId)).itemColor,'inherit');
+ assert.deepEqual(await favoriteColors(),['accent','inherit']);
  const afterDefault=(await browse()).results;
  assert.deepEqual(afterDefault.map(r=>r.displayColor??'section').sort(),['inherit','section']);
  const override=afterDefault.find(r=>r.displayColor==='inherit'),overrideView=await client.itemColor(override.taskReadToken);
  assert.equal(overrideView.sectionColor,'accent');
  const remove=await client.reviewPreferences({baseTag:overrideView.baseTag,itemColorToken:override.taskReadToken,changes:{itemColor:'section'}});
  assert.equal((await client.savePreferences(remove.reviewId)).itemColor,'section');
+ assert.deepEqual(await favoriteColors(),['accent','accent']);
  assert.ok((await browse()).results.every(r=>r.displayColor===undefined));
  await assert.rejects(other.client.itemColor(override.taskReadToken));
 });

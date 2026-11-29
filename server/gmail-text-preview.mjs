@@ -1,6 +1,6 @@
 // Explicit one-message content preview. No database writes, attachments endpoint or source changes.
 import {GMAIL_READ_SCOPE,normalizeGmailMetadata} from './gmail.mjs';
-import {suggestGmailMessageCategories} from './gmail-message-candidates.mjs';
+import {suggestGmailMessageCategories} from '../src/gmail-message-candidates.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export function plainTextFromGmail(payload){
  let nodes=0,bytes=0;const pieces=[];

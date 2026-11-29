@@ -1676,3 +1676,21 @@ On November 29, the repository owner's GitHub Free billing overview showed
 100% of included Actions compute used and $0 billable Actions usage. GitHub
 showed the allowance resetting in two days. Hosted verification remains
 pending the reset. No workflow was triggered.
+
+### Worker pull for R17 and R20–R25
+
+GitHub fetch had no new tracked branch updates. The local release integration
+supplied R17 day/week desktop and mobile browser evidence (`f1a5cb5`, tested
+worker revision `f668a2b`). Integrated the following worker code and tests
+into the central branch:
+
+| Item | Worker checkpoints | Integrated change |
+| --- | --- | --- |
+| R20 | `d0cb371`, `da57243` | Section color inheritance and source colors in Favorites widgets |
+| R21 | `814726d`, `3057352` | Selected-day Calendar source provenance and browser coverage |
+| R23 | `30b02f8` | Incomplete Google Calendar window classification |
+| R24 | `b3ca013`, `7555b46` | Reviewed subject categories on selected-email task drafts |
+| R25 | `887cf49`, `e435a02` | Withdrawal handling for brokerage and Chase consent |
+
+All 85 focused tests passed on the combined checkout. R22 and R53 had no
+new checkpoint in the checked GitHub refs or local worker locations.

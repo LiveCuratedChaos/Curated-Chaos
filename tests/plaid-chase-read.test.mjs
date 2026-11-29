@@ -56,3 +56,17 @@ test('production calls require both approved environment and explicit live-data 
  let calls=0;const api=createPlaidChaseRead({clientId:'fixture-client',secret:'fixture-secret',environment:'production',productionApproved:true},async()=>{calls++;return {ok:true,json:async()=>({})};});
  const request=input();request.grant.environment='production';request.accessToken='access-production-fixture';await assert.rejects(api.accounts(request));assert.equal(calls,0);
 });
+
+test('withdrawn Chase transaction consent on a later page prevents a partial preview', async () => {
+ const f=client(page=>({
+  item:{...item,consented_products:page===1?['transactions']:['investments']},
+  total_transactions:2,transactions:[transaction('page-'+page)]
+ }));
+ await assert.rejects(f.api.transactions(input()), error=>error.outcome==='access-denied');
+ assert.equal(f.calls.length,2);
+ const denied=client({item:{...item,consented_products:null}});
+ await assert.rejects(denied.api.accounts(input()),error=>error.outcome==='access-denied');
+ for(const [code,outcome] of [['ITEM_NOT_FOUND','reconnect-required'],['ACCESS_NOT_GRANTED','access-denied']]){
+  await assert.rejects(client({error_code:code}).api.accounts(input()),error=>error.outcome===outcome);
+ }
+});

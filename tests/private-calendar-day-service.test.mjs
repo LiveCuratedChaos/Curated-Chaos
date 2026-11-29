@@ -47,6 +47,7 @@ test('same-title and same-time events remain distinct original selections across
  const f=fixture(t,{rows:[manual,saved]});
  const both=await f.list({day,query:'Fictional meeting'});
  assert.equal(both.matchCount,2);
+ assert.deepEqual(both.events.map(row=>row.eventSource).sort(),['Manual calendar','Saved calendar']);
  assert.notEqual(both.events[0].eventReadToken,both.events[1].eventReadToken);
  const originalDetails=await Promise.all(both.events.map(row=>f.service.read('ctx',f.actor,row.eventReadToken)));
  assert.deepEqual(originalDetails.map(row=>row.location).sort(),['Manual location','Saved location']);

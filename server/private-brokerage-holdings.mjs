@@ -66,6 +66,8 @@ export function createBrokerageHoldingsSource({environment='sandbox',productionA
    if(code==='INVALID_ACCOUNT_ID')fail('selection-changed');
    if(!response.ok||code)fail('source-unavailable');
    if(data?.item?.item_id!==grant.itemId||data.item.institution_id!==grant.institutionId||data.item.error)fail('reconnect-required');
+   if(Object.hasOwn(data.item,'consented_products')&&
+      (!Array.isArray(data.item.consented_products)||!data.item.consented_products.includes('investments')))fail('access-denied');
    if(!Array.isArray(data.accounts)||data.accounts.length!==selected.length||data.accounts.some(a=>!selected.includes(a?.account_id)||a.type!=='investment')||
      new Set(data.accounts.map(a=>a.account_id)).size!==selected.length)fail('selection-changed');
    if(!Array.isArray(data.holdings)||data.holdings.length>1000||!Array.isArray(data.securities)||data.securities.length>1000)fail('incomplete-read');

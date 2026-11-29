@@ -60,3 +60,18 @@ test('invalid dates, ambiguous times, reversed ranges and oversized windows are 
  assert.throws(()=>normalizeGoogleEvent({...event(),end:{dateTime:'2026-11-08T08:00:00-05:00'}},config),/end after/);
  await assert.rejects(readGoogleCalendarWindow({...config,timeMax:'2028-01-01T00:00:00Z'},()=>{throw Error('Must not send')}),/366 days/);
 });
+
+test('malformed events and pagination after a valid page return a sanitized incomplete-read outcome',async()=>{
+ for(const page of [
+  {items:[{...event('later'),start:{dateTime:'fictional-private-invalid-value'}}]},
+  {items:[],nextPageToken:{value:'fictional-private-invalid-value'}},
+  {items:[],nextPageToken:'next'},
+ ]){
+  let count=0;
+  await assert.rejects(readGoogleCalendarWindow(config,async()=>response(++count===1
+   ?{items:[event()],nextPageToken:'next'}:page)),
+  error=>error instanceof ProviderReadError&&error.outcome==='incomplete-read'&&
+   !error.message.includes('fictional-private-invalid-value'));
+  assert.equal(count,2);
+ }
+});

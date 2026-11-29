@@ -62,16 +62,20 @@ export async function readGoogleCalendarWindow({ownerId,calendarId,authorizedCal
   let data;try{data=await response.json();}catch{throw new ProviderReadError('incomplete-read','Calendar response could not be verified.');}
   if(!data||typeof data!=='object'||Array.isArray(data)||(data.items!==undefined&&!Array.isArray(data.items)))throw new ProviderReadError('incomplete-read','Calendar response could not be verified.');
   for(const event of data.items||[]){
-   const record=normalizeGoogleEvent(event,{ownerId,calendarId});if(!record)continue;
+   let record;
+   try{record=normalizeGoogleEvent(event,{ownerId,calendarId});}
+   catch{throw new ProviderReadError('incomplete-read','A Calendar event could not be verified. No partial snapshot was accepted.');}
+   if(!record)continue;
    const previous=records.get(record.key);
    if(previous&&JSON.stringify(previous)!==JSON.stringify(record))throw new ProviderReadError('incomplete-read','Calendar changed while loading. Refresh again before accepting this snapshot.');
    records.set(record.key,record);
-   if(records.size>10000)throw Error('Calendar window contains too many events. Choose a smaller window.');
+   if(records.size>10000)throw new ProviderReadError('incomplete-read','Calendar window contains too many events. Choose a smaller window.');
   }
   if(data.nextPageToken===undefined||data.nextPageToken==='')return {provider:'google_calendar',ownerId,calendarId,timeMin:start,timeMax:end,complete:true,events:[...records.values()]};
-  pageToken=identifier(data.nextPageToken,'calendar page token');
-  if(seenTokens.has(pageToken))throw Error('Calendar pagination could not be verified.');
+  try{pageToken=identifier(data.nextPageToken,'calendar page token');}
+  catch{throw new ProviderReadError('incomplete-read','Calendar pagination could not be verified.');}
+  if(seenTokens.has(pageToken))throw new ProviderReadError('incomplete-read','Calendar pagination could not be verified.');
   seenTokens.add(pageToken);
  }
- throw Error('Calendar window needs too many pages. Choose a smaller window.');
+ throw new ProviderReadError('incomplete-read','Calendar window needs too many pages. Choose a smaller window.');
 }

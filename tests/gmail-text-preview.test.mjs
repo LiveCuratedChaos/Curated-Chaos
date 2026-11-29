@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {plainTextFromGmail,readOneGmailTextPreview} from '../server/gmail-text-preview.mjs';
 import {GMAIL_READ_SCOPE} from '../server/gmail.mjs';
-import {suggestGmailMessageCategories} from '../server/gmail-message-candidates.mjs';
+import {suggestGmailMessageCategories} from '../src/gmail-message-candidates.mjs';
 const ownerId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',connectionId='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const part=text=>({mimeType:'text/plain',body:{data:Buffer.from(text).toString('base64url')}});
 const savedMessage={ownerId,connectionId,provider:'gmail',visibility:'private',messageId:'fixture-message',receivedAt:'2026-11-07T12:00:00.000Z',subject:'Fixture subject',sender:'Fixture Sender',labelIds:['INBOX']};
@@ -36,5 +36,7 @@ test('category candidates are bounded keyword matches and keep ambiguity visible
  assert.deepEqual(suggestGmailMessageCategories({subject:'Personal note',text:'Please visit our website.'}),[]);
  assert.deepEqual(suggestGmailMessageCategories({subject:'Shipment scheduled for Friday'}),[{category:'Delivery',basis:'subject'}]);
  assert.deepEqual(suggestGmailMessageCategories({subject:'Your upcoming visit',text:'Please visit our website.'}),[{category:'Appointment',basis:'subject'}]);
+ assert.deepEqual(suggestGmailMessageCategories({subject:'School assignment due date',text:'Your presentation was delivered yesterday.'}),[]);
+ assert.deepEqual(suggestGmailMessageCategories({subject:'Your package has been delivered'}),[{category:'Delivery',basis:'subject'}]);
  assert.throws(()=>suggestGmailMessageCategories({subject:'x'.repeat(301)}),/could not be verified/);
 });

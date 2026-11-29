@@ -45,3 +45,13 @@ test('the Brief can count only the current opened saved email page by New York r
  clock=fixture.expiresAt;
  assert.equal(panel.countOnOpenPage('2026-11-12'),null);
 });
+
+test('an explicit email task draft labels possible subject categories without assigning a date',()=>{
+ const source=view();
+ source.records[0].subject='Invoice and interview invitation';
+ const draft=savedMailTaskDraft(source,0,{now});
+ assert.equal(draft.day,'');
+ assert.equal(draft.priority,'Normal');
+ assert.match(draft.description,/Possible categories from subject: Bill, Application\. Confirm before saving\./);
+ assert.equal(source.records[0].subject,'Invoice and interview invitation');
+});

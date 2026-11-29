@@ -35,3 +35,21 @@ test('compact Search respects enabled access, scoped pages and locked or expired
  layouts.phone[0].hidden=true;
  assert.doesNotMatch(render({searchEnabled:true}),/data-private-widget-search/);
 });
+
+test('Curation widget accents follow saved domain colors without exposing item choices',()=>{
+ const layouts=defaultWidgetLayouts();
+ layouts.desktop=[
+  {id:'study',type:'school',width:'half',hidden:false,filter:'all'},
+  {id:'spending',type:'budget',width:'half',hidden:false,filter:'all'},
+  {id:'cleaning',type:'cleaning',width:'half',hidden:false,filter:'Home'},
+  {id:'filtered-work',type:'tasks',width:'half',hidden:false,filter:'Work'},
+  {id:'everywhere',type:'tasks',width:'half',hidden:false,filter:'all'}
+ ];
+ const itemId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+ const html=renderPrivateCuration({layouts,data:source(),expiresAt:100,now:1,renderList,
+  categoryColors:{sections:{School:'positive',Finances:'warning',Home:'accent',Work:'positive'},items:{[itemId]:'warning'}}});
+ for(const [id,color] of [['study','positive'],['spending','warning'],['cleaning','accent'],['filtered-work','positive'],['everywhere','inherit']]){
+  assert.ok(html.includes('data-private-curation-widget="'+id+'" data-category-color="'+color+'"'));
+ }
+ assert.ok(!html.includes(itemId));
+});

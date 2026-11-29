@@ -26,12 +26,15 @@ export function createPlaidChaseRead({clientId,secret,environment='sandbox',prod
   try{response=await fetcher(origin+path,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json','Plaid-Version':'2020-09-14'},body:JSON.stringify({client_id:clientId,secret,access_token:ctx.accessToken,...body}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});try{data=await response.json();}catch(error){if(response.status!==401&&response.status!==403)throw error;}}
   catch{throw new ProviderReadError('source-unavailable','Bank preview could not be reached. No partial snapshot was accepted.');}
   const code=data?.error_code||data?.item?.error?.error_code;
-  if(response.status===401||['ITEM_LOGIN_REQUIRED','INVALID_ACCESS_TOKEN'].includes(code))throw new ProviderReadError('reconnect-required','Bank authorization needs reconnection. No partial snapshot was accepted.');
-  if(response.status===403||code==='PRODUCT_NOT_ENABLED')throw new ProviderReadError('access-denied','The bank denied the approved read request. No partial snapshot was accepted.');
+  if(response.status===401||['ITEM_LOGIN_REQUIRED','INVALID_ACCESS_TOKEN','ITEM_NOT_FOUND'].includes(code))throw new ProviderReadError('reconnect-required','Bank authorization needs reconnection. No partial snapshot was accepted.');
+  if(response.status===403||['PRODUCT_NOT_ENABLED','ACCESS_NOT_GRANTED'].includes(code))throw new ProviderReadError('access-denied','The bank denied the approved read request. No partial snapshot was accepted.');
   if(code==='INVALID_ACCOUNT_ID')throw new ProviderReadError('selection-changed','The saved bank account selection changed. Reload it before previewing.');
   if(!response.ok||code)throw new ProviderReadError('source-unavailable','Bank preview failed. No partial snapshot was accepted.');
   if(!data||typeof data!=='object'||Array.isArray(data))throw new ProviderReadError('incomplete-read','Bank response could not be verified. No partial snapshot was accepted.');
   if(data.item?.item_id!==ctx.grant.itemId||data.item.institution_id!==ctx.grant.institutionId||data.item.error)throw new ProviderReadError('reconnect-required','Bank connection identity or status could not be verified.');
+  if(Object.hasOwn(data.item,'consented_products')&&
+     (!Array.isArray(data.item.consented_products)||!data.item.consented_products.includes('transactions')))
+   throw new ProviderReadError('access-denied','The approved transaction consent is unavailable. No partial snapshot was accepted.');
   return data;
  }
  function account(row,ctx){

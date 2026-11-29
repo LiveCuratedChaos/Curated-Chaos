@@ -49,6 +49,18 @@ test('revoked, changed, incomplete or foreign brokerage results cannot be displa
   else await assert.rejects(request);
  }
 });
+test('holdings are withheld when the provider reports that investment consent is missing',async t=>{
+ const f=fixture();
+ t.after(()=>f.source.dispose());
+ const opened=await f.source.open('tab',actor,now+300000);
+ const read=()=>f.source.read('tab',actor,[opened.accounts[0].choice]);
+ for(const products of [[],['transactions'],null,'investments']){
+  f.data.item.consented_products=products;
+  await assert.rejects(read(),error=>error.outcome==='access-denied');
+ }
+ f.data.item.consented_products=['investments'];
+ assert.equal((await read()).positions.length,1);
+});
 test('brokerage HTTP authentication failures are classified even without JSON',async t=>{
  const f=fixture();t.after(()=>f.source.dispose());f.nonJson=true;
  const view=await f.source.open('tab',actor,now+300000);
