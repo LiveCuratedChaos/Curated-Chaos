@@ -118,3 +118,18 @@ and the workspace lock notice clear the historical display.
 The fictional browser fixture is enabled with `CC_TEST_BRIEF_HISTORY=1`.
 Enabled-account storage and permission wiring, scheduled capture, and profile
 retention configuration are tracked separately.
+
+### Combined snapshot browser acceptance
+
+Revision `a0845a3e1059a62237fae8656d174a68fd6ee60d` passed all seven focused
+snapshot service, signed-in route, panel, and isolated PostgreSQL tests.
+All six Chromium cases were attempted on the fictional preview. Desktop
+and mobile Chromium stopped at macOS Mach port permission error 1100 before
+running assertions. Native Mac Terminal acceptance remains pending.
+
+```zsh
+cd /tmp/curated-r17-ui-acceptance &&
+npm ci --offline --ignore-scripts --no-audit --no-fund &&
+CC_TEST_BRIEF_HISTORY=1 npm run test:browser -- --grep 'Brief snapshot history (requires|keeps)' &&
+env -u CC_TEST_BRIEF_HISTORY npm run test:browser -- --grep 'Brief snapshot history controls are absent'
+```
