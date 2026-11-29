@@ -1519,3 +1519,12 @@ returned the same result, and removed its schedule. No real owner was
 enrolled. Final acceptance requires a fictional signed-in account,
 reviewed morning opt-in, trusted staging reader and an enrolled 7 a.m.
 Eastern job run with reopen and grant-revocation checks.
+
+The confirmed fictional R17 account was enrolled with saved morning
+refresh enabled. The first one-shot Cron invocation reached the Edge
+Function but returned HTTP 503. The PostgreSQL insert now binds
+serialized counts as text before casting to JSONB. After redeploying
+version 2, the next one-shot Cron run returned HTTP 200 and completed.
+Staging persisted the November 28 Eastern summary, and the temporary
+job removed its schedule. Signed-in reopening and grant revocation
+remain unverified on staging.
