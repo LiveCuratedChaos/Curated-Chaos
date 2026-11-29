@@ -58,3 +58,21 @@ test('a late availability check cannot start a microphone for a different draft'
  s.click('start');s.switchDraft();s.panel.render();resolve('available');await Promise.resolve();
  assert.equal(s.runs.length,0);
 });
+
+test('recognition errors distinguish microphone capture, local service and missing speech',()=>{
+ for(const [code,message] of [
+  ['audio-capture',/could not capture microphone audio/],
+  ['service-not-allowed',/refused its on-device speech service/],
+  ['language-not-supported',/could not use on-device English/],
+  ['no-speech',/did not detect speech/],
+ ]){
+  const s=setup();
+  s.click('start');
+  const [engine]=s.runs;
+  engine.onerror({error:code});
+  assert.match(s.panel.render(),message);
+  assert.match(s.panel.render(),/You can still type your entry/);
+  assert.equal(engine.abortCount,1);
+  assert.equal(s.text,'Existing');
+ }
+});

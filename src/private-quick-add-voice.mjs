@@ -71,7 +71,16 @@ export function createQuickAddVoice({Recognition,source,onChange,secure,timeoutM
     if(!text||text.length>field.limit||/[\u0000-\u001f\u007f]/.test(text)){fail(n,'The transcript does not fit this field. Try a shorter phrase or type it.');return;}
     generation++;release();transcript=text;state='review';onChange();
    };
-   engine.onerror=event=>fail(n,event.error==='not-allowed'?'Microphone access was declined. You can still type your entry.':'On-device recognition is unavailable. You can still type your entry.');
+   engine.onerror=({error:code})=>{
+    const messages={
+     'not-allowed':'Microphone access was declined.',
+     'audio-capture':'The browser could not capture microphone audio.',
+     'language-not-supported':'The browser could not use on-device English.',
+     'service-not-allowed':'The browser refused its on-device speech service.',
+     'no-speech':'The microphone did not detect speech.',
+    };
+    fail(n,(Object.hasOwn(messages,code)?messages[code]:'On-device recognition is unavailable.')+' You can still type your entry.');
+   };
    engine.onend=()=>fail(n,'No final transcript was received. You can try again or type your entry.');
    engine.start();
    if(current(n)&&state==='listening'){timer=setTimeout(()=>fail(n,'Dictation ended after 30 seconds. You can try again.'),timeoutMs);timer.unref?.();}
