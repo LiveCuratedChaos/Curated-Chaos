@@ -1332,3 +1332,13 @@ access or date rollover invalidate it. A historical write remains
 bound to independently approved capture preferences. Scheduler hookup,
 persistence, atomic duplicate suppression and execution-time
 authorization remain open until the output and write contract are set.
+
+### R17 combined snapshot UI, retention and morning eligibility
+
+Integrated the snapshot UI through `ff75d1e`, retention through
+`0b1e1fd`, and morning eligibility from `c0d69b8`. The combined
+discovery route preserves the UI's pagination and filters expired
+snapshots in PostgreSQL before paging. All 521 focused tests passed.
+The desktop and mobile snapshot UI cases still need browser acceptance.
+Final enabled-account acceptance remains open. Closed-app scheduling
+still needs an agreed persisted output, a runner and execution checks.

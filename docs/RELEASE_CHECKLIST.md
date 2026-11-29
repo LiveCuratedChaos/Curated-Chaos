@@ -1318,3 +1318,9 @@ removal and late replies after relock.
 R17 protected snapshot retention passed an isolated PostgreSQL
 rehearsal. The production retention policy, cleanup runner, snapshot
 UI, closed-app scheduling and enabled-account acceptance remain open.
+
+R17 snapshot browsing, approved capture, per-profile retention storage,
+cleanup and the closed-app morning eligibility rule are integrated.
+The combined focused suite passed 521 checks. Snapshot browser and
+enabled-account acceptance, retention policy and scheduled execution
+remain open.
