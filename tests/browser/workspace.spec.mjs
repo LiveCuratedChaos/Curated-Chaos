@@ -1520,7 +1520,10 @@ test('saved Groceries widget reopens its original task after reload',async({page
  await page.locator('#private-quick-add summary').click();
  await page.getByRole('button',{name:'Grocery item',exact:true}).click();
  await page.locator('[name="create-title"]').fill(title);
- await page.locator('[name="create-grocery-quantity"]').fill('2 bags');
+ await page.locator('#private-quick-fields summary').click();
+ const quantity=page.getByLabel('Quantity',{exact:true});
+ await expect(quantity).toBeVisible();
+ await quantity.fill('2 bags');
  await page.getByRole('button',{name:'Review new task',exact:true}).click();
  await page.getByRole('button',{name:'Approve task creation',exact:true}).click();
  await expect(page.getByText('Task created and checked.',{exact:false})).toBeVisible();
