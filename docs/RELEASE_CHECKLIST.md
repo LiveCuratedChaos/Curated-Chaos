@@ -1347,3 +1347,7 @@ runtime scheduler wiring and acceptance remain open.
 R17 isolated runtime acceptance passed at `5c3b718` using fictional
 accounts. Local and isolated R17 acceptance is complete. Hosted
 scheduler activation and verification remain release gates.
+
+R17 hosted staging acceptance passed for one-shot Cron generation,
+signed-in reopening, and grant revocation on `de5babe` with the
+staging Edge Function at version 3. No recurring job remains active.

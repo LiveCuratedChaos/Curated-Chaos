@@ -1528,3 +1528,14 @@ version 2, the next one-shot Cron run returned HTTP 200 and completed.
 Staging persisted the November 28 Eastern summary, and the temporary
 job removed its schedule. Signed-in reopening and grant revocation
 remain unverified on staging.
+
+### R17 hosted staging acceptance
+
+The one-shot hosted Cron run persisted the fictional account's morning
+summary. On reader revision `de5babe` and Edge Function version 3, the
+normal signed-in staging Brief reopened that summary. After the
+fictional grant was revoked, a reload kept the user signed in and
+showed the current Brief without the morning summary. This closes
+the hosted generation, reopen and revocation acceptance checks.
+The disposable Cron job removed itself. Recurring release scheduling
+and production rollout remain separate.
