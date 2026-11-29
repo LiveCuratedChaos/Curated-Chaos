@@ -132,3 +132,41 @@ test('approved signed-in capture uses saved layout and server records, then reop
  assert.equal(opened.data.snapshot.day, day);
  assert.deepEqual(opened.data.snapshot.counts, {dueTasks:1});
 });
+
+test('a pending snapshot capture rejects duplicate requests and cannot insert after sign-out', async t => {
+ const {projectWorkspaceHttp} = await import('./support/private-workspace-http.mjs');
+ const checking = Promise.withResolvers();
+ const permission = Promise.withResolvers();
+ let inserts = 0;
+ const {call} = await projectWorkspaceHttp(t, {
+  fixtures:true, previewPort:5316, serveWorkspace:true, allowBriefRead:true, allowBriefLayout:true,
+  fixtureBriefHistory:{
+   store:{
+    async insert() {inserts++; return 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';},
+    async read() {return null;}
+   },
+   async canRead(_actor, section) {
+    if (section !== 'dueTasks') return false;
+    checking.resolve();
+    return permission.promise;
+   }
+  }
+ });
+ const day = (await call('brief')).data.day;
+ const approval = {day, approved:true};
+ const pending = call('brief-history/capture', approval);
+ try {
+  await Promise.race([
+   checking.promise,
+   pending.then(() => assert.fail('Capture ended before checking section access'))
+  ]);
+  assert.equal((await call('brief-history/capture', approval)).status, 409);
+  assert.equal((await call('logout', {})).status, 200);
+ } finally {
+  permission.resolve(true);
+ }
+ const result = await pending;
+ assert.equal(result.status, 409);
+ assert.equal(Object.hasOwn(result.data, 'snapshotId'), false);
+ assert.equal(inserts, 0);
+});

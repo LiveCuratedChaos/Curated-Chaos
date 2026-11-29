@@ -1,5 +1,9 @@
 # Curated Chaos development handoff
 
+## R17 Brief snapshot capture verification
+
+The signed-in fictional capture regression holds a section access check open, confirms that a concurrent capture returns 409, signs out, and then releases the stale access check. The pending capture returns 409 without a snapshot ID and the store receives no insert. All 517 focused Brief and dashboard checks passed in handler mode, including the embedded PostgreSQL snapshot checks. Snapshot discovery and capture controls in the workspace UI, retention and release integration remain open. Desktop and mobile Chromium verification for the combined Household summary hide and relock cases is tracked separately.
+
 Resume from `codex/private-workflow-checkpoints` in the private repository `LiveCuratedChaos/Curated-Chaos`. Its immediate base is `codex/school-favorites-review` at `d4df3d077097338647db5f2c64190b7de91d2a44`. The original Mac development checkout is on `codex/browser-checks`.
 
 ## November 24 development
