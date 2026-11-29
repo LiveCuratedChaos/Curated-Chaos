@@ -2,17 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createCalendarDayPanel} from '../src/private-calendar-day-panel.mjs';
 const turn=()=>new Promise(resolve=>setImmediate(resolve));
-function fixture(t){
+function fixture(t,accent='inherit'){
  let now=Date.parse('2026-11-17T12:00:00Z'),allowed=true;
  const calls=[],changes=[],token='t'.repeat(43),row={type:'event',title:'Fictional appointment',section:'Calendar',day:'2026-11-17',time:'09:00',eventReadToken:token};
  const result={day:row.day,query:'',offset:0,limit:50,matchCount:1,omittedRecords:0,dateRangeUnavailableRecords:0,checkedAt:new Date(now).toISOString(),expiresAt:now+100000,events:[row],readOnly:true,providerRead:false,viewId:'v'.repeat(43)};
  const detail={title:row.title,day:row.day,time:row.time,end_time:'',end_day:'',all_day:false,section:'Calendar',location:'Fictional room',description:'Private fictional detail',expiresAt:now+90000,readOnly:true};
  const client={async calendarDayList(values){calls.push(['list',values]);return structuredClone({...result,...values});},async calendarDayRead(values){calls.push(['read',values]);return structuredClone(detail);}};
- const panel=createCalendarDayPanel({client,clock:()=>now,canUse:()=>allowed,onChange:focus=>changes.push(focus)});t.after(()=>panel.dispose());
+ const panel=createCalendarDayPanel({client,clock:()=>now,calendarAccent:()=>accent,canUse:()=>allowed,onChange:focus=>changes.push(focus)});t.after(()=>panel.dispose());
  const click=async selector=>{panel.click({target:{closest:s=>s===selector?(selector==='[data-calendar-day-event]'?{dataset:{calendarDayEvent:token}}:{}):null}});await turn();};
  return{panel,client,result,detail,row,calls,changes,click,open:()=>panel.open({day:row.day,query:''}),allow:value=>allowed=value,time:value=>now=value,now:()=>now};
 }
-test('saved day list needs explicit open; bodies need a separate explicit event read',async t=>{const f=fixture(t);assert.equal(f.panel.render(),'');await f.open();assert.equal(f.calls.length,1);assert.match(f.panel.render(),/Date schedule|Fictional appointment/);assert.doesNotMatch(f.panel.render(),/Private fictional detail/);await f.click('[data-calendar-day-event]');assert.deepEqual(f.calls[1],['read',{eventReadToken:'t'.repeat(43)}]);assert.match(f.panel.render(),/Private fictional detail/);assert.doesNotMatch(f.panel.render(),/Approve|Save event|Delete event/);await f.click('#private-calendar-day-details-close');assert.doesNotMatch(f.panel.render(),/Private fictional detail/);await f.click('#private-calendar-day-close');assert.equal(f.panel.render(),'');});
+test('saved day list needs explicit open; bodies need a separate explicit event read',async t=>{const f=fixture(t);assert.equal(f.panel.render(),'');await f.open();assert.equal(f.calls.length,1);assert.match(f.panel.render(),/Date schedule|Fictional appointment/);assert.doesNotMatch(f.panel.render(),/Private fictional detail/);await f.click('[data-calendar-day-event]');assert.deepEqual(f.calls[1],['read',{eventReadToken:'t'.repeat(43)}]);assert.match(f.panel.render(),/Private fictional detail/);assert.doesNotMatch(f.panel.render(),/Approve|Save event|Delete event/);await f.click('#private-calendar-day-details-close');assert.equal(f.changes.at(-1),'[data-calendar-day-event="'+ 't'.repeat(43)+'"]');assert.doesNotMatch(f.panel.render(),/Private fictional detail/);await f.click('#private-calendar-day-close');assert.equal(f.panel.render(),'');});
 test('duplicate reads are blocked and a reset suppresses late responses',async t=>{const f=fixture(t);let release;f.client.calendarDayList=()=>new Promise(resolve=>release=resolve);const pending=f.open();await f.open();assert.equal(f.panel.blocked(),true);f.panel.reset();release(f.result);await pending;assert.equal(f.panel.render(),'');assert.equal(f.panel.blocked(),false);});
 test('permission loss after list/detail request hides all private facts',async t=>{for(const selected of [false,true]){const f=fixture(t);let release;if(selected){await f.open();f.client.calendarDayRead=()=>new Promise(resolve=>release=resolve);void f.click('[data-calendar-day-event]');}else{f.client.calendarDayList=()=>new Promise(resolve=>release=resolve);void f.open();}f.allow(false);release(selected?f.detail:f.result);await turn();assert.equal(f.panel.render(),'');assert.equal(f.panel.blocked(),false);assert.equal(f.changes.at(-1),undefined);}});
 test('offline clears facts and ignores a late selected detail',async t=>{const f=fixture(t);await f.open();let release;f.client.calendarDayRead=()=>new Promise(resolve=>release=resolve);void f.click('[data-calendar-day-event]');f.panel.offline();release(f.detail);await turn();assert.match(f.panel.render(),/disconnected/);assert.doesNotMatch(f.panel.render(),/Fictional appointment|Private fictional detail|Open schedule event/);assert.equal(f.panel.blocked(),false);});
@@ -41,4 +41,8 @@ test('same-title Calendar originals include their source in the accessible actio
  assert.match(html,/Open schedule event<span class="sr-only">: Fictional appointment · 09:00 · Manual calendar · Work · Event 3 in schedule/);
  assert.match(html,/Open schedule event<span class="sr-only">: Fictional appointment · 09:00 · Google Calendar · Work<\/span>/);
  assert.equal(f.calls.length,1);
+ await f.click('[data-calendar-day-event]');
+ const detail=f.panel.render().split('id="private-calendar-day-details"')[1];
+ assert.match(detail,/Manual calendar · Work/);
+ assert.doesNotMatch(detail,/Google Calendar/);
 });

@@ -1,3 +1,4 @@
+import {CATEGORY_COLOR_TOKENS} from './private-category-colors.mjs';
 import {validDay} from './dev-brief-model.mjs';
 import {PROJECT_AREAS,PROJECT_STATUSES} from './private-project-model.mjs';
 import {escapeHtml as e} from './core.mjs';
@@ -20,6 +21,10 @@ export function validFavoriteOriginal(type,row,withCollections=false){
  if(type==='project')fields.push('projectStatus','section');
  if(type==='event')fields.push('day','time','allDay');
  if(withCollections)fields.push('collections');
+ if(Object.hasOwn(row??{},'displayColor')){
+  if(!CATEGORY_COLOR_TOKENS.includes(row.displayColor))return false;
+  fields.push('displayColor');
+ }
  if(!keys(row,fields.sort().join(','))||!token(row[field])||!title(row.title))return false;
  if(type==='project'&&(!PROJECT_AREAS.includes(row.section)||!PROJECT_STATUSES.includes(row.projectStatus)))return false;
  if(type==='event'&&(!validDay(row.day)||typeof row.time!=='string'||!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(row.time)||typeof row.allDay!=='boolean'||row.allDay&&row.time!=='00:00'))return false;
@@ -130,7 +135,7 @@ export function createFavoriteItemPanel({client,clock,onChange,canUse,openers,on
   if(busy)body='<p role="status">Checking Favorites…</p>';
   else if(mode==='list'&&view){
    body=view.collection?'<h3>'+e(view.collection.name)+'</h3>':'';
-   body+=view[noun()].length?'<ul>'+view[noun()].map(v=>'<li><button type="button" class="btn" data-favorite-item-action="open" data-selection="'+v[service().field]+'">'+e(v.title)+'</button>'+(v.collections.length?' · '+v.collections.map(e).join(', '):'')+'</li>').join('')+'</ul>':'<p>No favorite '+noun()+' on this page.</p>';
+   body+=view[noun()].length?'<ul>'+view[noun()].map(v=>'<li'+(v.displayColor?' class="item" data-category-color="'+e(v.displayColor)+'"':'')+'><button type="button" class="btn" data-favorite-item-action="open" data-selection="'+v[service().field]+'">'+e(v.title)+'</button>'+(v.collections.length?' · '+v.collections.map(e).join(', '):'')+'</li>').join('')+'</ul>':'<p>No favorite '+noun()+' on this page.</p>';
    if(view.offset>=50)body+=control('previous','Previous favorite '+noun());
    if(view.offset+50<view.count)body+=control('next','Next favorite '+noun());
   }else if(mode==='edit'&&view){

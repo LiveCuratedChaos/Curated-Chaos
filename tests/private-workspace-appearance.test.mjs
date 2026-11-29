@@ -92,7 +92,7 @@ test('one original task can override its section color, survive other settings c
  const markup=widget.render({filter:'Work'});
  assert.match(markup,/data-category-color="positive"/);
  assert.match(markup,/data-category-color="warning"/);
- const reread=await client.readTask(token);assert.deepEqual(reread,original);
+ const reread=await client.readTask(token);assert.deepEqual(reread,{...original,displayColor:'positive'});
  const refresh=await browse();assert.deepEqual(refresh.results.map(r=>r.displayColor??'section').sort(),['positive','section']);
  const brief=await client.brief();verifyCurationWidgetSources(brief.widgetSources);
  assert.equal(brief.dueTasks.filter(r=>r.title===title&&r.displayColor==='positive').length,1);
@@ -137,7 +137,7 @@ test('original note and calendar colors survive reload across lists, month and t
  const notes=await client.search(noteFields),note=notes.results[0];
  const sourceNote=await client.readNote(note.noteToken);
  await change(note.noteToken,'note',note.title,'warning');
- assert.deepEqual(await client.readNote(note.noteToken),sourceNote);
+ assert.deepEqual(await client.readNote(note.noteToken),{...sourceNote,displayColor:'warning'});
  const refreshedNotes=await client.search(noteFields);
  verifyNoteWorkspaceList(refreshedNotes,noteFields);
  assert.equal(refreshedNotes.results.find(row=>row.title===note.title).displayColor,'warning');
@@ -270,7 +270,7 @@ test('a newer palette save rejects a pending Brief wording review and preserves 
 test('School program and course overrides use the current signed-in original',async t=>{
  const {privateWorkspaceFixture}=await import('./support/private-workspace-fixture.mjs');
  const {verifyPrivateSchoolDetails}=await import('../src/private-school-read.mjs');
- const fixture=privateWorkspaceFixture(t,{allowSchoolRead:true,allowSearch:true,allowFavorites:true,allowAppearance:true,allowAppearanceSave:true,allowCategoryColorPreferences:true});
+ const fixture=privateWorkspaceFixture(t,{allowSchoolRead:true,allowSearch:true,allowFavorites:true,allowWidgetLayouts:true,allowAppearance:true,allowAppearanceSave:true,allowCategoryColorPreferences:true});
  const tab=fixture.tab(),other=fixture.tab();
  await tab.login();await other.login();
  const {client}=tab;
@@ -309,7 +309,13 @@ test('School program and course overrides use the current signed-in original',as
  const favoriteReview=await client.favoriteSchoolReview('course',{baseTag:favorite.baseTag,favorite:true,members:[]});
  await client.favoriteSchoolSave('course',favoriteReview.reviewId);
  const favoriteList=await client.favoriteSchoolList('course',0);
- const favoriteToken=favoriteList.courses[0].schoolReadToken;
+ assert.equal(favoriteList.courses[0].displayColor,'positive');
+ const widget=await client.favoriteWidget('School');
+ const selected=await client.favoriteWidgetSelect({filter:'School',choice:widget.items[0].choice});
+ assert.equal(selected.row.displayColor,'positive');
+ assert.ok(!Object.hasOwn(selected.row,'id'));
+ await assert.rejects(client.openFavoriteSchool('course',favoriteList.courses[0].schoolReadToken));
+ const favoriteToken=selected.row.schoolReadToken;
  assert.equal((await client.openFavoriteSchool('course',favoriteToken)).displayColor,'positive');
  assert.equal((await client.itemColor(favoriteToken)).itemColor,'positive');
  const updatedProgram=updated.programs[0];

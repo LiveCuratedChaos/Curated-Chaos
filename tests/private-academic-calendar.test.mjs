@@ -39,13 +39,21 @@ test('signed-in School calendar opens protected originals, preserves school-only
  await b.client.schoolEditSave(review.reviewId);await assert.rejects(a.client.academicCalendar(values));
 });
 test('academic calendar panel navigates across months, filters a program, selects a day and opens its original course',async t=>{
- const app=privateWorkspaceFixture(t,scope),tab=app.tab();await tab.login();
+ const app=privateWorkspaceFixture(t,{...scope,allowAppearance:true,allowAppearanceSave:true,allowCategoryColorPreferences:true}),tab=app.tab();await tab.login();
+ const prefs=await tab.client.preferences();
+ await tab.client.savePreferences((await tab.client.reviewPreferences({baseTag:prefs.baseTag,
+  changes:{...prefs.preferences,categoryColors:{sections:{School:'warning'},items:{}}}})).reviewId);
+ const {courses:[course]}=await tab.client.schoolOverview();
+ const target=await tab.client.itemColor(course.schoolReadToken);
+ await tab.client.savePreferences((await tab.client.reviewPreferences({baseTag:target.baseTag,
+  itemColorToken:course.schoolReadToken,changes:{itemColor:'positive'}})).reviewId);
  const panel=createPrivateSchoolPanel({client:tab.client,canUse:()=>true});t.after(()=>panel.dispose());
  const turn=()=>new Promise(r=>setImmediate(r));
  async function click(selector,dataset={}){panel.click({target:{closest:q=>q===selector?{dataset}:null}});await turn();}
  const act=value=>click('[data-academic-calendar]',{academicCalendar:value});
  await click('#private-school-open');await act('open');assert.match(panel.render(),/<table><caption>/);
- const current=newYorkTaskDay(Date.now());assert.match(panel.render(),/Study session · 18:00/);
+ const current=newYorkTaskDay(Date.now());assert.match(panel.render(),/data-category-color="positive">Study session · 18:00/);
+ assert.match(panel.render(),/data-category-color="warning">Study session/);
  await act('next');assert.match(panel.render(),/No academic entries for this date/);
  panel.input({target:{name:'school-calendar-day',value:current}});await turn();
  const program=panel.render().match(/name="school-calendar-program"[^>]*><option[^>]*>All programs<\/option><option value="([^"]+)"/)[1];

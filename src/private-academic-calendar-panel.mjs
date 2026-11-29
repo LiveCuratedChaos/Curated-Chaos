@@ -1,3 +1,4 @@
+import {CATEGORY_COLOR_TOKENS} from './private-category-colors.mjs';
 import {escapeHtml as e} from './core.mjs';
 import {calendarMonthBounds} from './calendar-month-summary.mjs';
 import {newYorkTaskDay} from './private-smart-task.mjs';
@@ -63,7 +64,13 @@ export function createAcademicCalendarPanel({client,source,clock=Date.now,onChan
   for(let i=0;i<cells.length;i+=7)html+='<tr>'+cells.slice(i,i+7).join('')+'</tr>';
   html+='</tbody></table><h4>'+e(day)+'</h4>';
   if(!page.entries.length)html+='<p>No academic entries for this date.</p>';
-  else html+='<ul>'+page.entries.map((row,index)=>'<li>'+e(kinds[row.kind])+' · '+(row.time?e(row.time+(row.endTime?'–'+row.endTime:''))+' · ':'')+e(row.title)+' '+btn('source-'+index,'Open '+row.sourceTitle)+'</li>').join('')+'</ul>';
+  else {
+   const colors=new Map([...view.programs,...view.courses].map(row=>[row.schoolReadToken,row.displayColor]));
+   html+='<ul class="item-list">'+page.entries.map((row,index)=>{
+    const color=colors.get(row.schoolReadToken);
+    return '<li class="item"'+(CATEGORY_COLOR_TOKENS.includes(color)?' data-category-color="'+e(color)+'"':'')+'>'+e(kinds[row.kind])+' · '+(row.time?e(row.time+(row.endTime?'–'+row.endTime:''))+' · ':'')+e(row.title)+' '+btn('source-'+index,'Open '+row.sourceTitle)+'</li>';
+   }).join('')+'</ul>';
+  }
   return html+(page.offset?btn('previousPage','Previous entries'):'')+(page.hasMore?btn('nextPage','More entries'):'')+'</section>';
  }
  return {render,reset,blocked:()=>busy,click(event){

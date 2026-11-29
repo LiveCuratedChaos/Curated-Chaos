@@ -1768,3 +1768,14 @@ Calendar filter coverage (`67accb6`), Gmail reveal and revocation handling
 The R25 worker reported successful fictional Plaid Sandbox revocation
 (`9f9952d`) and selected-account repeat reads (`1bff8e0`). Both runs
 removed their temporary Items. No live bank was connected or database written.
+
+### Worker pull after R25 selected-account acceptance
+
+Integrated R20 colors in academic Calendar, record details and Favorites
+(`c53bef7` through `145bab8`), R21 event provenance and schedule focus
+(`b3308cb` through `6a77062`), R24 reviewed delivery and appointment drafts
+(`c7de954` through `21eb585`), and R25 Sandbox reconnect, account selection
+conflict and brokerage revocation verification (`31fad30` through `86f0267`).
+Recorded worker Chromium evidence for R21 and R24 and the successful fictional
+Plaid Sandbox runs for R25. The combined checkout passed 390 focused tests and
+discovered 284 browser cases. Combined browser execution remains pending.

@@ -51,7 +51,7 @@ export function createPrivateFavoriteDocuments({api,now,documents,favoriteReader
   async lookupRows(actor,id){return [row(await storage.inspect(actor,id),actor.ownerId)];}
  });
 }
-function createFavoriteRecords({api,now,selectedReader,inventoryReader},policy){
+function createFavoriteRecords({api,now,selectedReader,inventoryReader,readColors},policy){
  const store=createPrivateFavoriteItemStore({api,now}),states=new Map();
  function clear(id){clearTimeout(states.get(id)?.timer);states.delete(id);store.clear(id);}
  const active=s=>Boolean(s&&states.get(s.id)===s&&s.expiresAt>now()&&selectedReader(s.id,s.token)?.current(s.id,s.token));
@@ -110,11 +110,11 @@ function createFavoriteRecords({api,now,selectedReader,inventoryReader},policy){
  }
  function originalRow(row,issue){return {title:row.payload.title,...policy.fields?.(row),[policy.tokenField]:issue(row)[policy.tokenField]};}
  async function widgetOriginal(id,actor,expiresAt,ref,current){
-  const rows=policy.lookupRows?await policy.lookupRows(actor,ref.id):await api[policy.lookup](actor.accessToken,ref.id,actor.ownerId);
+  const [rows,display]=await Promise.all([policy.lookupRows?policy.lookupRows(actor,ref.id):api[policy.lookup](actor.accessToken,ref.id,actor.ownerId),readColors?.(actor)]);
   const row=rows?.[0];
   if(!current()||!Array.isArray(rows)||rows.length!==1||!policy.summary(row,actor.ownerId)
    ||row.id!==ref.id||row.version!==ref.version||row.payload.title!==ref.title||row.section!==ref.section)throw Error('Favorite changed.');
-  return originalRow(row,inventoryReader.begin(id,actor.ownerId,expiresAt,1));
+  return {...originalRow(row,inventoryReader.begin(id,actor.ownerId,expiresAt,1)),...display?.(row)};
  }
  async function list(id,actor,deadline,offset,current,collectionId){
   if(!Number.isInteger(offset)||offset<0||offset%50!==0)throw Error('Choose a page of favorites.');
@@ -124,11 +124,11 @@ function createFavoriteRecords({api,now,selectedReader,inventoryReader},policy){
   const collection=collectionId===undefined?null:snapshot.collections.find(c=>c.id===collectionId);
   if(collectionId!==undefined&&!collection)throw Error('Choose a current collection.');
   const refs=new Map(snapshot.layout.items.filter(item=>item.type===policy.type&&(!collection||item.collections.includes(collection.id))).map(item=>[item.id,item.collections]));
-  const rows=refs.size?await inventory(actor,refs.keys()):[];
+  const [rows,display]=refs.size?await Promise.all([inventory(actor,refs.keys()),readColors?.(actor)]):[[]];
   if(!current())throw Error('Favorite items are unavailable.');
   const entries=visibleRows(rows,actor.ownerId,refs).sort((a,b)=>a.payload.title.localeCompare(b.payload.title)||a.id.localeCompare(b.id));
   const expiresAt=Math.min(deadline,now()+300000),issue=inventoryReader.begin(id,actor.ownerId,expiresAt,50);
-  const items=entries.slice(offset,offset+50).map(r=>({...originalRow(r,issue),collections:snapshot.collections.filter(c=>refs.get(r.id).includes(c.id)).map(c=>c.name)}));
+  const items=entries.slice(offset,offset+50).map(r=>({...originalRow(r,issue),...display?.(r),collections:snapshot.collections.filter(c=>refs.get(r.id).includes(c.id)).map(c=>c.name)}));
   return{readOnly:true,...(collection?{collection}:{}),[policy.type+'s']:items,offset,count:entries.length,expiresAt};
  }
  return{read,review,claim,authorize,save,list,clear,inventory,visibleRows,widgetOriginal,dispose(){for(const id of states.keys())clear(id);store.dispose();}};

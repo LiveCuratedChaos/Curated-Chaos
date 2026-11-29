@@ -56,7 +56,7 @@ test('interpreted title search previews explicit filters and keeps ordinary sear
  await page.getByRole('textbox',{name:'Search titles',exact:true}).fill('find everything except private records');await page.getByRole('button',{name:'Interpret search',exact:true}).click();await expect(page.locator('#private-search-intent-status')).toContainText('could not be interpreted');expect(reads).toBe(2);await page.getByRole('button',{name:'Cancel interpreted search',exact:true}).click();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
 test('Calendar day schedule preserves its month and opens protected details only on selection',async({page})=>{
- await page.goto('/dev-calendar.html');await page.getByRole('button',{name:'Add a workspace event',exact:true}).click();await page.getByLabel('Event title',{exact:true}).fill('Fictional drawer detail category: Work');await page.getByRole('button',{name:'Interpret title details',exact:true}).click();await expect(page.getByLabel('Event title',{exact:true})).toHaveValue('Fictional drawer detail');await expect(page.getByLabel('Calendar category (optional)',{exact:true})).toHaveValue('Work');await page.getByLabel('Event location (optional)',{exact:true}).fill('Fictional room');await page.getByLabel('Event details (optional)',{exact:true}).fill('Exact fictional detail\n<literal> second line');const day=await page.getByLabel('Event date',{exact:true}).inputValue();await page.getByRole('button',{name:'Review event creation',exact:true}).click();await page.getByRole('button',{name:'Approve event creation',exact:true}).click();const from=await page.locator('[name="search-dateFrom"]').inputValue(),through=await page.locator('[name="search-dateTo"]').inputValue();let reads=0,details=0;page.on('request',r=>{if(r.url().endsWith('/calendar-day/list'))reads++;if(r.url().endsWith('/calendar-day/read'))details++;});await page.locator('[data-private-calendar-day="'+day+'"]').click();const drawer=page.locator('#private-calendar-day-panel');await expect(drawer.getByText('Fictional drawer detail',{exact:true})).toBeVisible();await expect(drawer.getByText('Manual calendar · Work',{exact:true})).toBeVisible();await expect(drawer.getByText('Exact fictional detail\n<literal> second line',{exact:true})).toHaveCount(0);expect(reads).toBe(1);expect(details).toBe(0);await expect(page.locator('[name="search-dateFrom"]')).toHaveValue(from);await expect(page.locator('[name="search-dateTo"]')).toHaveValue(through);await drawer.getByRole('button',{name:'Open schedule event: Fictional drawer detail',exact:true}).click();await expect(drawer.getByLabel('Schedule event details',{exact:true})).toHaveText('Exact fictional detail\n<literal> second line');expect(details).toBe(1);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await drawer.getByRole('button',{name:'Close day schedule',exact:true}).click();await expect(drawer).toHaveCount(0);await expect(page.locator('[name="search-dateFrom"]')).toHaveValue(from);await page.locator('.private-month-grid').getByRole('button',{name:/, 0 matching events$/}).first().click();await expect(drawer).toContainText('No matching saved events were verified for this date.');await drawer.getByRole('button',{name:'Close day schedule',exact:true}).click();
+ await page.goto('/dev-calendar.html');await page.getByRole('button',{name:'Add a workspace event',exact:true}).click();await page.getByLabel('Event title',{exact:true}).fill('Fictional drawer detail category: Work');await page.getByRole('button',{name:'Interpret title details',exact:true}).click();await expect(page.getByLabel('Event title',{exact:true})).toHaveValue('Fictional drawer detail');await expect(page.getByLabel('Calendar category (optional)',{exact:true})).toHaveValue('Work');await page.getByLabel('Event location (optional)',{exact:true}).fill('Fictional room');await page.getByLabel('Event details (optional)',{exact:true}).fill('Exact fictional detail\n<literal> second line');const day=await page.getByLabel('Event date',{exact:true}).inputValue();await page.getByRole('button',{name:'Review event creation',exact:true}).click();await page.getByRole('button',{name:'Approve event creation',exact:true}).click();const from=await page.locator('[name="search-dateFrom"]').inputValue(),through=await page.locator('[name="search-dateTo"]').inputValue();let reads=0,details=0;page.on('request',r=>{if(r.url().endsWith('/calendar-day/list'))reads++;if(r.url().endsWith('/calendar-day/read'))details++;});await page.locator('[data-private-calendar-day="'+day+'"]').click();const drawer=page.locator('#private-calendar-day-panel');await expect(drawer.getByText('Fictional drawer detail',{exact:true})).toBeVisible();await expect(drawer.getByText('Manual calendar · Work',{exact:true})).toBeVisible();await expect(drawer.getByText('Exact fictional detail\n<literal> second line',{exact:true})).toHaveCount(0);expect(reads).toBe(1);expect(details).toBe(0);await expect(page.locator('[name="search-dateFrom"]')).toHaveValue(from);await expect(page.locator('[name="search-dateTo"]')).toHaveValue(through);await drawer.getByRole('button',{name:'Open schedule event: Fictional drawer detail',exact:true}).click();await expect(drawer.locator('#private-calendar-day-details').getByText('Manual calendar · Work',{exact:true})).toBeVisible();await expect(drawer.getByLabel('Schedule event details',{exact:true})).toHaveText('Exact fictional detail\n<literal> second line');expect(details).toBe(1);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await drawer.getByRole('button',{name:'Close event details',exact:true}).click();await expect(drawer.getByRole('button',{name:'Open schedule event: Fictional drawer detail',exact:true})).toBeFocused();await drawer.getByRole('button',{name:'Close day schedule',exact:true}).click();await expect(drawer).toHaveCount(0);await expect(page.locator('[name="search-dateFrom"]')).toHaveValue(from);await page.locator('.private-month-grid').getByRole('button',{name:/, 0 matching events$/}).first().click();await expect(drawer).toContainText('No matching saved events were verified for this date.');await drawer.getByRole('button',{name:'Close day schedule',exact:true}).click();
 });
 test('calendar favorite hands off a filtered day to one original and returns focus to its date',async({page})=>{
  await page.goto('/dev-calendar.html');
@@ -1720,4 +1720,68 @@ test('R24 pasted email excerpt requires approval before a private task is saved'
  expect(mailReads).toBe(0);
  await page.goto('/dev-tasks.html');
  await expect(page.locator('li').filter({has:page.getByText(title,{exact:true})})).toHaveCount(1);
+});
+
+test('R24 pasted email can become a reviewed Home delivery',async({page})=>{
+ const title='Fictional email parcel';
+ let saves=0;
+ page.on('request',request=>{if(request.url().endsWith('/tasks/create-save'))saves++;});
+ const mail=page.locator('#private-saved-mail-panel');
+ await mail.getByText('Paste email excerpt',{exact:true}).click();
+ await mail.getByLabel('Subject',{exact:true}).fill(title);
+ await mail.getByLabel('Plain-text excerpt',{exact:true}).fill('Your package has shipped.');
+ await mail.getByRole('button',{name:'Prepare Home delivery draft',exact:true}).click();
+ const form=page.locator('#private-task-create-form');
+ const review=form.getByRole('button',{name:'Review new task',exact:true});
+ const approve=page.getByRole('button',{name:'Approve task creation',exact:true});
+ await review.click();
+ await expect(page.getByText('Select a tracking state and enter your order date for this Home delivery.',{exact:true})).toBeVisible();
+ await form.locator('[name="create-delivery-status"]').selectOption('shipped');
+ await form.getByLabel('Order date',{exact:true}).fill('2026-01-01');
+ await review.click();
+ await expect(approve).toBeVisible();
+ expect(saves).toBe(0);
+ await approve.click();
+ await expect(form).toHaveCount(0);
+ expect(saves).toBe(1);
+ await page.goto('/dev-tasks.html');
+ const row=page.locator('li').filter({has:page.getByText(title,{exact:true})});
+ await expect(row).toHaveCount(1);
+ await row.getByRole('button',{name:'Open task',exact:true}).click();
+ const details=page.getByRole('region',{name:title,exact:true});
+ await expect(details).toContainText('Delivery: shipped');
+ await details.getByRole('button',{name:'Close task',exact:true}).click();
+ await row.getByRole('button',{name:'Edit task',exact:true}).click();
+ await expect(form.getByLabel('Order date',{exact:true})).toHaveValue('2026-01-01');
+});
+
+test('R24 pasted email can become a reviewed Calendar appointment',async({page})=>{
+ const title='Fictional appointment reminder';
+ const briefDate=page.getByLabel('Brief date',{exact:true});
+ await expect(briefDate).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+ const appointmentDay=await briefDate.inputValue();
+ let saves=0;
+ page.on('request',request=>{if(request.url().endsWith('/events/create-save'))saves++;});
+ const mail=page.locator('#private-saved-mail-panel');
+ await mail.getByText('Paste email excerpt',{exact:true}).click();
+ await mail.getByLabel('Subject',{exact:true}).fill(title);
+ await mail.getByLabel('Plain-text excerpt',{exact:true}).fill('Appointment confirmed. Please check the time with the office.');
+ await mail.getByRole('button',{name:'Prepare Calendar appointment draft',exact:true}).click();
+ const form=page.locator('#private-task-create-form');
+ await expect(form.locator('[name="create-title"]')).toHaveValue(title);
+ await expect(form.locator('[name="create-day"]')).toHaveValue('');
+ await expect(form.locator('[name="create-time"]')).toHaveValue('');
+ await form.locator('[name="create-day"]').fill(appointmentDay);
+ await form.locator('[name="create-time"]').fill('14:30');
+ await form.locator('[name="create-location"]').fill('Fictional clinic');
+ await expect(form.locator('[name="create-day"]')).toHaveValue(appointmentDay);
+ await form.getByRole('button',{name:'Review event creation',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Create this workspace event?',exact:true})).toBeVisible();
+ expect(saves).toBe(0);
+ await page.getByRole('button',{name:'Approve event creation',exact:true}).click();
+ await expect(form).toHaveCount(0);
+ expect(saves).toBe(1);
+ const row=page.locator('li').filter({has:page.getByText(title,{exact:true})});
+ await row.getByRole('button',{name:'Open event',exact:true}).click();
+ await expect(page.getByRole('region',{name:title,exact:true})).toContainText('Fictional clinic');
 });
