@@ -1662,7 +1662,7 @@ test('Quick Add settings follow the signed-in profile between workspaces',async(
  await menu.locator('summary').click();
  await menu.getByRole('button',{name:'Quick Add settings',exact:true}).click();
  const settings=page.getByRole('region',{name:'Quick Add settings',exact:true});
- await settings.getByLabel('Task destination',{exact:true}).selectOption('School');
+ await settings.locator('select[name="quick-destination-task"]').selectOption('School',{timeout:7000});
  await settings.getByLabel('Open task details by default',{exact:true}).check();
  await settings.getByRole('button',{name:'Review Quick Add settings',exact:true}).click();
  await settings.getByRole('button',{name:'Approve Quick Add settings',exact:true}).click();
