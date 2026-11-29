@@ -1656,3 +1656,9 @@ Calendar remained open because the day drawer intercepted mouse clicks on
 the Favorites controls behind it. The test now uses keyboard activation to
 reopen the favorite while keeping the selected day drawer open for the
 handoff. Syntax and whitespace passed. Mac Chromium confirmation is pending.
+
+The user reported the desktop Calendar retry passed on `6583618`. Each
+previously failing default browser case now has a passing Mac retry across
+the integration checkpoints. A full run on the combined revision, the four
+enabled Brief history cases on that revision, and hosted CI allowance remain
+unverified. R01 remains Partial.
