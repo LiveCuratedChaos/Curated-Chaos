@@ -1350,3 +1350,22 @@ snapshots in PostgreSQL before paging. All 521 focused tests passed.
 The desktop and mobile snapshot UI cases still need browser acceptance.
 Final enabled-account acceptance remains open. Closed-app scheduling
 still needs an agreed persisted output, a runner and execution checks.
+
+### R17 closed-app scheduling checks from a0845a3
+
+The closed-app scheduler function rechecks the saved morning preference
+and current owner access inside a caller-provided owner transaction,
+then delegates generation and completion to one atomic operation.
+A fictional serialized adapter verified overlapping and repeated calls,
+access revoked before execution, and opt-out. The existing checks cover
+both daylight saving transitions. All 348 focused checks passed.
+
+The blueprint approves morning generation and independently enabled
+historical snapshots. The handoff leaves the current summary's storage,
+signed-in reader and invalidation rules open. Decide whether to persist
+one replaceable owner-private current summary per Eastern Brief day,
+whether the existing signed-in Brief read may serve it, and which
+source revisions, preference changes and access revocations must
+force a fresh read or suppress it. Confirm the expiration boundary.
+The transaction adapter, durable output and browser-closed persistence
+check remain open. Snapshot approval and in-app refresh were unchanged.

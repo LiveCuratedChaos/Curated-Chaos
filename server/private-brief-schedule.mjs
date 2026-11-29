@@ -21,3 +21,17 @@ export function duePrivateBriefSchedule(savedLayout, now) {
  );
  return Number(hour) >= 7 ? `${year}-${month}-${day}` : null;
 }
+
+// The caller serializes attempts for this owner and commits the output and
+// completion marker together. Read eligibility inside that transaction.
+export async function runPrivateBriefSchedule({ownerId, withOwnerTransaction, clock = Date.now}) {
+ return withOwnerTransaction(ownerId, async transaction => {
+  const state = await transaction.readCurrentEligibility();
+  if (state?.allowed !== true) return 'skipped';
+  const day = duePrivateBriefSchedule(state.savedLayout, clock());
+  if (!day) return 'skipped';
+  if (await transaction.isComplete(day)) return 'duplicate';
+  await transaction.generateAndComplete(day);
+  return 'completed';
+ });
+}
