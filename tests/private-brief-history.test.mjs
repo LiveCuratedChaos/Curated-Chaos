@@ -66,3 +66,38 @@ test('embedded PostgreSQL stores snapshots across service instances and denies d
  await administrator(db);
  assert.equal((await db.query('select count(*)::int as total from cc_private.brief_snapshots')).rows[0].total, 1);
 });
+
+test('signed-in snapshot reads use the session owner and recheck source visibility', async t => {
+ const {projectWorkspaceHttp} = await import('./support/private-workspace-http.mjs');
+ const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+ let capturedOwner;
+ let unlocked = true;
+ const fixtureBriefHistory = {
+  store:{
+   async read(owner, snapshotId) {
+    capturedOwner ??= owner;
+    assert.equal(owner, capturedOwner);
+    assert.equal(snapshotId, id);
+    return {ownerId:owner, day:'2026-11-17', capturedAt:'2026-11-17T12:00:00.000Z',
+     counts:{dueTasks:2, notes:5}};
+   }
+  },
+  async canRead(actor, section) {
+   assert.equal(actor.ownerId, capturedOwner);
+   return unlocked && section === 'dueTasks';
+  }
+ };
+ const scope = {fixtures:true, previewPort:5316, serveWorkspace:true, allowBriefRead:true};
+ const {call} = await projectWorkspaceHttp(t, {...scope, fixtureBriefHistory});
+ const opened = await call('brief-history/read', {snapshotId:id});
+ assert.equal(opened.status, 200);
+ assert.deepEqual(opened.data.snapshot.counts, {dueTasks:2});
+ assert.equal(Object.hasOwn(opened.data.snapshot, 'ownerId'), false);
+ unlocked = false;
+ assert.deepEqual((await call('brief-history/read', {snapshotId:id})).data, {available:false});
+ assert.equal((await call('brief-history/read', {snapshotId:id, ownerId:id})).status, 409);
+ assert.equal((await call('logout', {})).status, 200);
+ assert.ok([401,403].includes((await call('brief-history/read', {snapshotId:id})).status));
+ const disabled = await projectWorkspaceHttp(t, scope);
+ assert.equal((await disabled.call('brief-history/read', {snapshotId:id})).status, 404);
+});
