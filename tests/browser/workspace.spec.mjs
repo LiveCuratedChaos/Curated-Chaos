@@ -1548,3 +1548,33 @@ test('saved Groceries widget reopens its original task after reload',async({page
  await item.getByRole('button',{name:'Open task',exact:true}).click();
  await expect(page.locator('#private-task-details-title')).toHaveText(title);
 });
+
+test('Quick Add dictation inserts reviewed text before record approval',async({page})=>{
+ await page.addInitScript(()=>{
+  class FictionalRecognition{
+   get processLocally(){return this.local;}
+   set processLocally(value){this.local=value;}
+   start(){
+    if(this.processLocally!==true)throw Error('Fictional recognition requires local mode.');
+    queueMicrotask(()=>this.onresult?.({results:[{isFinal:true,0:{transcript:'Fictional dictated draft'}}]}));
+   }
+   abort(){}
+  }
+  Object.defineProperty(window,'SpeechRecognition',{configurable:true,value:FictionalRecognition});
+ });
+ await page.goto('/dev-notes.html');
+ const menu=page.locator('#private-quick-add');
+ await menu.locator('summary').click();
+ await menu.getByRole('button',{name:'Task',exact:true}).click();
+ const title=page.locator('[name="create-title"]');
+ await page.getByRole('button',{name:'Dictate title on this device',exact:true}).click();
+ const transcript=page.getByLabel('Review transcript',{exact:true});
+ await expect(transcript).toHaveValue('Fictional dictated draft');
+ await expect(title).toHaveValue('');
+ await transcript.fill('Fictional reviewed transcript');
+ await page.getByRole('button',{name:'Use this text',exact:true}).click();
+ await expect(title).toHaveValue('Fictional reviewed transcript');
+ await expect(page.getByRole('button',{name:'Approve task creation',exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'Review new task',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Approve task creation',exact:true})).toBeVisible();
+});
