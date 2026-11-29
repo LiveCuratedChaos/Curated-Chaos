@@ -9,6 +9,9 @@ export function createPrivateWorkspaceClient(fetcher=fetch){let csrf='',generati
  async function signIn(email,password){const n=++generation;if(!csrf)await request('status','GET',undefined,n);return request('login','POST',{email,password},n);}
  async function signOut(){const n=++generation;try{return await request('logout','POST',{},n);}finally{if(n===generation)csrf='';}}
  return{
+  briefHistoryList:offset=>request('brief-history/list','POST',{offset}),
+  briefHistoryRead:snapshotId=>request('brief-history/read','POST',{snapshotId}),
+  briefHistoryCapture:day=>request('brief-history/capture','POST',{day,approved:true}),
   readRoutineProgress:taskReadToken=>request('tasks/routine-progress','POST',{taskReadToken}),
   savedTransactionReceipts:(transactionToken,offset)=>request('transaction-categories/receipts','POST',{transactionToken,offset}),
   savedTransactionReceiptDownload:transactionToken=>request('transaction-categories/receipt-download','POST',{transactionToken}),

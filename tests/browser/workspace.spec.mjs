@@ -1463,3 +1463,54 @@ test('confirmed Project and School saves publish Daily Brief refresh notices',as
  await expect(page.locator('#private-school-panel')).toContainText('School metadata saved.');
  await expect.poll(notices).toEqual([expectedOwner]);
 });
+
+test('Brief snapshot history requires approval and preserves current Brief when access changes', async ({page}) => {
+ test.skip(process.env.CC_TEST_BRIEF_HISTORY !== '1', 'Requires the opt-in fictional Brief history fixture');
+ const history = page.getByRole('region', {name:'Brief snapshot history'});
+ const current = page.locator('#private-brief-narrative');
+ const captures = [];
+ page.on('request', request => {
+  if (request.url().endsWith('/brief-history/capture')) captures.push(request.postDataJSON());
+ });
+ await expect(current).toBeVisible();
+ await history.getByRole('button', {name:'Review snapshot capture'}).click();
+ await history.getByRole('button', {name:'Cancel snapshot capture'}).click();
+ expect(captures).toHaveLength(0);
+ await history.getByRole('button', {name:'Review snapshot capture'}).click();
+ await history.getByRole('button', {name:'Approve snapshot capture'}).click();
+ await expect(history.getByRole('status')).toContainText('Snapshot saved');
+ expect(captures).toHaveLength(1);
+ expect(captures[0].approved).toBe(true);
+ await history.getByRole('button', {name:'Browse saved snapshots'}).click();
+ await history.getByRole('button', {name:/Open snapshot for/}).click();
+ await expect(history.getByRole('heading', {name:/Historical counts for/})).toBeVisible();
+ await expect(current).toBeVisible();
+ await expectNoHorizontalOverflow(page);
+ const lock = await page.request.post('/__test/household-lock', {headers:{'X-CC-Fictional-Test':'household-lock-in-memory-only'}});
+ expect(lock.status()).toBe(204);
+ await page.evaluate(() => {
+  const channel = new BroadcastChannel('cc-workspace-search-lock');
+  channel.postMessage('lock');
+  channel.close();
+ });
+ await expect(history.getByRole('heading', {name:/Historical counts for/})).toHaveCount(0);
+ await history.getByRole('button', {name:'Browse saved snapshots'}).click();
+ await expect(history.getByText('No available snapshots on this page.')).toBeVisible();
+ await expect(current).toBeVisible();
+});
+
+test('Brief snapshot history keeps the current Brief visible when capture is interrupted', async ({page}) => {
+ test.skip(process.env.CC_TEST_BRIEF_HISTORY !== '1', 'Requires the opt-in fictional Brief history fixture');
+ const history = page.getByRole('region', {name:'Brief snapshot history'});
+ await page.route('**/brief-history/capture', route => route.abort());
+ await history.getByRole('button', {name:'Review snapshot capture'}).click();
+ await history.getByRole('button', {name:'Approve snapshot capture'}).click();
+ await expect(history.getByRole('status')).toContainText('Capture could not be confirmed');
+ await expect(page.locator('#private-brief-narrative')).toBeVisible();
+});
+
+test('Brief snapshot history controls are absent without the opt-in', async ({page}) => {
+ test.skip(process.env.CC_TEST_BRIEF_HISTORY === '1', 'Requires the default fictional preview');
+ await expect(page.locator('#private-brief-narrative')).toBeVisible();
+ await expect(page.getByRole('region', {name:'Brief snapshot history'})).toHaveCount(0);
+});

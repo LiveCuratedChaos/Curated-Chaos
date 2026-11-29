@@ -1,3 +1,4 @@
+import {randomUUID} from 'node:crypto';
 // Only fictional in-memory records. Never read local config, providers or keys.
 import {createServer} from 'node:http';
 import {makePrivateSessionPreview} from './private-session-preview-server.mjs';
@@ -15,7 +16,27 @@ const fixtureHouseholdBrief={
   return {day,dueTasks:visibleSections.includes('Home')?(index+1)*10+Number(day.slice(-2)):0,completedTasks:0,events:0};
  },
 };
-function makeApp(volume=0,taskVolume=0){return makePrivateSessionPreview({fixtures:true,fixtureBrokerage:true,allowDocuments:true,previewPort:5316,serveWorkspace:true,allowBriefRead:true,allowHouseholdBrief:true,allowManualFinance:true,allowManualBudgets:true,allowManualBills:true,allowBriefLayout:true,allowWidgetLayouts:true,allowWidgetPages:true,allowWidgetLayoutHistory:true,allowCalendarPresentation:true,allowCalendarDayRead:true,allowSchoolRead:true,allowSchoolHistory:true,allowNoteHistory:true,allowTaskHistory:true,allowEventHistory:true,allowProjectHistory:true,allowSchoolEdit:true,allowSchoolIdentity:true,allowSchoolAcademic:true,allowSchoolRecords:true,allowSchoolStructure:true,allowSchoolRecovery:true,allowBriefDates:true,allowTaskWorkspace:true,allowProjects:true,allowProjectTaskLinks:true,allowProjectHierarchy:true,allowCommonTaskLinks:true,allowSavedSearches:true,allowSavedSearchHistory:true,allowNotesWorkspace:true,allowCalendarWorkspace:true,allowFavorites:true,allowOnboarding:true,allowQuickAddPreferences:true,allowHomeGroceries:true,allowTaskCreate:true,allowTaskRead:true,allowTaskEdit:true,allowTaskCompletion:true,allowRecurringChores:true,allowTaskReopen:true,allowTaskDescriptions:true,allowTaskDescriptionEdit:true,allowTaskSubtasks:true,allowTaskChecklistEdit:true,allowTaskChecklistTitles:true,allowTaskChecklistStructure:true,allowNoteRead:true,allowNoteEdit:true,allowNoteCreate:true,allowLongNotes:true,allowEventCreate:true,allowEventEdit:true,allowEventDetails:true,allowAllDayEvents:true,allowEventRanges:true,allowSearch:true,allowSearchDates:true,allowTaskPriority:true,allowTaskPriorityLists:true,allowUndatedTasks:true,allowSmartTaskEntry:true,allowRecentlyDeleted:true,allowAppearance:true,allowAppearanceSave:true,allowAccessibleAppearance:true,allowCategoryColorPreferences:true,allowSavedFinanceRead:true,allowSavedTransactionsRead:true,allowSavedMailRead:true},{fixtureHouseholdBrief,fixtureCalendarVolume:volume,fixtureTaskVolume:taskVolume,configLoader:()=>{throw Error("Private config forbidden in browser fixtures");},apiFactory:()=>{throw Error("Real API forbidden in browser fixtures");}});}
+function makeFixtureBriefHistory() {
+ const snapshots = new Map();
+ return {
+  store:{
+   async insert(ownerId, snapshot) {
+    const snapshotId = randomUUID();
+    snapshots.set(snapshotId, {snapshotId, ownerId, ...snapshot});
+    return snapshotId;
+   },
+   async list(ownerId, offset) {
+    return [...snapshots.values()].filter(row=>row.ownerId===ownerId).reverse().slice(offset,offset+26);
+   },
+   async read(ownerId,snapshotId) {
+    const row = snapshots.get(snapshotId);
+    return row?.ownerId===ownerId ? row : null;
+   }
+  },
+  canRead:()=>!householdLocked
+ };
+}
+function makeApp(volume=0,taskVolume=0){return makePrivateSessionPreview({fixtures:true,fixtureBriefHistory:process.env.CC_TEST_BRIEF_HISTORY==='1'?makeFixtureBriefHistory():null,fixtureBrokerage:true,allowDocuments:true,previewPort:5316,serveWorkspace:true,allowBriefRead:true,allowHouseholdBrief:true,allowManualFinance:true,allowManualBudgets:true,allowManualBills:true,allowBriefLayout:true,allowWidgetLayouts:true,allowWidgetPages:true,allowWidgetLayoutHistory:true,allowCalendarPresentation:true,allowCalendarDayRead:true,allowSchoolRead:true,allowSchoolHistory:true,allowNoteHistory:true,allowTaskHistory:true,allowEventHistory:true,allowProjectHistory:true,allowSchoolEdit:true,allowSchoolIdentity:true,allowSchoolAcademic:true,allowSchoolRecords:true,allowSchoolStructure:true,allowSchoolRecovery:true,allowBriefDates:true,allowTaskWorkspace:true,allowProjects:true,allowProjectTaskLinks:true,allowProjectHierarchy:true,allowCommonTaskLinks:true,allowSavedSearches:true,allowSavedSearchHistory:true,allowNotesWorkspace:true,allowCalendarWorkspace:true,allowFavorites:true,allowOnboarding:true,allowQuickAddPreferences:true,allowHomeGroceries:true,allowTaskCreate:true,allowTaskRead:true,allowTaskEdit:true,allowTaskCompletion:true,allowRecurringChores:true,allowTaskReopen:true,allowTaskDescriptions:true,allowTaskDescriptionEdit:true,allowTaskSubtasks:true,allowTaskChecklistEdit:true,allowTaskChecklistTitles:true,allowTaskChecklistStructure:true,allowNoteRead:true,allowNoteEdit:true,allowNoteCreate:true,allowLongNotes:true,allowEventCreate:true,allowEventEdit:true,allowEventDetails:true,allowAllDayEvents:true,allowEventRanges:true,allowSearch:true,allowSearchDates:true,allowTaskPriority:true,allowTaskPriorityLists:true,allowUndatedTasks:true,allowSmartTaskEntry:true,allowRecentlyDeleted:true,allowAppearance:true,allowAppearanceSave:true,allowAccessibleAppearance:true,allowCategoryColorPreferences:true,allowSavedFinanceRead:true,allowSavedTransactionsRead:true,allowSavedMailRead:true},{fixtureHouseholdBrief,fixtureCalendarVolume:volume,fixtureTaskVolume:taskVolume,configLoader:()=>{throw Error("Private config forbidden in browser fixtures");},apiFactory:()=>{throw Error("Real API forbidden in browser fixtures");}});}
 let app=makeApp();
 const server=createServer(async(req,res)=>{
  if(req.url==='/__test/household-lock'){

@@ -141,6 +141,9 @@ export function createPrivateSessionHttp({origin,api,briefHistory=null,household
  const quickAddLayouts=allowQuickAddPreferences?createPrivateQuickAddLayout({api,now}):null;
  if(briefHistory!==null&&(!allowBriefRead||typeof briefHistory.store?.read!=='function'||typeof briefHistory.canRead!=='function'))throw Error('Explicit private Brief history reader required.');
  const briefLayouts=allowBriefLayout?createPrivateBriefLayout({api,now}):null;
+ const snapshotUI=Boolean(typeof briefHistory?.store.list==='function'&&typeof briefHistory.store.insert==='function'&&briefLayouts);
+ const snapshotCapability=snapshotUI?{briefHistoryAvailable:true}:{};
+
  const projects=allowProjects?createPrivateProjects({api,now,readColors:visibleRecordColors,readLinkedNote:allowNoteRead?async(id,actor,expiresAt,item)=>{const {noteToken}=noteReader.begin(id,actor.ownerId,expiresAt,1)({id:item.id,version:item.version,payload:{title:item.title}});return noteReader.read(id,actor,noteToken);}:null,allowSavedMail:allowSavedMailRead,documentStorage:allowDocuments?api.documentStorage:null}):null;
  const searchProjectReader=allowProjects&&allowSearch?createSearchProjectReader({api,now,allowRecordHistory:allowProjectHistory}):null;
  const briefProjectReader=allowProjects&&allowBriefRead?createSearchProjectReader({api,now,allowRecordHistory:allowProjectHistory}):null;
@@ -306,7 +309,7 @@ export function createPrivateSessionHttp({origin,api,briefHistory=null,household
   }
   if(req.method==='GET'&&path==='/auth/workspace/status'){
    if(!c){for(const item of contexts.values())if(!live(item)){retire(item);if(item.sessionId)void sessions.signOut(item.sessionId);}if(contexts.size>=100){send(res,429,{error:'Close unused previews and try again.'});return true;}c={id:random(),csrf:random(),sequence:0,sessionId:null,expiresAt:now()+ttl,timer:null};contexts.set(c.id,c);schedule(c);}
-   const n=c.sequence;try{const status=c.sessionId?await sessions.inspect(c.sessionId):null;if(!live(c)||n!==c.sequence){send(res,401,{error:'Sign-in state changed.'});return true;}c.expiresAt=status?.expiresAt||now()+ttl;schedule(c);send(res,200,{...(status?status:{}),signedIn:Boolean(status),csrf:c.csrf},{'Set-Cookie':cookie(c.id,Math.max(1,Math.floor((c.expiresAt-now())/1000)))});}catch{retire(c);send(res,401,{error:'Your private sign-in ended. Sign in again.'},{'Set-Cookie':cookie('',0)});}return true;
+   const n=c.sequence;try{const status=c.sessionId?await sessions.inspect(c.sessionId):null;if(!live(c)||n!==c.sequence){send(res,401,{error:'Sign-in state changed.'});return true;}c.expiresAt=status?.expiresAt||now()+ttl;schedule(c);send(res,200,{...(status?status:{}),signedIn:Boolean(status),...(status?snapshotCapability:{}),csrf:c.csrf},{'Set-Cookie':cookie(c.id,Math.max(1,Math.floor((c.expiresAt-now())/1000)))});}catch{retire(c);send(res,401,{error:'Your private sign-in ended. Sign in again.'},{'Set-Cookie':cookie('',0)});}return true;
   }
   if(req.method==='GET'&&path==='/auth/workspace/preferences'&&allowPreferencesRead){
    if(!c?.sessionId){send(res,401,{error:'Sign in to view saved settings.'});return true;}if(c.recordChanging||c.saving){send(res,409,{error:'A settings save is still being checked.'});return true;}const n=c.sequence;clearReview(c);c.reviewEpoch=(c.reviewEpoch||0)+1;
@@ -593,9 +596,9 @@ export function createPrivateSessionHttp({origin,api,briefHistory=null,household
    try{
     if(path.endsWith('/capture')){
      const {day,approved}=await body(req,['day','approved']);
-     if(approved!==true||typeof day!=='string'||!validDay(day)||!current()||c.recordChanging)throw Error();
+     if(approved!==true||typeof day!=='string'||!validDay(day)||!current()||c.recordChanging||c.briefHistoryCapturing)throw Error();
      const marker={};
-     c.recordChanging=marker;
+     c.briefHistoryCapturing=marker;
      let attempted=false;
      try{
       const snapshotId=await sessions.writeWithAccess(c.sessionId,()=>current(),async actor=>{
@@ -619,18 +622,18 @@ export function createPrivateSessionHttp({origin,api,briefHistory=null,household
        'Snapshot save could not be confirmed. Check Brief history before trying again.':
        'The Brief snapshot could not be captured.'});
      }finally{
-      if(c.recordChanging===marker)c.recordChanging=false;
+      if(c.briefHistoryCapturing===marker)c.briefHistoryCapturing=false;
      }
      return true;
     }
     if(path.endsWith('/list')){
-     await body(req,[]);
-     if(!current())throw Error();
-     const snapshots=await sessions.readWithAccess(c.sessionId,actor=>createPrivateBriefHistory({
+     const {offset=0}=await body(req,['offset']);
+     if(!Number.isSafeInteger(offset)||offset<0||offset>25000||offset%25||!current())throw Error();
+     const page=await sessions.readWithAccess(c.sessionId,actor=>createPrivateBriefHistory({
       store:briefHistory.store,now,canRead:(_owner,section)=>briefHistory.canRead(actor,section)
-     }).list(actor.ownerId));
+     }).list(actor.ownerId,offset));
      if(!current())throw Error();
-     send(res,200,{snapshots});
+     send(res,200,page);
      return true;
     }
     const {snapshotId}=await body(req,['snapshotId']);
@@ -1128,7 +1131,7 @@ export function createPrivateSessionHttp({origin,api,briefHistory=null,household
   if(path==='/auth/workspace/logout'){retire(c);try{const result=c.sessionId?await sessions.signOut(c.sessionId):{signedOut:true,remoteRevoked:true};send(res,200,result,{'Set-Cookie':cookie('',0)});}catch{send(res,200,{signedOut:true,remoteRevoked:false},{'Set-Cookie':cookie('',0)});}return true;}
   if(c.sessionId){send(res,409,{error:'Sign out before changing accounts.'});return true;}
   const recentAttempts=(loginAttemptScope==='global'?attempts:c.attempts||[]).filter(time=>time>now()-60000);if(recentAttempts.length>=5){send(res,429,{error:'Too many attempts. Wait a minute and try again.'});return true;}recentAttempts.push(now());if(loginAttemptScope==='global')attempts=recentAttempts;else c.attempts=recentAttempts;const n=++c.sequence;let signed;
-  try{const values=await body(req);if(!live(c)||n!==c.sequence){send(res,409,{error:'Sign-in cancelled.'});return true;}signed=await sessions.signIn(values.email,values.password);if(!live(c)||n!==c.sequence||res.destroyed){await sessions.signOut(signed.sessionId);send(res,409,{error:'Sign-in cancelled.'});return true;}c.sessionId=signed.sessionId;c.expiresAt=signed.expiresAt;schedule(c);send(res,200,{signedIn:true,csrf:c.csrf,user:signed.user,expiresAt:signed.expiresAt,absoluteExpiresAt:signed.absoluteExpiresAt},{'Set-Cookie':cookie(c.id,Math.max(1,Math.floor((c.expiresAt-now())/1000)))});}
+  try{const values=await body(req);if(!live(c)||n!==c.sequence){send(res,409,{error:'Sign-in cancelled.'});return true;}signed=await sessions.signIn(values.email,values.password);if(!live(c)||n!==c.sequence||res.destroyed){await sessions.signOut(signed.sessionId);send(res,409,{error:'Sign-in cancelled.'});return true;}c.sessionId=signed.sessionId;c.expiresAt=signed.expiresAt;schedule(c);send(res,200,{signedIn:true,...snapshotCapability,csrf:c.csrf,user:signed.user,expiresAt:signed.expiresAt,absoluteExpiresAt:signed.absoluteExpiresAt},{'Set-Cookie':cookie(c.id,Math.max(1,Math.floor((c.expiresAt-now())/1000)))});}
   catch{if(signed)await sessions.signOut(signed.sessionId);send(res,401,{error:'Sign-in could not be completed. Check your details or try again later.'});}return true;
  };
  async function dispose(){projectTemplates?.dispose();favoriteDocuments?.dispose();favoriteDocumentReader?.dispose();favoritePrograms?.dispose();favoriteCourses?.dispose();favoriteSchoolReader?.dispose();favoriteEvents?.dispose();favoriteEventReader?.dispose();favoriteProjects?.dispose();favoriteProjectReader?.dispose();favoriteTasks?.dispose();favoriteTaskReader?.dispose();favoriteNotes?.dispose();favoriteNoteReader?.dispose();documentSchoolReader?.dispose();documents?.dispose();brokerageSource?.dispose();holdings?.dispose();categories?.dispose();bills?.dispose();briefBillSources?.dispose();income?.dispose();manualBudgets?.dispose();manualFinance?.dispose();widgetLayouts?.dispose();widgetSourcePicker?.dispose();commonTaskPicker?.dispose();schoolRecords?.dispose();searchSchoolReader?.dispose();schoolEdits?.dispose();commonProjects?.dispose();schoolReader?.dispose();calendarDays?.dispose();calendarPresentations?.dispose();favorites?.dispose();onboarding?.dispose();quickAddLayouts?.dispose();briefLayouts?.dispose();briefProjectReader?.dispose();searchProjectReader?.dispose();projectTaskReader?.dispose();hierarchy?.dispose();projectTaskLinks?.dispose();projects?.dispose();disposed=true;macOpenPreview?.dispose();await macCalendarOpenPreviewIO?.dispose?.();calendarSelection?.dispose();for(const c of contexts.values())retire(c);const result=await sessions.dispose?.();preferencesReview.dispose();savedSearches?.dispose();for(const service of recoveryServices)service.dispose();taskCompletion?.dispose();taskReopening?.dispose();noteReader?.dispose();taskReader?.dispose();searchTaskReader?.dispose();searchNoteReader?.dispose();noteEdits?.dispose();taskCreation?.dispose();eventCreation?.dispose();taskEdits?.dispose();eventEdits?.dispose();searchEventEdits?.dispose();searchTaskEdits?.dispose();searchTaskCompletion?.dispose();searchTaskReopening?.dispose();noteCreation?.dispose();return result;}

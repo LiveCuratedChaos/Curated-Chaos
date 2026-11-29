@@ -102,11 +102,11 @@ test('signed-in snapshot reads use the session owner and recheck source visibili
  assert.deepEqual(opened.data.snapshot.counts, {dueTasks:2});
  assert.equal(Object.hasOwn(opened.data.snapshot, 'ownerId'), false);
  assert.deepEqual((await call('brief-history/list', {})).data, {
-  snapshots:[{snapshotId:id, day:'2026-11-17', capturedAt:'2026-11-17T12:00:00.000Z'}]
+  snapshots:[{snapshotId:id, day:'2026-11-17', capturedAt:'2026-11-17T12:00:00.000Z'}],more:false
  });
  assert.equal((await call('brief-history/list', {ownerId:id})).status, 409);
  unlocked = false;
- assert.deepEqual((await call('brief-history/list', {})).data, {snapshots:[]});
+ assert.deepEqual((await call('brief-history/list', {})).data, {snapshots:[],more:false});
  assert.deepEqual((await call('brief-history/read', {snapshotId:id})).data, {available:false});
  assert.equal((await call('brief-history/read', {snapshotId:id, ownerId:id})).status, 409);
  assert.equal((await call('logout', {})).status, 200);
@@ -175,6 +175,7 @@ test('a pending snapshot capture rejects duplicate requests and cannot insert af
    pending.then(() => assert.fail('Capture ended before checking section access'))
   ]);
   assert.equal((await call('brief-history/capture', approval)).status, 409);
+  assert.equal((await call('brief')).status, 200);
   assert.equal((await call('logout', {})).status, 200);
  } finally {
   permission.resolve(true);
@@ -276,4 +277,77 @@ test('PostgreSQL retention protects favorites and other owners across expiry, ro
  assert.deepEqual(await discovered(), new Set([fresh]));
  assert.equal(await store.cleanupExpired(owner, clock), 1);
  assert.equal(await store.cleanupExpired(owner, clock), 0);
+});
+
+test('the snapshot panel uses signed-in discovery and clears details when access ends', async t => {
+ const {projectWorkspaceHttp} = await import('./support/private-workspace-http.mjs');
+ const {createBriefHistoryPanel} = await import('../src/private-brief-history-panel.mjs');
+ const snapshotId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+ let saved, unlocked = true, expired = false, interrupted = false;
+ const {call} = await projectWorkspaceHttp(t, {
+  fixtures:true, previewPort:5316, serveWorkspace:true, allowBriefRead:true, allowBriefLayout:true,
+  fixtureBriefHistory:{
+   store:{
+    async insert(ownerId, snapshot) {saved = {snapshotId, ownerId, ...snapshot}; return snapshotId;},
+    async list(ownerId) {return saved?.ownerId === ownerId && !expired ? [saved] : [];},
+    async read(ownerId, id) {return saved?.ownerId === ownerId && id === snapshotId && !expired ? saved : null;}
+   },
+   canRead:(_actor, section) => unlocked && section === 'dueTasks'
+  }
+ });
+ const day = (await call('brief')).data.day;
+ const request = async (action, body) => {
+  const response = await call('brief-history/'+action, body);
+  assert.equal(response.status, 200);
+  return response.data;
+ };
+ let enabled = false, update;
+ const panel = createBriefHistoryPanel({
+  enabled:()=>enabled, currentDay:()=>day, escape:String, focus:()=>{},
+  render:()=>update?.(),
+  client:{
+   briefHistoryList:offset=>request('list', {offset}),
+   briefHistoryRead:snapshotId=>request('read', {snapshotId}),
+   async briefHistoryCapture(day) {
+    if (interrupted) throw Error('Fictional connection loss');
+    return request('capture', {day, approved:true});
+   }
+  }
+ });
+ const click = (action, value) => panel.click({
+  target:{closest:()=>({dataset:{briefHistory:action}, value})}
+ });
+ async function complete(action, value) {
+  const done = Promise.withResolvers();
+  let calls = 0;
+  update = () => {if (++calls === 2) done.resolve();};
+  click(action, value);
+  await done.promise;
+  update = null;
+ }
+ assert.equal(panel.markup(), '');
+ enabled = true;
+ click('review');
+ click('cancel');
+ assert.equal(saved, undefined);
+ click('review');
+ await complete('approve');
+ assert.match(panel.markup(), /Snapshot saved/);
+ await complete('browse');
+ assert.match(panel.markup(), /Open snapshot for/);
+ await complete('open', snapshotId);
+ assert.match(panel.markup(), /Historical counts for/);
+ unlocked = false;
+ await complete('open', snapshotId);
+ assert.doesNotMatch(panel.markup(), /Historical counts for/);
+ assert.match(panel.markup(), /snapshot is unavailable/);
+ unlocked = true;
+ expired = true;
+ await complete('browse');
+ assert.doesNotMatch(panel.markup(), /Open snapshot for/);
+ interrupted = true;
+ click('review');
+ await complete('approve');
+ assert.match(panel.markup(), /Capture could not be confirmed/);
+ assert.equal((await call('brief')).status, 200);
 });

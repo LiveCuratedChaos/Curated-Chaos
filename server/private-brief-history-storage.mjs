@@ -27,13 +27,13 @@ export function createPrivateBriefHistoryStore({query, now = Date.now}) {
    );
    return rows[0] ? normalizeSnapshot(rows[0]) : null;
   },
-  async list(ownerId) {
+  async list(ownerId, offset = 0) {
    const {rows} = await query(
     `select ${snapshotColumns}
      from cc_private.brief_snapshots s left join cc_private.brief_snapshot_retention p using (owner_id)
      where s.owner_id = $1 and ${visible}
-     order by s.captured_at desc, s.id desc limit 50`,
-    [ownerId, new Date(now()).toISOString()]
+     order by s.captured_at desc, s.id desc limit 26 offset $3`,
+    [ownerId, new Date(now()).toISOString(), offset]
    );
    return rows.map(normalizeSnapshot);
   },

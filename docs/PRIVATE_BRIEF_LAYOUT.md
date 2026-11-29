@@ -97,3 +97,24 @@ Still open are protected capture storage and reads, reviewed per-profile
 manual and scheduled capture choices, history navigation, retention including
 indefinite preservation, and favorite protection subject to privacy and
 deletion rules. The existing refresh schedule updates the current Brief.
+
+### Snapshot browsing and manual capture
+
+The opt-in Daily Brief panel requests a saved snapshot list only when the
+user opens it. The signed-in list route uses the same owner and retention
+cutoff as a selected snapshot read. Expiry is evaluated before pagination.
+Favorites remain eligible under the storage policy. The list returns only
+snapshot IDs and dates for entries with at least one currently permitted count.
+Opening a snapshot rechecks those permissions and expiry independently.
+Retention configuration should continue to use the shared storage cutoff
+for both list and read.
+
+The panel labels the Brief date and the Eastern capture time separately.
+Manual capture uses the existing approval route. After an unconfirmed write,
+the panel directs the user to check history before trying again. Historical
+counts are rendered separately from the current Brief. Sign-out, offline,
+and the workspace lock notice clear the historical display.
+
+The fictional browser fixture is enabled with `CC_TEST_BRIEF_HISTORY=1`.
+Enabled-account storage and permission wiring, scheduled capture, and profile
+retention configuration are tracked separately.

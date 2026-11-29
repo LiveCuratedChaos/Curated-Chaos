@@ -22,7 +22,10 @@ export function createPrivateBriefHistory({store, canRead, now = Date.now}) {
  }
 
  async function read(ownerId, snapshotId) {
-  const row = await store.read(ownerId, snapshotId);
+  return visibleSnapshot(ownerId, await store.read(ownerId, snapshotId));
+ }
+
+ async function visibleSnapshot(ownerId, row) {
   if (!row || row.ownerId !== ownerId || !validDay(row.day)) return null;
   const capturedAt = Date.parse(row.capturedAt);
   if (!Number.isFinite(capturedAt) || capturedAt > now() ||
@@ -35,18 +38,16 @@ export function createPrivateBriefHistory({store, canRead, now = Date.now}) {
   }
   return {day:row.day, capturedAt:row.capturedAt, counts};
  }
- async function list(ownerId) {
+ async function list(ownerId, offset) {
+  const rows = await store.list(ownerId, offset);
   const snapshots = [];
-  for (const row of await store.list(ownerId)) {
-   if (row.ownerId !== ownerId || !validDay(row.day) || Date.parse(row.capturedAt) > now()) continue;
-   for (const id of sections) {
-    if (Object.hasOwn(row.counts, id) && await canRead(ownerId, id) === true) {
-     snapshots.push({snapshotId:row.snapshotId, day:row.day, capturedAt:row.capturedAt});
-     break;
-    }
+  for (const row of rows.slice(0,25)) {
+   const snapshot = await visibleSnapshot(ownerId, row);
+   if (snapshot && Object.keys(snapshot.counts).length) {
+    snapshots.push({snapshotId:row.snapshotId, day:snapshot.day, capturedAt:snapshot.capturedAt});
    }
   }
-  return snapshots;
+  return {snapshots, more:rows.length>25};
  }
  return {capture, read, list};
 }
