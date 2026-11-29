@@ -27,7 +27,32 @@ function authorized(request: Request) {
  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
 }
 
+async function readSignedIn(request: Request) {
+ const authorization = request.headers.get('authorization');
+ const key = Deno.env.get('SUPABASE_ANON_KEY');
+ if (!authorization?.startsWith('Bearer ') || !key) {
+  return Response.json({error:'Sign in to read the morning Brief.'}, {status:401});
+ }
+ const headers = {authorization, apikey:key};
+ try {
+  const userReply = await fetch(projectUrl + '/auth/v1/user', {headers});
+  if (!userReply.ok) return Response.json({error:'Sign in to read the morning Brief.'}, {status:401});
+  const user = await userReply.json();
+  if (typeof user.id !== 'string') throw new Error();
+  const session = await fetch(projectUrl + '/rest/v1/rpc/cc_development_session_active', {
+   method:'POST', headers:{...headers, 'Content-Type':'application/json'}, body:'{}',
+  });
+  if (!session.ok || await session.json() !== true) {
+   return Response.json({error:'Sign in to read the morning Brief.'}, {status:401});
+  }
+  return Response.json({summary:await job.read(user.id)}, {headers:{'Cache-Control':'no-store'}});
+ } catch {
+  return Response.json({error:'Morning Brief could not be verified.'}, {status:503});
+ }
+}
+
 Deno.serve(async request => {
+ if (request.method === 'GET') return readSignedIn(request);
  if (request.method !== 'POST' || !authorized(request)) {
   return Response.json({error:'Not authorized.'}, {status:403});
  }
