@@ -1314,3 +1314,21 @@ saving changes, concurrent retries and revoked access.
 
 No snapshot UI or enabled-account acceptance checkpoint was available
 in the checked worker locations during this intake.
+
+### R17 closed-app morning eligibility on the integration base
+
+Based on `9422fdb`, the server eligibility check accepts an explicitly
+saved morning setting and returns the Eastern date once 7 a.m. arrives.
+The fictional checks cover opt-out, invalid or legacy settings, both
+daylight saving transitions and Eastern date rollover. All 346 focused
+history, layout, scheduler eligibility and dashboard checks passed.
+
+The blueprint specifies morning summary generation and separately
+configurable historical capture. It does not specify the storage,
+reader or invalidation contract for a closed-app current summary.
+Decide whether the morning job persists a replaceable current summary,
+which signed-in read consumes it, and when source changes, revoked
+access or date rollover invalidate it. A historical write remains
+bound to independently approved capture preferences. Scheduler hookup,
+persistence, atomic duplicate suppression and execution-time
+authorization remain open until the output and write contract are set.
