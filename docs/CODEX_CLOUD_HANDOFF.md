@@ -1597,3 +1597,18 @@ R17–R19 worker checkpoint.
 
 The active release checklist controls current status. Its dated
 percentage audit remains a historical estimate.
+
+### R01 clean Mac verification
+
+A clean clone with locked offline dependencies ran the offline gate on
+`53c866b`. One encrypted restore test used a legacy layout fixture
+with new source sections. Correcting the fixture in `f8d801a` preserved
+the coverage for legacy restore and current normalization. A clean
+rerun passed all 3,705 tests, privacy, staged and unstaged whitespace,
+and launcher syntax. No tests were skipped or cancelled.
+
+Playwright discovered 278 cases. Desktop and mobile smoke attempts
+stopped at Chromium startup with macOS permission error 1100 before
+assertions. The three hosted workflow jobs remain configured. The
+available GitHub Actions allowance was not accessible, so no hosted
+run or publication was triggered. R01 remains Partial.
