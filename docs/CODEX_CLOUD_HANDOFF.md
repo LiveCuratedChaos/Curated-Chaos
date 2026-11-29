@@ -1444,3 +1444,16 @@ The local browser results and this isolated HTTP rehearsal cover the
 available fixture workflows. R17 stays Partial pending an approved
 runtime scheduler and account-grant adapter, and acceptance against
 that runtime. No hosted deployment or access change was made.
+
+### R17 morning job entry point
+
+The trusted host can register `createPrivateBriefMorningJob` with its
+transaction and current account-grant reader. The same job instance
+provides the signed-in morning-summary reader. A job call requires
+an explicit profile identifier and rechecks its grant transactionally.
+The combined fictional acceptance invokes this entry point with the
+browser closed. All 545 focused checks passed.
+
+An approved runtime target, its grant adapter and job registration
+remain necessary for final runtime acceptance. No job was activated
+outside the isolated test.

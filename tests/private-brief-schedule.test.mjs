@@ -98,7 +98,7 @@ test('browserless PostgreSQL run persists once, hides stale results and replaces
 test('trusted morning host persists from current SQL records before sign-in and withdraws revoked output', async t => {
  const {readFile} = await import('node:fs/promises');
  const {createIsolatedDevelopmentDatabase, identities} = await import('./fixtures/isolated-development-database.mjs');
- const {createPrivateBriefMorningHost} = await import('../server/private-brief-morning-host.mjs');
+ const {createPrivateBriefMorningJob} = await import('../server/private-brief-morning-job.mjs');
  const {projectWorkspaceHttp} = await import('./support/private-workspace-http.mjs');
  const {createPrivateBriefHistoryStore} = await import('../server/private-brief-history-storage.mjs');
  const {runPrivateBriefHistoryCleanup} = await import('../server/private-brief-history-cleanup.mjs');
@@ -122,7 +122,7 @@ test('trusted morning host persists from current SQL records before sign-in and 
   values ($1,'private','Home','task','{"fictional":true,"title":"Fictional task","done":false,"day":"2026-10-31"}')
   returning id`, [owner]);
  let now = Date.parse('2026-11-02T11:59:59Z');
- const openHost = () => createPrivateBriefMorningHost({
+ const openHost = () => createPrivateBriefMorningJob({
   clock:()=>now,
   transaction:work=>db.transaction(tx=>work(tx.query.bind(tx))),
   async readCurrentAccess(query, ownerId) {
@@ -130,6 +130,7 @@ test('trusted morning host persists from current SQL records before sign-in and 
    return rows[0];
   }
  });
+ assert.throws(() => openHost().run('unselected'), TypeError);
  assert.equal(await openHost().run(owner), 'skipped');
  now += 1000;
  assert.deepEqual(await Promise.all([openHost().run(owner),openHost().run(owner)]), ['completed','duplicate']);
