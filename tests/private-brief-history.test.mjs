@@ -193,7 +193,7 @@ test('PostgreSQL retention protects favorites and other owners across expiry, ro
  const db = await createIsolatedDevelopmentDatabase();
  t.after(() => db.close());
  const {a:owner, b:other, sa:session} = identities;
- const day = '2026-11-28';
+ const day = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
  const capturedAt = day + 'T18:00:00.000Z';
  const start = Date.parse(capturedAt);
  const duration = 2 * 60 * 60 * 1000;
@@ -216,11 +216,25 @@ test('PostgreSQL retention protects favorites and other owners across expiry, ro
  const fresh = await store.insert(owner, {...snapshot, capturedAt:new Date(start + 1).toISOString()});
  assert.equal(await store.setFavorite(other, favorite, true), false);
  assert.equal(await store.setFavorite(owner, favorite, true), true);
+ const {projectWorkspaceHttp} = await import('./support/private-workspace-http.mjs');
+ const {call} = await projectWorkspaceHttp(t, {
+  fixtures:true, previewPort:5316, serveWorkspace:true, allowBriefRead:true,
+  fixtureBriefHistory:{store, canRead:(_actor, section) => section === 'dueTasks'}
+ });
+ const discovered = async () => {
+  const response = await call('brief-history/list', {});
+  assert.equal(response.status, 200);
+  return new Set(response.data.snapshots.map(row => row.snapshotId));
+ };
  clock = start + duration - 1;
  assert.ok(await store.read(owner, legacy.id));
+ assert.deepEqual(await discovered(), new Set([legacy.id, favorite, fresh]));
  assert.equal(await store.cleanupExpired(owner), 0);
  clock++;
  assert.equal(await store.read(owner, legacy.id), null);
+ assert.deepEqual(await discovered(), new Set([favorite, fresh]));
+ assert.deepEqual((await call('brief-history/read', {snapshotId:legacy.id})).data, {available:false});
+ assert.deepEqual((await call('brief-history/read', {snapshotId:foreign})).data, {available:false});
  assert.equal(await store.setFavorite(owner, legacy.id, true), false);
  assert.equal(await store.read(owner, foreign), null);
  assert.ok(await store.read(owner, favorite));
@@ -259,6 +273,7 @@ test('PostgreSQL retention protects favorites and other owners across expiry, ro
  assert.equal(await store.setFavorite(owner, favorite, false), true);
  assert.equal(await store.read(owner, favorite), null);
  assert.deepEqual((await store.list(owner)).map(row => row.snapshotId), [fresh]);
+ assert.deepEqual(await discovered(), new Set([fresh]));
  assert.equal(await store.cleanupExpired(owner, clock), 1);
  assert.equal(await store.cleanupExpired(owner, clock), 0);
 });
