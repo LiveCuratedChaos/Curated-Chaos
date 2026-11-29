@@ -1397,6 +1397,7 @@ test('Daily Brief saves reviewed refresh preferences and ignores record notices 
  });
  await expect(page.getByRole('heading',{name:'Due and overdue tasks',exact:true})).toBeVisible();
  await Promise.all([page.waitForResponse(response=>briefRequest(response.request())&&response.ok()),sendRecordNotice()]);
+ await expect(page.getByText(/Refreshed after saved records changed\./)).toBeVisible();
  await customize.click();
  await morning.uncheck();
  await changes.uncheck();
