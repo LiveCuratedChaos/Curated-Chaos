@@ -1256,3 +1256,16 @@ and expired or invalidated counts leave the cross-source summary.
 formats and suppression of a delayed count after relock. The updated
 desktop and mobile browser case was discovered, but both Chromium
 profiles stopped at macOS Mach port bootstrap before assertions.
+
+### R17 snapshot routes and browser evidence
+
+Integrated opt-in signed-in snapshot reads, explicitly approved capture,
+and interrupted capture coverage. The combined layout HTTP test verifies
+that Household visibility and refresh options persist together. All 517
+focused checks passed with fictional data.
+
+Worker checkpoints `b413b12` and `fb4fa7e` record four native Mac
+Chromium passes each for Household and refresh respectively. The combined
+checkout rerun stopped at macOS Chromium startup before assertions.
+Snapshot UI, retention, closed-app scheduling and enabled-account
+acceptance remain open.

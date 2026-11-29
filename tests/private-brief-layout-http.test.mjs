@@ -35,3 +35,15 @@ test('Calendar display is independently opted in and reviewed while Brief prefer
  const layout={schemaVersion:1,monthDisplay:'dots'},review=await s.call('calendar-presentation/review',{baseTag:read.data.baseTag,layout});assert.equal(review.status,200);assert.equal((await s.call('calendar-presentation/save',{reviewId:review.data.reviewId,approved:true})).status,200);assert.equal((await s.call('calendar-presentation/save',{reviewId:review.data.reviewId,approved:true})).status,409);assert.deepEqual((await s.call('calendar-presentation/read',{})).data.layout,layout);assert.deepEqual((await s.call('brief-layout/read',{})).data.layout,before.data.layout);
  const current=await s.call('calendar-presentation/read',{});assert.equal((await s.call('calendar-presentation/review',{baseTag:current.data.baseTag,layout:{schemaVersion:1,monthDisplay:'details',providerRead:true}})).status,409);assert.deepEqual((await s.call('calendar-presentation/read',{})).data.layout,layout);
 });
+
+test('reviewed combined layout persists Household visibility and refresh choices together',async t=>{
+ const s=await setup(t),read=await s.call('brief-layout/read',{});
+ assert.equal(read.status,200);
+ const layout={...structuredClone(read.data.layout),schemaVersion:8,refresh:{morning:false,recordChanges:true}};
+ layout.sections.find(section=>section.id==='household').display='hidden';
+ const review=await s.call('brief-layout/review',{baseTag:read.data.baseTag,layout});
+ assert.equal(review.status,200);
+ assert.deepEqual(review.data.layout,layout);
+ assert.equal((await s.call('brief-layout/save',{reviewId:review.data.reviewId,approved:true})).status,200);
+ assert.deepEqual((await s.call('brief-layout/read',{})).data.layout,layout);
+});
