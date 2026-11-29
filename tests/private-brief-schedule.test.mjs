@@ -99,7 +99,7 @@ test('browserless PostgreSQL run persists once, hides stale results and replaces
 test('isolated morning runtime dispatches before sign-in and enforces live grants on reopening', async t => {
  const {readFile} = await import('node:fs/promises');
  const {createIsolatedDevelopmentDatabase, identities} = await import('./fixtures/isolated-development-database.mjs');
- const {createPrivateBriefMorningJob} = await import('../server/private-brief-morning-job.mjs');
+ const {BRIEF_MORNING_STAGING_PROJECT, createPrivateBriefMorningStaging} = await import('../server/private-brief-morning-staging.mjs');
  const {projectWorkspaceHttp} = await import('./support/private-workspace-http.mjs');
  const {createPrivateBriefHistoryStore} = await import('../server/private-brief-history-storage.mjs');
  const {runPrivateBriefHistoryCleanup} = await import('../server/private-brief-history-cleanup.mjs');
@@ -110,9 +110,9 @@ test('isolated morning runtime dispatches before sign-in and enforces live grant
   'private_brief_history_profile_retention', 'private_brief_history_default_retention']) {
   await db.exec(await readFile(new URL('../supabase/drafts/'+draft+'.sql', import.meta.url), 'utf8'));
  }
- await db.exec('create table fictional_morning_grant (owner_id uuid primary key, allowed boolean, revision text)');
+ await db.exec(await readFile(new URL('../supabase/drafts/private_brief_morning_staging_grants.sql', import.meta.url), 'utf8'));
  const owner = identities.a;
- await db.query("insert into fictional_morning_grant values ($1,true,'1'),($2,false,'1')", [owner, identities.b]);
+ await db.query("insert into cc_private.brief_morning_staging_grants (owner_id,allowed) values ($1,true),($2,false)", [owner, identities.b]);
  const layout = {...optedIn, sections:optedIn.sections.map(section =>
   ({...section, display:section.id === 'dueTasks' ? 'expanded' : 'hidden'}))};
  const payload = value => JSON.stringify({fictional:true, source:'M1F_QA_SETTINGS', briefLayout:value});
@@ -123,13 +123,10 @@ test('isolated morning runtime dispatches before sign-in and enforces live grant
   values ($1,'private','Home','task','{"fictional":true,"title":"Fictional task","done":false,"day":"2026-10-31"}')
   returning id`, [owner]);
  let now = Date.parse('2026-11-02T11:59:59Z');
- const openHost = () => createPrivateBriefMorningJob({
-  clock:()=>now,
-  transaction:work=>db.transaction(tx=>work(tx.query.bind(tx))),
-  async readCurrentAccess(query, ownerId) {
-   const {rows} = await query('select allowed, revision from fictional_morning_grant where owner_id=$1 for share', [ownerId]);
-   return rows[0];
-  }
+ const transaction = work => db.transaction(tx=>work(tx.query.bind(tx)));
+ assert.throws(() => createPrivateBriefMorningStaging({project:'another-project',transaction}), TypeError);
+ const openHost = () => createPrivateBriefMorningStaging({
+  project:BRIEF_MORNING_STAGING_PROJECT, clock:()=>now, transaction,
  });
  const job = openHost();
  const dispatch = async ownerId => {
@@ -148,7 +145,7 @@ test('isolated morning runtime dispatches before sign-in and enforces live grant
  let retentionClock = Date.now();
  const historyStore = createPrivateBriefHistoryStore({query:db.query.bind(db), now:()=>retentionClock});
  const readCurrentHistoryAccess = async actor => {
-  const {rows} = await db.query('select allowed from fictional_morning_grant where owner_id=$1', [actor.ownerId]);
+  const {rows} = await db.query('select allowed from cc_private.brief_morning_staging_grants where owner_id=$1', [actor.ownerId]);
   return rows[0]?.allowed === true;
  };
  const {call} = await projectWorkspaceHttp(t, {fixtures:true, previewPort:5316,
@@ -195,7 +192,7 @@ test('isolated morning runtime dispatches before sign-in and enforces live grant
  assert.equal(await dispatch(owner), 'completed');
  assert.equal((await call('brief')).data.morningGeneratedAt, new Date(now).toISOString());
 
- await db.query("update fictional_morning_grant set allowed=false, revision='2' where owner_id=$1", [owner]);
+ await db.query("update cc_private.brief_morning_staging_grants set allowed=false, revision=gen_random_uuid() where owner_id=$1", [owner]);
  assert.equal(await openHost().read(owner), null);
  const revoked = await call('brief');
  assert.equal(revoked.status, 200);

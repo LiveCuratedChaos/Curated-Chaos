@@ -1471,3 +1471,17 @@ Household and snapshot results remain applicable.
 
 R17 local and isolated acceptance is complete. Hosted activation and
 verification against a deployed scheduler remain separate release work.
+
+### R17 staging entry point
+
+The staging entry point binds the morning job and signed-in reader to
+`curated-chaos-dev-isolated`. The trusted transaction reads an explicit
+per-owner staging grant. Missing and revoked grants suppress output.
+The private staging grant draft follows the morning store draft.
+The signed-in preview can receive the same staging instance used by
+the job. All 12 scheduler and history checks passed with embedded
+PostgreSQL and fictional access changes.
+
+Hosted setup still needs a trusted PostgreSQL transaction provider
+and a host that can invoke the JavaScript job at 7 a.m. Eastern, then
+the hosted enabled-account check. No staging resources were modified.
