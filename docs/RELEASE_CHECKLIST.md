@@ -1343,3 +1343,7 @@ R17 combined fictional enabled-account HTTP acceptance passed for
 morning summary reopening, approved snapshot capture and discovery,
 90-day expiry and cleanup retries, and access revocation. Approved
 runtime scheduler wiring and acceptance remain open.
+
+R17 isolated runtime acceptance passed at `5c3b718` using fictional
+accounts. Local and isolated R17 acceptance is complete. Hosted
+scheduler activation and verification remain release gates.

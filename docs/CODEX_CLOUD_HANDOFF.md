@@ -1457,3 +1457,17 @@ browser closed. All 545 focused checks passed.
 An approved runtime target, its grant adapter and job registration
 remain necessary for final runtime acceptance. No job was activated
 outside the isolated test.
+
+### R17 approved isolated runtime sign-off
+
+Application and test revision `5c3b718` passed all 12 focused snapshot
+and scheduler checks using fictional accounts, embedded PostgreSQL,
+and the normal signed-in HTTP preview over loopback. The isolated
+runtime dispatched the job before sign-in and shared its reader with
+the preview. Live grant revocation withdrew the morning output and
+snapshot access. The run also verified explicit capture, reopen,
+90-day expiry and repeatable cleanup. Earlier desktop and mobile
+Household and snapshot results remain applicable.
+
+R17 local and isolated acceptance is complete. Hosted activation and
+verification against a deployed scheduler remain separate release work.
