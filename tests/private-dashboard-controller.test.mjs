@@ -1550,3 +1550,22 @@ test('signed-in Brief renders snapshot capture only when the session offers hist
  for(let i=0;i<4;i++)await turn();
  assert.doesNotMatch(s.root.innerHTML,/Review snapshot capture/);
 });
+
+test('Quick Add interprets grocery and routine dates in the editable draft',async t=>{
+ for(const [kind,title,phrase,day] of [
+  ['grocery','Fictional oats','none',''],
+  ['routine','Fictional plant care','next Tuesday','2026-11-17'],
+ ]){
+  const s=await setup(t,{allowSmartTaskEntry:true,allowTaskCreate:true,allowHomeGroceries:true,
+   allowRecurringChores:true,allowUndatedTasks:true,allowTaskRead:true,allowTaskEdit:true,allowTaskCompletion:true,allowTaskDescriptionEdit:true,allowTaskDescriptions:true,allowTaskSubtasks:true,clock:()=>Date.parse('2026-11-10T18:00:00Z')});
+  const click=(selector,dataset={})=>s.events.click({target:{closest:q=>q===selector?{dataset}:null}});
+  click('[data-private-quick-add]',{privateQuickAdd:kind});
+  await turn();
+  assert.match(s.root.innerHTML,/Interpret title details/);
+  s.events.input({target:{name:'create-title',value:title+' date: '+phrase}});
+  click('#private-interpret-event-category');
+  assert.match(s.root.innerHTML,new RegExp('name="create-day"[^>]*value="'+day+'"'));
+  assert.match(s.root.innerHTML,new RegExp('name="create-title"[^>]*value="'+title+'"'));
+  assert.doesNotMatch(s.root.innerHTML,/Approve task creation/);
+ }
+});
