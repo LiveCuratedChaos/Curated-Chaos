@@ -1650,3 +1650,9 @@ stages of the handoff in Playwright. The expiry test uses a short real
 deadline for the fictional read response, keeping the browser and fixture
 server on the same clock. Syntax, whitespace and discovery of both retry
 cases passed. Mac results are pending.
+
+The Mac retry on `82e77f4` cleared project task-detail expiry. Desktop
+Calendar remained open because the day drawer intercepted mouse clicks on
+the Favorites controls behind it. The test now uses keyboard activation to
+reopen the favorite while keeping the selected day drawer open for the
+handoff. Syntax and whitespace passed. Mac Chromium confirmation is pending.

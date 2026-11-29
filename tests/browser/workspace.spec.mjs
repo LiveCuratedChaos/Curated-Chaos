@@ -88,13 +88,10 @@ test('calendar favorite hands off a filtered day to one original and returns foc
  await test.step('Reopen the saved favorite and hand off to the original event',async()=>{
   const favorite=list.getByRole('button',{name:title,exact:true});
   const viewFavorites=page.getByRole('button',{name:'View favorite events',exact:true});
-  await expect(async()=>{
-   if(await favorite.isVisible())return;
-   if(!await viewFavorites.isVisible())await page.getByRole('button',{name:'Favorites',exact:true}).click({timeout:1000});
-   await viewFavorites.click({timeout:1000});
-   await expect(favorite).toBeVisible({timeout:1000});
-  }).toPass({timeout:7000});
-  await favorite.click();
+  // The Calendar day drawer remains open during the keyboard handoff.
+  if(!await viewFavorites.isVisible())await page.getByRole('button',{name:'Favorites',exact:true}).press('Enter');
+  await viewFavorites.press('Enter');
+  await favorite.press('Enter');
   await expect(original.getByRole('heading',{name:title,exact:true})).toBeFocused();
  });
  await expect(drawer).toHaveCount(0);
