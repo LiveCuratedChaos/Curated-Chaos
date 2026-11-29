@@ -1338,3 +1338,8 @@ records the R18 Home widgets and R19 Quick Add changes and checks.
 R17 trusted morning host passed browser-closed generation and signed-in
 reopen and revocation checks in isolated PostgreSQL. Approved runtime
 job wiring and final enabled-account acceptance remain open.
+
+R17 combined fictional enabled-account HTTP acceptance passed for
+morning summary reopening, approved snapshot capture and discovery,
+90-day expiry and cleanup retries, and access revocation. Approved
+runtime scheduler wiring and acceptance remain open.

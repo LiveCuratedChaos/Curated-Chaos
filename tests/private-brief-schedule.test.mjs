@@ -100,9 +100,15 @@ test('trusted morning host persists from current SQL records before sign-in and 
  const {createIsolatedDevelopmentDatabase, identities} = await import('./fixtures/isolated-development-database.mjs');
  const {createPrivateBriefMorningHost} = await import('../server/private-brief-morning-host.mjs');
  const {projectWorkspaceHttp} = await import('./support/private-workspace-http.mjs');
+ const {createPrivateBriefHistoryStore} = await import('../server/private-brief-history-storage.mjs');
+ const {runPrivateBriefHistoryCleanup} = await import('../server/private-brief-history-cleanup.mjs');
  const db = await createIsolatedDevelopmentDatabase();
  t.after(() => db.close());
  await db.exec(await readFile(new URL('../supabase/drafts/private_brief_morning.sql', import.meta.url), 'utf8'));
+ for (const draft of ['private_brief_history', 'private_brief_history_retention',
+  'private_brief_history_profile_retention', 'private_brief_history_default_retention']) {
+  await db.exec(await readFile(new URL('../supabase/drafts/'+draft+'.sql', import.meta.url), 'utf8'));
+ }
  await db.exec('create table fictional_morning_grant (owner_id uuid primary key, allowed boolean, revision text)');
  const owner = identities.a;
  await db.query("insert into fictional_morning_grant values ($1,true,'1'),($2,false,'1')", [owner, identities.b]);
@@ -132,9 +138,44 @@ test('trusted morning host persists from current SQL records before sign-in and 
   generatedAt:new Date(now).toISOString(), counts:{dueTasks:1}
  });
 
+ let retentionClock = Date.now();
+ const historyStore = createPrivateBriefHistoryStore({query:db.query.bind(db), now:()=>retentionClock});
+ const readCurrentHistoryAccess = async actor => {
+  const {rows} = await db.query('select allowed from fictional_morning_grant where owner_id=$1', [actor.ownerId]);
+  return rows[0]?.allowed === true;
+ };
  const {call} = await projectWorkspaceHttp(t, {fixtures:true, previewPort:5316,
-  serveWorkspace:true, allowBriefRead:true, fixtureBriefMorning:openHost()});
- assert.equal((await call('brief')).data.morningGeneratedAt, new Date(now).toISOString());
+  serveWorkspace:true, allowBriefRead:true, allowBriefLayout:true,
+  fixtureBriefMorning:openHost(), fixtureBriefHistory:{store:historyStore, canRead:readCurrentHistoryAccess}});
+ assert.equal((await call('status')).data.briefHistoryAvailable, true);
+ const initialBrief = await call('brief');
+ assert.equal(initialBrief.data.morningGeneratedAt, new Date(now).toISOString());
+ assert.equal((await call('brief-history/capture', {day:initialBrief.data.day, approved:false})).status, 409);
+ assert.deepEqual((await call('brief-history/list', {})).data, {snapshots:[], more:false});
+
+ async function captureAndReopen() {
+  const capture = await call('brief-history/capture', {day:initialBrief.data.day, approved:true});
+  assert.equal(capture.status, 200);
+  assert.equal(capture.data.saved, true);
+  const {snapshotId} = capture.data;
+  const reopened = await call('brief-history/read', {snapshotId});
+  assert.equal(reopened.data.available, true);
+  assert.equal(reopened.data.snapshot.day, initialBrief.data.day);
+  assert.equal(reopened.data.snapshot.counts.dueTasks, initialBrief.data.counts.dueTasks);
+  const list = await call('brief-history/list', {});
+  assert.ok(list.data.snapshots.some(snapshot => snapshot.snapshotId === snapshotId));
+  return {snapshotId, capturedAt:reopened.data.snapshot.capturedAt};
+ }
+
+ const expiring = await captureAndReopen();
+ retentionClock = Date.parse(expiring.capturedAt) + 90 * 86400000;
+ assert.deepEqual((await call('brief-history/read', {snapshotId:expiring.snapshotId})).data, {available:false});
+ assert.deepEqual((await call('brief-history/list', {})).data, {snapshots:[], more:false});
+ const cleanup = () => runPrivateBriefHistoryCleanup({store:historyStore, ownerId:owner, asOf:retentionClock});
+ assert.deepEqual(await cleanup(), {deletedCount:1});
+ assert.deepEqual(await cleanup(), {deletedCount:0});
+ retentionClock = Date.now();
+ const retained = await captureAndReopen();
  await db.query("update public.cc_records set payload=jsonb_set(payload,'{title}','\"Changed title\"') where id=$1", [task.id]);
  assert.equal(await openHost().read(owner), null);
  assert.equal((await call('brief')).data.morningGeneratedAt, undefined);
@@ -153,6 +194,8 @@ test('trusted morning host persists from current SQL records before sign-in and 
  assert.equal(revoked.status, 200);
  assert.equal(revoked.data.morningGeneratedAt, undefined);
  assert.equal(revoked.data.counts.dueTasks, 1);
+ assert.deepEqual((await call('brief-history/read', {snapshotId:retained.snapshotId})).data, {available:false});
+ assert.deepEqual((await call('brief-history/list', {})).data, {snapshots:[], more:false});
  now += 86400000;
  assert.equal(await openHost().run(owner), 'skipped');
 });

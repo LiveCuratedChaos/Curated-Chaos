@@ -1429,3 +1429,18 @@ withdraws it after source changes, opt-out or access revocation.
 The remaining gate is wiring an approved runtime job and its current
 account-grant reader, then running final enabled-account acceptance
 against that exact revision.
+
+### R17 combined isolated enabled-account acceptance
+
+On the combined branch, the same fictional signed-in HTTP session
+reopened the browser-closed morning summary, required explicit snapshot
+capture approval, listed and reopened snapshots, hid them at the
+90-day boundary, and verified idempotent PostgreSQL cleanup. Revoking
+the fictional grant withdrew both history and the morning summary.
+All 545 focused checks passed on rerun. The first run had one
+intermittent failure in the browsed-date refresh controller test.
+
+The local browser results and this isolated HTTP rehearsal cover the
+available fixture workflows. R17 stays Partial pending an approved
+runtime scheduler and account-grant adapter, and acceptance against
+that runtime. No hosted deployment or access change was made.
