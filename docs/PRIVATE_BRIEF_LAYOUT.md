@@ -133,3 +133,13 @@ npm ci --offline --ignore-scripts --no-audit --no-fund &&
 CC_TEST_BRIEF_HISTORY=1 npm run test:browser -- --grep 'Brief snapshot history (requires|keeps)' &&
 env -u CC_TEST_BRIEF_HISTORY npm run test:browser -- --grep 'Brief snapshot history controls are absent'
 ```
+
+Native Mac Terminal acceptance with fictional data:
+- The two disabled-history cases passed on desktop and mobile Chromium at
+  `9885af3fca0d4f17b5c764754fd1fdac25fa0fa3` (application base `a0845a3`).
+- The first enabled run found the panel was initialized but omitted from the
+  dashboard render. `7587b4cac70affc04ab9537c152f800f23c3c4a2` fixed the render
+  and passed 335 focused tests.
+- All four enabled cases subsequently passed on that fixed revision (3.5 s).
+  Desktop and mobile verified approved capture and reopening, access loss,
+  interrupted capture, and continued access to the current Brief.
