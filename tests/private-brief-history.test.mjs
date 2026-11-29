@@ -45,6 +45,7 @@ test('embedded PostgreSQL stores snapshots across service instances and denies d
  await db.exec(await readFile(new URL('../supabase/drafts/private_brief_history.sql', import.meta.url), 'utf8'));
  await db.exec(await readFile(new URL('../supabase/drafts/private_brief_history_retention.sql', import.meta.url), 'utf8'));
  await db.exec(await readFile(new URL('../supabase/drafts/private_brief_history_profile_retention.sql', import.meta.url), 'utf8'));
+ await db.exec(await readFile(new URL('../supabase/drafts/private_brief_history_default_retention.sql', import.meta.url), 'utf8'));
  const {a:owner, b:other, sa:session} = identities;
  const day = '2026-11-28';
  const now = () => Date.parse(day + 'T18:00:00Z');
@@ -207,6 +208,7 @@ test('PostgreSQL retention protects favorites and other owners across expiry, ro
  );
  await db.exec(await readFile(new URL('../supabase/drafts/private_brief_history_retention.sql', import.meta.url), 'utf8'));
  await db.exec(await readFile(new URL('../supabase/drafts/private_brief_history_profile_retention.sql', import.meta.url), 'utf8'));
+ await db.exec(await readFile(new URL('../supabase/drafts/private_brief_history_default_retention.sql', import.meta.url), 'utf8'));
  const options = {query, now:() => clock};
  const store = createPrivateBriefHistoryStore(options);
  await store.setRetention(owner, duration);
@@ -283,6 +285,30 @@ test('PostgreSQL retention protects favorites and other owners across expiry, ro
  assert.deepEqual(await run(other), {deletedCount:1});
  assert.deepEqual(await run(other), {deletedCount:0});
  assert.deepEqual((await query('select id from cc_private.brief_snapshots')).rows, [{id:fresh}]);
+ const defaultOwner = identities.c;
+ const defaultSnapshot = await store.insert(defaultOwner, snapshot);
+ const protectedSnapshot = await store.insert(defaultOwner, snapshot);
+ assert.equal(await store.setFavorite(defaultOwner, protectedSnapshot, true), true);
+ clock = start + 90 * 86400000 - 1;
+ assert.ok(await store.read(defaultOwner, defaultSnapshot));
+ clock++;
+ assert.equal(await store.read(defaultOwner, defaultSnapshot), null);
+ assert.ok(await store.read(defaultOwner, protectedSnapshot));
+ assert.equal(await store.setFavorite(defaultOwner, defaultSnapshot, true), false);
+ await store.setRetention(defaultOwner, null);
+ assert.ok(await store.read(defaultOwner, defaultSnapshot));
+ await query('delete from cc_private.brief_snapshot_retention where owner_id = $1', [defaultOwner]);
+
+ const {startDailyPrivateBriefHistoryCleanup} = await import('../server/private-brief-history-cleanup.mjs');
+ const errors = [];
+ t.mock.timers.enable({apis:['setInterval', 'Date'], now:clock - 86400000});
+ const stop = startDailyPrivateBriefHistoryCleanup({store, ownerId:defaultOwner, onError:error => errors.push(error)});
+ t.mock.timers.tick(86400000);
+ await stop();
+ t.mock.timers.reset();
+ assert.deepEqual(errors, []);
+ assert.deepEqual((await query('select id from cc_private.brief_snapshots where owner_id = $1',
+  [defaultOwner])).rows, [{id:protectedSnapshot}]);
 });
 
 test('the snapshot panel uses signed-in discovery and clears details when access ends', async t => {
