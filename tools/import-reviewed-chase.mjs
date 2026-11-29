@@ -11,7 +11,7 @@ import {loadLocalConfig,assertDevTarget} from './dev-env.mjs';
 import {createDevApi} from '../src/dev-api.mjs';
 import {loadPlaidProductionConfig} from '../server/plaid-sandbox-config.mjs';
 import {createPlaidChaseRead} from '../server/plaid-chase-read.mjs';
-import {loadChasePreviewGrant,createChasePreview} from '../server/chase-preview.mjs';
+import {chasePreviewMatchesGrant,loadChasePreviewGrant,createChasePreview} from '../server/chase-preview.mjs';
 import {planChaseImport} from '../server/chase-import-plan.mjs';
 import {createProviderImportExecutor} from '../server/provider-import-executor.mjs';
 import {createDevProviderRepository} from '../server/dev-provider-repository.mjs';
@@ -33,10 +33,10 @@ async function run(root,approved){
  const ownerId=user.id,binding=randomBytes(32).toString('base64url'),actor={ownerId,accessToken:signed.accessToken,sessionBinding:binding},confirmSession=async owner=>(await api.getUser(signed.accessToken))?.id===owner;
  const adapter=createPlaidChaseRead({...await loadPlaidProductionConfig(root,{approved:true}),productionApproved:true}),loadGrant=owner=>loadChasePreviewGrant(root,owner),preview=await createChasePreview({loadGrant,confirmSession,adapter})({ownerId,binding,confirmed:true,...approved});
  if(preview.accounts.length!==approved.expectedAccountCount||preview.transactions.length>approved.maxTransactions)throw Error('Financial preview exceeds the approved record scope.');
- const trusted=await loadGrant(ownerId),selectedKeys=selectedChaseImportKeys(preview,approved),allowedKeys=new Set(selectedKeys),key=await readExistingFinanceKey(root),sealer=createTokenSealer(key),repository=createSealedFinanceRepository(createDevProviderRepository(publicConfig,{expectedProjectRef:approved.project}),sealer);
+ const selectedKeys=selectedChaseImportKeys(preview,approved),allowedKeys=new Set(selectedKeys),key=await readExistingFinanceKey(root),sealer=createTokenSealer(key),repository=createSealedFinanceRepository(createDevProviderRepository(publicConfig,{expectedProjectRef:approved.project}),sealer);
  key.fill(0);
  const executor=createProviderImportExecutor({repository,planImport:planChaseImport,resolveActor:async candidate=>await confirmSession(candidate.ownerId)?{ownerId:candidate.ownerId,sessionBinding:candidate.sessionBinding}:null,
-  validateSourceSelection:async(_actor,session,args)=>{const current=await loadGrant(session.ownerId);if(session.ownerId!==ownerId||args.connectionId!==trusted.connectionId||current.connectionId!==trusted.connectionId||current.accessToken!==trusted.accessToken||JSON.stringify(current.accountIds)!==JSON.stringify(trusted.accountIds)||args.selectionId!==preview.selectionId)throw Error('Financial source changed.');},
+  validateSourceSelection:async(_actor,session,args)=>{const current=await loadGrant(session.ownerId);if(session.ownerId!==ownerId||args.connectionId!==preview.connectionId||args.selectionId!==preview.selectionId||!chasePreviewMatchesGrant(preview,current))throw Error('Financial source changed.');},
   authorizeWrite:async(_actor,args)=>!args.fixtureRunId&&args.selectionId===preview.selectionId&&args.selectedKeys.length<=approved.expectedAccountCount+approved.maxTransactions&&args.selectedKeys.every(k=>allowedKeys.has(k))});
  const args={connectionId:preview.connectionId,selectionId:preview.selectionId,preview,selectedKeys,previewExpiresAt:Date.now()+300000},review=await executor.prepare(actor,args);
  if(review.conflictCount)throw Error('Changed saved financial records need separate review.');

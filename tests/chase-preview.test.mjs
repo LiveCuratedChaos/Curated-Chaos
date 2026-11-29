@@ -8,7 +8,7 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import vm from 'node:vm';
 import {createTokenSealer} from '../server/token-sealer.mjs';
-import {createChasePreview,loadChasePreviewGrant} from '../server/chase-preview.mjs';
+import {chasePreviewMatchesGrant,createChasePreview,loadChasePreviewGrant} from '../server/chase-preview.mjs';
 import {validateChasePreviewArguments} from '../tools/chase-preview-server.mjs';
 const ownerId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',connectionId='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 function fixture(){
@@ -99,4 +99,19 @@ test('Chase preview rechecks the exact grant revision and provider item before t
   await assert.rejects(preview({...fixture().args,expectedAccountCount:1}),/source or app session changed/);
   assert.equal(transactions,0);
  }
+});
+
+test('reviewed import can verify the grant used by the original Chase preview', async () => {
+ const grant={ownerId,connectionId,revision:1,accessToken:'access-production-fixture',
+  accountIds:['fixture-account'],grant:{institutionId:'ins_56',itemId:'fixture-item',products:['transactions']}};
+ const read=createChasePreview({
+  loadGrant:async()=>structuredClone(grant),confirmSession:async()=>true,
+  adapter:{accounts:async()=>({accounts:[]}),transactions:async()=>({transactions:[]})}
+ });
+ const preview=await read({...fixture().args,expectedAccountCount:1});
+ assert.equal(chasePreviewMatchesGrant(preview,grant),true);
+ assert.equal(chasePreviewMatchesGrant(preview,{...grant,revision:2}),false);
+ assert.equal(chasePreviewMatchesGrant(preview,{...grant,accountIds:['different']}),false);
+ assert.equal(chasePreviewMatchesGrant(structuredClone(preview),grant),false);
+ assert.doesNotMatch(JSON.stringify(preview),/access-production-fixture|fixture-item/);
 });
