@@ -1624,3 +1624,13 @@ Mach port permission error 1100. The fixture corrections need a Mac rerun.
 Remaining reports cover Calendar, project task detail, Curation, widget email,
 priority, keyboard focus, appearance and budget. Hosted allowance remains
 unverified. R01 remains Partial.
+
+The next Mac Chromium run from the integration checkout reported 253 passed,
+21 failed and 4 skipped. The six project cases addressed by the preceding
+checkpoint cleared. The new test changes target native dropdowns by their
+accessible roles and wait for the search input to become enabled before the
+keyboard shortcut. Failed scenarios preserve their visible state for Playwright
+diagnostics. The fixture server still resets fictional state before each test.
+Syntax, whitespace and discovery of all 278 cases passed. Chromium execution of
+these changes still needs a Mac rerun. Calendar, project task-detail expiry and
+email widget drafting remain open alongside the rerun and hosted allowance.
