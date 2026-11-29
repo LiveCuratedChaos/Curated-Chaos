@@ -23,7 +23,7 @@ export function createPrivateProjects({api,now=Date.now,idFactory=randomUUID,doc
  async function list(contextId,actor,expiresAt,{offset=0,query='',section='all',status='all'}={}){if(typeof query!=='string'||query.trim().length>100||!['all',...PROJECT_AREAS].includes(section)||!['all',...PROJECT_STATUSES].includes(status)||!Number.isInteger(offset)||offset<0||offset>1950||offset%50)throw Error('Supported project page required.');const s=begin(contextId,actor.ownerId,expiresAt),[rows,display]=await Promise.all([api.listPrivateProjects(actor.accessToken,actor.ownerId),readColors?.(actor)]);if(!alive(s)||!Array.isArray(rows)||rows.length>2000||new Set(rows.map(r=>r.id)).size!==rows.length)throw Error('Project list unavailable.');const all=rows.map(r=>privateProjectState(r,actor.ownerId,{summary:true})).filter(r=>(section==='all'||r.section===section)&&(status==='all'||r.payload.status===status)&&r.payload.title.normalize('NFKC').toLocaleLowerCase('en-US').includes(query.trim().normalize('NFKC').toLocaleLowerCase('en-US'))).sort((a,b)=>a.payload.title.localeCompare(b.payload.title)||a.id.localeCompare(b.id));if(offset>0&&offset>=all.length)throw Error('Projects changed; fetch the first page.');const projects=all.slice(offset,offset+50).map(row=>{const projectToken=token();s.actions.set(projectToken,row);return{projectToken,title:row.payload.title,status:row.payload.status,section:row.section,...display?.(row)};});return{projects,query:query.trim(),section,status,matchCount:all.length,offset,limit:50,viewId:s.viewId,expiresAt:s.expiresAt};}
  async function pipeline(contextId,actor,expiresAt,values){
   const {query,stage,offset}=pipelineFilters(values),s=begin(contextId,actor.ownerId,expiresAt);
-  const rows=await api.listPrivateProjects(actor.accessToken,actor.ownerId,{applications:true});
+  const [rows,display]=await Promise.all([api.listPrivateProjects(actor.accessToken,actor.ownerId,{applications:true}),readColors?.(actor)]);
   if(!alive(s)||!Array.isArray(rows)||rows.length>2000||new Set(rows.map(r=>r.id)).size!==rows.length)throw Error('Application inventory changed.');
   const stages=new Map(),matches=[],term=careerFold(query);
   for(const raw of rows){
@@ -38,14 +38,14 @@ export function createPrivateProjects({api,now=Date.now,idFactory=randomUUID,doc
    a.application.role.localeCompare(b.application.role)||a.id.localeCompare(b.id));
   const applications=matches.slice(offset,offset+50).map(row=>{
    const projectToken=token();s.actions.set(projectToken,row);
-   return {projectToken,title:row.payload.title,...row.application};
+   return {projectToken,title:row.payload.title,...row.application,...display?.(row)};
   });
   return {viewId:s.viewId,expiresAt:s.expiresAt,query,stage,offset,applications,total:matches.length,
    stages:[...stages].sort(([a],[b])=>a.localeCompare(b)).map(([label,count])=>({label,count}))};
  }
  async function profile(contextId,actor,expiresAt,values){
   const {query,offset}=goalFilters(values),s=begin(contextId,actor.ownerId,expiresAt);
-  const rows=await api.listPrivateProjects(actor.accessToken,actor.ownerId,{careerGoals:true});
+  const [rows,display]=await Promise.all([api.listPrivateProjects(actor.accessToken,actor.ownerId,{careerGoals:true}),readColors?.(actor)]);
   if(!alive(s)||!Array.isArray(rows)||rows.length>2000||new Set(rows.map(r=>r.id)).size!==rows.length)throw Error('Career goals changed.');
   const term=careerFold(query),matches=[];
   for(const raw of rows){
@@ -57,7 +57,7 @@ export function createPrivateProjects({api,now=Date.now,idFactory=randomUUID,doc
   matches.sort((a,b)=>a.payload.title.localeCompare(b.payload.title)||a.id.localeCompare(b.id));
   const goals=matches.slice(offset,offset+50).map(row=>{
    const projectToken=token();s.actions.set(projectToken,row);
-   return {projectToken,title:row.payload.title,status:row.payload.status,...row.goal};
+   return {projectToken,title:row.payload.title,status:row.payload.status,...row.goal,...display?.(row)};
   });
   return {viewId:s.viewId,expiresAt:s.expiresAt,query,offset,total:matches.length,goals};
  }

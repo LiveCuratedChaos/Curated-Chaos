@@ -36,14 +36,14 @@ export function createManualBillPanel({client,clock=Date.now,canOpen=()=>true,on
   catch{if(sequence===run)notice=error;}
   finally{if(sequence===run){busy=false;onChange();}}
  }
- function load(){
+ function load(draftLabel){
   reset();
   return request(()=>client.manualBillList(),value=>{
    if(!keys(value,'bills,expiresAt')||!Number.isFinite(value.expiresAt)||value.expiresAt<=clock()||value.expiresAt>clock()+300000||
       !Array.isArray(value.bills)||value.bills.length>100||new Set(value.bills.map(b=>b.billToken)).size!==value.bills.length||
       value.bills.some(b=>!keys(b,'billToken,label,version')||!token(b.billToken)||typeof b.label!=='string'||b.label.length>120||
        !Number.isInteger(b.version)||b.version<1))throw Error();
-   list=value;timer=setTimeout(()=>{reset();notice='Your bill view expired.';onChange();},Math.max(1,list.expiresAt-clock()));timer.unref?.();
+   list=value;if(draftLabel!==undefined){edit();draft.label=draftLabel;draft.dueDay='';}timer=setTimeout(()=>{reset();notice='Your bill view expired.';onChange();},Math.max(1,list.expiresAt-clock()));timer.unref?.();
   },'Could not open bills.');
  }
  function read(){
@@ -143,7 +143,11 @@ export function createManualBillPanel({client,clock=Date.now,canOpen=()=>true,on
   }else body=list.bills.map(b=>button('select-'+b.billToken,b.label)).join('')+button('add','Add bill')+button('close','Close bills');
   return heading+'<fieldset '+(busy?'disabled':'')+'>'+body+'</fieldset>';
  }
- return {render,reset,blocked:()=>busy||fresh()&&Boolean(draft||review),input(event){
+ return {render,reset,startEmailDraft(label){
+  if(busy||draft||review||!canOpen()||typeof label!=='string'||label.length>120)return false;
+  void load(label);
+  return true;
+ },blocked:()=>busy||fresh()&&Boolean(draft||review),input(event){
   const el=event.target;
   if(el.form?.id==='bill-period'){
    if(!busy&&['from','to'].includes(el.name)&&range[el.name]!==el.value){range[el.name]=el.value;const redraw=Boolean(detail);detail=null;if(redraw)onChange();}

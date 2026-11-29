@@ -630,6 +630,28 @@ test('a favorite event closes the day only after its original verifies and retur
  click('#private-event-details-close');
  assert.equal(focused,'[data-private-calendar-day="'+day+'"]');assert.equal(calendarGridMarkup(s),before);assert.equal(filters(),originalFilters);
 });
+test('closing Date schedule details focuses the original row through the Calendar controller',async t=>{
+ const s=await setup(t,{...calendarOptions,allowCalendarDayRead:true});
+ const settle=async()=>{for(let i=0;i<4;i++)await turn();};
+ const click=(selector,dataset={})=>s.events.click({target:{closest:q=>q===selector?{dataset}:null}});
+ const day='2026-11-03',token='d'.repeat(43);
+ s.client.calendarDayList=async fields=>calendarDayFixture(fields);
+ s.client.calendarDayRead=async()=>({
+  title:'Fictional selected day event',day,time:'09:00',section:'Calendar',
+  end_time:'',location:'',description:'',expiresAt:calendarOptions.clock()+300000,readOnly:true,
+ });
+ clickMonthDay(s,day);await settle();
+ click('[data-calendar-day-event]',{calendarDayEvent:token});await settle();
+ assert.match(s.root.innerHTML,/id="private-calendar-day-details"/);
+ let focused;
+ s.root.querySelector=selector=>({setAttribute(){},focus(){focused=selector;}});
+ click('#private-calendar-day-details-close');
+ assert.equal(focused,'#private-calendar-day-panel [data-calendar-day-event="'+token+'"]');
+ assert.doesNotMatch(s.root.innerHTML,/id="private-calendar-day-details"/);
+ click('#private-calendar-day-close');
+ assert.equal(focused,'[data-private-calendar-day="'+day+'"]');
+ assert.doesNotMatch(s.root.innerHTML,/id="private-calendar-day-panel"/);
+});
 test('day schedule pending reads remain draft-blocked and late results cannot survive sign-out or close',async t=>{
  for(const mode of ['signout','close']){const s=await setup(t,{...calendarOptions,allowCalendarDayRead:true,allowEventCreate:true});let release;s.client.calendarDayList=values=>new Promise(resolve=>release=()=>resolve(calendarDayFixture(values)));clickMonthDay(s);assert.match(s.root.innerHTML,/id="private-event-new"[^>]*disabled/);if(mode==='signout')s.logout();else s.events.click({target:{closest:q=>q==='#private-calendar-day-close'?{}:null}});release();for(let i=0;i<5;i++)await turn();assert.doesNotMatch(s.root.innerHTML,/Fictional selected day event|id="private-calendar-day-panel"/);}
 });

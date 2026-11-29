@@ -108,3 +108,23 @@ test('goals on the network ask only for the Work goal role, skills and certifica
  const [row]=await api.listPrivateProjects('fixture',owner,{careerGoals:true});assert.equal(qp.get('payload->career->>kind'),'eq.goal');assert.equal(qp.get('section'),'eq.Work');
  assert.doesNotMatch(qp.get('select'),/Compensation|description|employer|stage|\*/);assert.deepEqual(row.goal,{role:'Analyst',skills:['Writing'],certifications:[]});
 });
+
+test('application and goal lists retain independent saved project colors',async t=>{
+ const fixture=privateWorkspaceFixture(t,{allowProjects:true,allowAppearance:true,allowAppearanceSave:true,allowCategoryColorPreferences:true});
+ const tab=fixture.tab();await tab.login();const {client}=tab;
+ const application=fields('Fictional application','Example Labs','Applied');
+ const goal=fields('Fictional goal','','');goal.career.kind='goal';
+ await add(client,application);await add(client,goal);
+ for(const [load,key,color] of [
+  [()=>client.careerPipeline(filters),'applications','positive'],
+  [()=>client.careerProfile({query:'',offset:0}),'goals','warning']
+ ]){
+  const row=(await load())[key][0],target=await client.itemColor(row.projectToken);
+  const review=await client.reviewPreferences({baseTag:target.baseTag,itemColorToken:row.projectToken,changes:{itemColor:color}});
+  await client.savePreferences(review.reviewId);
+  const updated=(await load())[key][0];
+  assert.equal(updated.displayColor,color);
+  assert.ok(!Object.hasOwn(updated,'id'));
+ }
+ assert.equal((await client.careerPipeline(filters)).applications[0].displayColor,'positive');
+});

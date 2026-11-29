@@ -1,3 +1,4 @@
+import {CATEGORY_COLOR_TOKENS} from './private-category-colors.mjs';
 import {PROJECT_STATUSES} from './private-project-model.mjs';
 import {escapeHtml as e} from './core.mjs';
 import {applicationSummary,careerFold,goalFilters,goalSummary,pipelineFilters} from './private-career-pipeline.mjs';
@@ -11,9 +12,9 @@ function verify(page,filters,now,profile){
    Object.entries(filters).some(([k,v])=>page[k]!==v)||!Number.isInteger(page.total)||page.total<0||page.total>2000)throw Error();
  const rows=profile?page.goals:page.applications;
  if(!Array.isArray(rows)||rows.length!==Math.min(50,Math.max(0,page.total-page.offset))||
-   new Set(rows.map(r=>r.projectToken)).size!==rows.length||rows.some(r=>!token(r.projectToken)||!text(r.title,140)))throw Error();
+   new Set(rows.map(r=>r.projectToken)).size!==rows.length||rows.some(r=>!token(r.projectToken)||!text(r.title,140)||Object.hasOwn(r,'displayColor')&&!CATEGORY_COLOR_TOKENS.includes(r.displayColor)))throw Error();
  if(profile){
-  for(const {title,status,projectToken,...goal} of rows){if(!PROJECT_STATUSES.includes(status))throw Error();goalSummary(goal);}
+  for(const {title,status,projectToken,displayColor,...goal} of rows){if(!PROJECT_STATUSES.includes(status))throw Error();goalSummary(goal);}
   return page;
  }
  if(!Array.isArray(page.stages)||page.stages.length>2000)throw Error();
@@ -26,7 +27,7 @@ function verify(page,filters,now,profile){
  if(all>2000||page.total!==(filters.stage?(stages.get(filters.stage)??0):all))throw Error();
 
  for(const item of page.applications){
-  if(!exact(item,'employer,projectToken,role,stage,title')||
+  if(!exact(item,Object.hasOwn(item,'displayColor')?'displayColor,employer,projectToken,role,stage,title':'employer,projectToken,role,stage,title')||
    !stages.has(item.stage)||filters.stage&&item.stage!==filters.stage)throw Error();
   applicationSummary({employer:item.employer,role:item.role,stage:item.stage});
  }
@@ -44,16 +45,20 @@ function goalIndex(goals,field,heading){
  return '<h3>'+heading+'</h3><dl>'+items.map(({label,titles})=>
   '<dt>'+e(label)+'</dt><dd>'+titles.map(e).join(', ')+'</dd>').join('')+'</dl>';
 }
-function renderGoals(view,query,busy){
+function careerListItem(row,rowColor){
+ const color=rowColor?.({...row,section:'Work'})??row.displayColor;
+ return '<li'+(CATEGORY_COLOR_TOKENS.includes(color)&&color!=='inherit'?' class="item" data-category-color="'+e(color)+'"':'')+'>';
+}
+function renderGoals(view,query,busy,rowColor){
  let html='<form id="private-career-filters"><label>Goal, role, skill or certification<input maxlength="100" name="career-pipeline-query" value="'+e(query)+'" '+(busy?'disabled':'')+'></label><button class="btn" type="submit" '+(busy?'disabled':'')+'>Find goals</button></form>';
  if(!view)return html;
  html+=btn('new','Add career goal',busy);
  if(!view.goals.length)return html+'<p>No career goals match this search.</p>';
  html+='<p>Goals '+(view.offset+1)+'–'+(view.offset+view.goals.length)+' of '+view.total+'</p><ul>'+view.goals.map(goal=>
-  '<li><strong>'+e(goal.title)+'</strong> · '+e(goal.role)+' · '+e(goal.status)+' '+btn('edit-'+goal.projectToken,'Open '+goal.title,busy)+'</li>').join('')+'</ul>';
+  careerListItem(goal,rowColor)+'<strong>'+e(goal.title)+'</strong> · '+e(goal.role)+' · '+e(goal.status)+' '+btn('edit-'+goal.projectToken,'Open '+goal.title,busy)+'</li>').join('')+'</ul>';
  return html+goalIndex(view.goals,'skills','Skills in these goals')+goalIndex(view.goals,'certifications','Certifications in these goals');
 }
-export function createCareerPipelinePanel({client,clock,canUse,onEdit,onCreate,onChange}){
+export function createCareerPipelinePanel({client,clock,canUse,rowColor=null,onEdit,onCreate,onChange}){
  let profile=false,seq=0,opened=false,busy=false,view=null,query='',stage='',error='',notice='',timer;
  function reset(){clearTimeout(timer);seq++;profile=opened=busy=false;view=null;query=stage=error=notice='';}
  async function load(offset=0,message=''){
@@ -88,7 +93,7 @@ export function createCareerPipelinePanel({client,clock,canUse,onEdit,onCreate,o
   let html='<section class="panel"><h2>'+(profile?'Career goals and skills':'Job application pipeline')+'</h2>'+
    (error?'<p role="alert">'+e(error)+'</p>':'')+(notice?'<p role="status">'+e(notice)+'</p>':'');
   if(profile){
-   const current=view&&view.expiresAt>clock()?view:null;html+=renderGoals(current,query,busy);
+   const current=view&&view.expiresAt>clock()?view:null;html+=renderGoals(current,query,busy,rowColor);
    if(current?.offset)html+=btn('previous','Previous goals',busy);
    if(current&&current.offset+50<current.total)html+=btn('next','More goals',busy);
    return html+btn('refresh','Refresh profile',busy)+btn('close','Close profile',busy)+'</section>';
@@ -103,7 +108,7 @@ export function createCareerPipelinePanel({client,clock,canUse,onEdit,onCreate,o
     '<option value="'+e(s.label)+'" '+(s.label===stage?'selected':'')+'>'+e(s.label||'All stages')+' ('+s.count+')</option>').join('')+'</select></label>';
    html+=btn('new','Add application',busy);
    if(view.applications.length)html+='<p>'+view.total+' matching applications</p><ul>'+view.applications.map(item=>
-    '<li><strong>'+e(item.role)+'</strong> · '+e(item.employer)+' · '+e(item.stage)+' '+btn('edit-'+item.projectToken,'Open '+item.title,busy)+'</li>').join('')+'</ul>';
+    careerListItem(item,rowColor)+'<strong>'+e(item.role)+'</strong> · '+e(item.employer)+' · '+e(item.stage)+' '+btn('edit-'+item.projectToken,'Open '+item.title,busy)+'</li>').join('')+'</ul>';
    else html+='<p>No applications match these filters.</p>';
    if(view.offset)html+=btn('previous','Previous applications',busy);
    if(view.offset+50<view.total)html+=btn('next','More applications',busy);

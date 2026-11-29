@@ -119,7 +119,7 @@ export function createPrivateSessionHttp({origin,api,briefHistory=null,briefMorn
  function clearSchoolEdits(c){c.schoolLibrary=null;c.schoolLibraryOperation=null;c.schoolEditOpenGeneration=(c.schoolEditOpenGeneration??0)+1;schoolEdits?.clear(c.id);}
  function clearSchoolRecords(c){c.schoolRecordsGeneration=(c.schoolRecordsGeneration??0)+1;schoolRecords?.clear(c.id);}
  const schoolEdits=allowSchoolEdit?createPrivateSchoolEdits({api,now,allowIdentityAdoption:allowSchoolIdentity,allowAcademicEditing:allowSchoolAcademic,allowAcademicStructure:allowSchoolStructure,allowAcademicRecovery:allowSchoolRecovery}):null;
- const commonProjects=allowProjects&&allowSchoolRead?createPrivateCommonProjects({api,now}):null;
+ const commonProjects=allowProjects&&allowSchoolRead?createPrivateCommonProjects({api,now,readColors:inheritedRecordColors}):null;
  if(typeof allowCommonTaskLinks!=='boolean'||allowCommonTaskLinks&&(!allowProjects||!allowProjectTaskLinks||!allowSchoolRead))throw Error('Explicit canonical membership and source scopes required.');
  const commonTaskPicker=allowCommonTaskLinks?createPrivateCommonTaskPicker({api,now,allowHierarchy:allowProjectHierarchy,allowManualRead:allowTaskRead,readColors:inheritedRecordColors}):null;
  function clearCommonTaskPicker(c){c.commonTaskGeneration=(c.commonTaskGeneration??0)+1;commonTaskPicker?.clear(c.id);}

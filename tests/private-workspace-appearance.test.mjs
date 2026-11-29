@@ -270,7 +270,7 @@ test('a newer palette save rejects a pending Brief wording review and preserves 
 test('School program and course overrides use the current signed-in original',async t=>{
  const {privateWorkspaceFixture}=await import('./support/private-workspace-fixture.mjs');
  const {verifyPrivateSchoolDetails}=await import('../src/private-school-read.mjs');
- const fixture=privateWorkspaceFixture(t,{allowSchoolRead:true,allowSearch:true,allowFavorites:true,allowWidgetLayouts:true,allowAppearance:true,allowAppearanceSave:true,allowCategoryColorPreferences:true});
+ const fixture=privateWorkspaceFixture(t,{allowSchoolRead:true,allowProjects:true,allowSearch:true,allowFavorites:true,allowWidgetLayouts:true,allowAppearance:true,allowAppearanceSave:true,allowCategoryColorPreferences:true});
  const tab=fixture.tab(),other=fixture.tab();
  await tab.login();await other.login();
  const {client}=tab;
@@ -298,6 +298,11 @@ test('School program and course overrides use the current signed-in original',as
  const updated=await client.schoolOverview();
  assert.equal(updated.programs[0].displayColor,'warning');
  assert.equal(updated.courses[0].displayColor,'positive');
+ const references=await client.projectReferencesList({query:'',kind:'all',section:'School',offset:0});
+ const reference=references.records.find(row=>row.title===course.title);
+ assert.equal(reference.displayColor,'positive');
+ assert.ok(!Object.hasOwn(reference,'id'));
+ assert.equal((await client.projectReferencesRead(reference.referenceReadToken)).record.title,course.title);
  assert.match(renderPrivateSchoolWidget({type:'courses',filter:'all'},updated),/data-category-color="positive"/);
  assert.ok(!Object.hasOwn(updated.courses[0],'id'));
  const matches=await client.search({type:'school',section:'School',query:course.title,status:'all',offset:0});

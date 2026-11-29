@@ -1785,3 +1785,30 @@ test('R24 pasted email can become a reviewed Calendar appointment',async({page})
  await row.getByRole('button',{name:'Open event',exact:true}).click();
  await expect(page.getByRole('region',{name:title,exact:true})).toContainText('Fictional clinic');
 });
+
+test('R24 pasted email can become a reviewed bill',async({page})=>{
+ const label='Fictional electricity invoice';
+ let saves=0;
+ page.on('request',request=>{if(request.url().endsWith('/manual-bills/save'))saves++;});
+ const mail=page.locator('#private-saved-mail-panel');
+ await mail.getByText('Paste email excerpt',{exact:true}).click();
+ await mail.getByLabel('Subject',{exact:true}).fill(label);
+ await mail.getByLabel('Plain-text excerpt',{exact:true}).fill('Payment due. Please check the invoice for the amount.');
+ await mail.getByRole('button',{name:'Prepare bill draft',exact:true}).click();
+ const panel=page.locator('#private-manual-bills');
+ await expect(panel.getByLabel('Bill name',{exact:true})).toHaveValue(label);
+ await expect(panel.getByLabel('First due date',{exact:true})).toHaveValue('');
+ await expect(panel.getByLabel('Expected amount',{exact:true})).toHaveValue('');
+ await panel.getByLabel('First due date',{exact:true}).fill('2026-01-31');
+ await panel.getByLabel('Expected amount',{exact:true}).fill('42.50');
+ await panel.getByRole('button',{name:'Review bill',exact:true}).click();
+ const approve=panel.getByRole('button',{name:'Approve and save',exact:true});
+ await expect(approve).toBeVisible();
+ expect(saves).toBe(0);
+ await approve.click();
+ await expect(panel.getByRole('button',{name:label,exact:true})).toBeVisible();
+ expect(saves).toBe(1);
+ await page.goto('/dev-finances.html');
+ await panel.getByRole('button',{name:'Open bills',exact:true}).click();
+ await expect(panel.getByRole('button',{name:label,exact:true})).toHaveCount(1);
+});

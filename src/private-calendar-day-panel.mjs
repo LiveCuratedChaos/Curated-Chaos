@@ -66,7 +66,7 @@ export function createCalendarDayPanel({client,clock=Date.now,calendarAccent=()=
   if(target.closest('#private-calendar-day-details-close')){
    const token=details?.eventReadToken;
    details=null;arm();
-   changed(token&&view&&fresh(view.expiresAt)?`[data-calendar-day-event="${token}"]`:'#private-calendar-day-title');
+   changed(token&&view&&fresh(view.expiresAt)?`#private-calendar-day-panel [data-calendar-day-event="${token}"]`:'#private-calendar-day-title');
    return true;
   }
   const selected=target.closest('[data-calendar-day-event]');if(selected){void read(selected.dataset.calendarDayEvent);return true;}
