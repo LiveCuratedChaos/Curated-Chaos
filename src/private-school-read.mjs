@@ -1,3 +1,4 @@
+import {CATEGORY_COLOR_TOKENS} from './private-category-colors.mjs';
 import {publicAssessmentHistory,verifyPublicAssessmentHistory} from './private-school-assessment-history.mjs';
 import {schoolProgress} from './school-progress.mjs';
 export {schoolProgress} from './school-progress.mjs';
@@ -10,6 +11,8 @@ const day=v=>v===''||typeof v==='string'&&/^(?:20\d\d|2100)-\d\d-\d\d$/.test(v)&
 const number=(v,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=max;
 const order=v=>v===null||Number.isInteger(v)&&v>0&&v<=999;
 const token=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{43}$/.test(v);
+const colorKeys=row=>Object.hasOwn(row??{},'displayColor')?['displayColor']:[];
+const validColor=row=>!Object.hasOwn(row,'displayColor')||CATEGORY_COLOR_TOKENS.includes(row.displayColor);
 const courseKeys=['code','term','status','credits','officialOrder','studyOrder','targetDate'],degreeKeys=['progressMetric','totalCredits','totalTerms','targetDate'];
 export function schoolSummaryFields(p){
  if(!p||!['degree','course'].includes(p.kind)||!text(p.title,140,true))fail();
@@ -21,7 +24,7 @@ export function schoolSummaryFields(p){
 }
 export function verifyPrivateSchoolDetails(v,{now=Date.now()}={}){
  if(!v||!Number.isFinite(now)||v.readOnly!==true||!Number.isFinite(v.expiresAt)||v.expiresAt<=now||v.expiresAt>now+300000)fail();
- const summary=schoolSummaryFields(v),keys=['readOnly','expiresAt','kind','title',...(v.kind==='degree'?degreeKeys:[...courseKeys,'notes','assessments','studySessions'])];if(!exact(v,keys))fail();
+ const summary=schoolSummaryFields(v),keys=['readOnly','expiresAt','kind','title',...(v.kind==='degree'?degreeKeys:[...courseKeys,'notes','assessments','studySessions']),...colorKeys(v)];if(!exact(v,keys)||!validColor(v))fail();
  if(v.kind==='course'){
   if(!text(v.notes,1200)||!Array.isArray(v.assessments)||v.assessments.length>25||!Array.isArray(v.studySessions)||v.studySessions.length>50)fail();
   for(const a of v.assessments){if(!exact(a,['title','type','status','tasks',...(Object.hasOwn(a,'history')?['history']:[])])||!text(a.title,120,true)||!ASSESSMENT_TYPES.includes(a.type)||!SCHOOL_STATUSES.includes(a.status)||!Array.isArray(a.tasks)||a.tasks.length>20)fail();if(Object.hasOwn(a,'history'))verifyPublicAssessmentHistory(a.history);for(const t of a.tasks)if(!exact(t,['title','done'])||!text(t.title,160,true)||typeof t.done!=='boolean')fail();}
@@ -31,8 +34,8 @@ export function verifyPrivateSchoolDetails(v,{now=Date.now()}={}){
 }
 export function verifyPrivateSchoolOverview(v,{now=Date.now()}={}){
  if(!exact(v,['readOnly','providerRead','checkedAt','expiresAt','viewId','programs','courses'])||v.readOnly!==true||v.providerRead!==false||!token(v.viewId)||!Number.isFinite(now)||typeof v.checkedAt!=='string')fail();const checked=Date.parse(v.checkedAt);if(!Number.isFinite(checked)||new Date(checked).toISOString()!==v.checkedAt||checked>now||checked<now-300000||!Number.isFinite(v.expiresAt)||v.expiresAt<=now||v.expiresAt>checked+300000||!Array.isArray(v.programs)||!Array.isArray(v.courses)||v.programs.length+v.courses.length>2000)fail();
- const tokens=new Set();for(const p of v.programs){if(!exact(p,['schoolReadToken','title','progressMetric','done','total','percentage','courseCount'])||!token(p.schoolReadToken)||tokens.has(p.schoolReadToken)||!text(p.title,140,true)||!PROGRESS_METRICS.includes(p.progressMetric)||!number(p.done,60000)||!number(p.total,60000)||!Number.isInteger(p.courseCount)||p.courseCount<0||p.courseCount>2000||p.percentage!==(p.total?Math.min(100,Math.round(p.done/p.total*100)):0))fail();tokens.add(p.schoolReadToken);}
- for(const c of v.courses){if(!exact(c,['schoolReadToken','title',...courseKeys,'programReadToken','programTitle','association'])||!token(c.schoolReadToken)||tokens.has(c.schoolReadToken))fail();schoolSummaryFields({...c,kind:'course'});tokens.add(c.schoolReadToken);if(c.association==='linked'){const p=v.programs.find(p=>p.schoolReadToken===c.programReadToken);if(!p||p.title!==c.programTitle)fail();}else if(!['unassigned','unavailable'].includes(c.association)||c.programReadToken!==''||c.programTitle!==(c.association==='unassigned'?'Unassigned':'Program unavailable'))fail();}
+ const tokens=new Set();for(const p of v.programs){if(!exact(p,['schoolReadToken','title','progressMetric','done','total','percentage','courseCount',...colorKeys(p)])||!validColor(p)||!token(p.schoolReadToken)||tokens.has(p.schoolReadToken)||!text(p.title,140,true)||!PROGRESS_METRICS.includes(p.progressMetric)||!number(p.done,60000)||!number(p.total,60000)||!Number.isInteger(p.courseCount)||p.courseCount<0||p.courseCount>2000||p.percentage!==(p.total?Math.min(100,Math.round(p.done/p.total*100)):0))fail();tokens.add(p.schoolReadToken);}
+ for(const c of v.courses){if(!exact(c,['schoolReadToken','title',...courseKeys,'programReadToken','programTitle','association',...colorKeys(c)])||!validColor(c)||!token(c.schoolReadToken)||tokens.has(c.schoolReadToken))fail();schoolSummaryFields({...c,kind:'course'});tokens.add(c.schoolReadToken);if(c.association==='linked'){const p=v.programs.find(p=>p.schoolReadToken===c.programReadToken);if(!p||p.title!==c.programTitle)fail();}else if(!['unassigned','unavailable'].includes(c.association)||c.programReadToken!==''||c.programTitle!==(c.association==='unassigned'?'Unassigned':'Program unavailable'))fail();}
  for(const p of v.programs){
   const linked=v.courses.filter(c=>c.programReadToken===p.schoolReadToken);if(linked.length!==p.courseCount)fail();
   const computed=schoolProgress({progressMetric:p.progressMetric,totalCredits:0,totalTerms:0},linked);

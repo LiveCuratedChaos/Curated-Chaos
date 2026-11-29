@@ -8,14 +8,16 @@ import {tmpdir} from 'node:os';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 const config={environment:'sandbox',clientId:'fixtureclientid123456',secret:'fixturesecret123456'};
-function fixture({badItem=false}={}){
+function fixture({badItem=false,denyAfterRemoval=false}={}){
  const calls=[],item={item_id:'fixture-item',institution_id:'ins_56',error:null},account={account_id:'fixture-account',name:'Fictional checking',type:'depository',subtype:'checking',balances:{current:120.25,available:null,iso_currency_code:'USD',unofficial_currency_code:null}};
+ let removed=false;
  const fetcher=async(url,options)=>{assert.equal(new URL(url).origin,'https://sandbox.plaid.com');const path=new URL(url).pathname,body=JSON.parse(options.body);calls.push({path,body});let data;
+  if(path==='/accounts/get'&&removed&&denyAfterRemoval)return {ok:false,status:400,json:async()=>({error_code:'ITEM_NOT_FOUND'})};
   if(path==='/sandbox/public_token/create')data={public_token:'public-sandbox-fixture'};
   else if(path==='/item/public_token/exchange')data={item_id:'fixture-item',access_token:'access-sandbox-fixture'};
   else if(path==='/accounts/get')data={item:badItem?{...item,item_id:'other'}:item,accounts:[account]};
   else if(path==='/transactions/get')data={item,total_transactions:0,transactions:[]};
-  else if(path==='/item/remove')data={request_id:'fixture-request'};
+  else if(path==='/item/remove'){removed=true;data={request_id:'fixture-request'};}
   else throw Error('Unapproved endpoint');return {ok:true,json:async()=>data};};
  return {calls,fetcher};
 }
@@ -31,4 +33,12 @@ test('private credential loader rejects production, extra keys and unsafe permis
 });
 test('Sandbox CLI defaults to an offline plan even without a local configuration',async t=>{
  const root=await mkdtemp(join(tmpdir(),'cc-plaid-offline-'));t.after(()=>rm(root,{recursive:true,force:true}));const output=execFileSync(process.execPath,[fileURLToPath(new URL('../tools/verify-plaid-sandbox.mjs',import.meta.url))],{cwd:root,encoding:'utf8'});assert.match(output,/PLAN ONLY/);assert.match(output,/no credentials read, no network requests, no database writes/);
+});
+
+test('Sandbox revocation acceptance requires denial after removing the disposable Item', async () => {
+ const accepted=fixture({denyAfterRemoval:true});
+ assert.equal((await verifyPlaidSandbox(config,{fetcher:accepted.fetcher,verifyRevocation:true})).revocationVerified,true);
+ assert.deepEqual(accepted.calls.slice(-2).map(({path})=>path),['/item/remove','/accounts/get']);
+ const stillAccessible=fixture();
+ await assert.rejects(verifyPlaidSandbox(config,{fetcher:stillAccessible.fetcher,verifyRevocation:true}),/inaccessible/);
 });

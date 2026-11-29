@@ -124,7 +124,7 @@ export function createPrivateSessionHttp({origin,api,briefHistory=null,briefMorn
  const commonTaskPicker=allowCommonTaskLinks?createPrivateCommonTaskPicker({api,now,allowHierarchy:allowProjectHierarchy,allowManualRead:allowTaskRead,readColors:inheritedRecordColors}):null;
  function clearCommonTaskPicker(c){c.commonTaskGeneration=(c.commonTaskGeneration??0)+1;commonTaskPicker?.clear(c.id);}
  const searchSchoolReader=allowSchoolRead&&allowSearch?createPrivateSchoolReader({api,now}):null;
- const schoolReader=allowSchoolRead?createPrivateSchoolReader({api,now,allowRecordHistory:allowSchoolHistory}):null;
+ const schoolReader=allowSchoolRead?createPrivateSchoolReader({api,now,allowRecordHistory:allowSchoolHistory,readColors:inheritedRecordColors}):null;
  async function readRecordColors(actor,options){
   const rows=await api.listPrivateAppearance(actor.accessToken,actor.ownerId,{allowCategoryColorPreferences:true});
   if(!privateWorkspaceAppearance(rows,actor.ownerId).available)return null;
@@ -248,6 +248,8 @@ export function createPrivateSessionHttp({origin,api,briefHistory=null,briefMorn
   const note=selectedReader(id,token);if(note)return {selectedRecord:note.colorRecord,current:note.current};
   const event=allowEventDetails?eventActionService(id,token):null;
   if(event)return {selectedRecord:event.colorRecord,current:event.hasAction};
+  const school=[schoolReader,searchSchoolReader,favoriteSchoolReader].find(reader=>reader?.isCurrentToken(id,token));
+  if(school)return {selectedRecord:school.selectedSource,current:school.isCurrentToken};
   return calendarDays?.isCurrentToken(id,token)?{selectedRecord:calendarDays.colorRecord,current:calendarDays.isCurrentToken}:null;
  }
 

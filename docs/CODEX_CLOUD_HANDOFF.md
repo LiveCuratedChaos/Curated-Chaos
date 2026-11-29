@@ -1741,3 +1741,13 @@ one Daily Brief refresh-notice failure. The worker's browser run was blocked
 before test execution. R21 remains Partial for provider-store reads,
 destination selection, authorized external sync and deduplication, Household
 grant filtering, and browser and physical-device acceptance.
+
+### Worker pull after shared Calendar integration
+
+- R20 integrated reviewed School colors and their overview/widget display from `00f5666` and `cd8be97`.
+- R21 integrated preservation of stored Calendar source and category from `9e57c25`.
+- R25 integrated the disposable Chase Sandbox revocation verifier from `a5939fc`.
+
+All 387 focused tests passed on the combined checkout. The live Chase Sandbox
+verifier was not run. No newer R22, R23, R24 or R53 checkpoint was found in
+the checked sources.

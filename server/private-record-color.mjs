@@ -25,7 +25,7 @@ export function prepareRecordColor(preferences,rows,owner,record,baseTag,choice)
 export function withRecordColors(action,rawColors,{includeSection=false}={}){
  const colors=normalizeCategoryColors(rawColors);
  return row=>{
-  const override=['task','note','event','project'].includes(row.item_type)?colors.items[row.id]:null;
+  const override=['task','note','event','project','school_fixture'].includes(row.item_type)?colors.items[row.id]:null;
   const token=override??(includeSection&&Object.hasOwn(colors.sections,row.section)?colors.sections[row.section]:null);
   return {...action?.(row),...(token?{displayColor:token}:{})};
  };

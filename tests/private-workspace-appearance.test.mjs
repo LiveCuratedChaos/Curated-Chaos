@@ -266,3 +266,44 @@ test('a newer palette save rejects a pending Brief wording review and preserves 
  assert.deepEqual((await brief.briefLayoutRead()).layout, layout);
  assert.equal((await brief.preferences()).preferences.palette, palette);
 });
+
+test('School program and course overrides use the current signed-in original',async t=>{
+ const {privateWorkspaceFixture}=await import('./support/private-workspace-fixture.mjs');
+ const {verifyPrivateSchoolDetails}=await import('../src/private-school-read.mjs');
+ const fixture=privateWorkspaceFixture(t,{allowSchoolRead:true,allowAppearance:true,allowAppearanceSave:true,allowCategoryColorPreferences:true});
+ const tab=fixture.tab(),other=fixture.tab();
+ await tab.login();await other.login();
+ const {client}=tab;
+ const prefs=await client.preferences();
+ await client.savePreferences((await client.reviewPreferences({baseTag:prefs.baseTag,
+  changes:{...prefs.preferences,categoryColors:{sections:{School:'warning'},items:{}}}})).reviewId);
+ const {programs:[program],courses:[course]}=await client.schoolOverview();
+ const token=course.schoolReadToken;
+ const read=async schoolReadToken=>verifyPrivateSchoolDetails(await client.schoolRead({schoolReadToken}));
+ assert.equal((await read(token)).displayColor,'warning');
+ await assert.rejects(other.client.itemColor(token));
+ for(const [choice,expected] of [['positive','positive'],['inherit','inherit'],['section','warning']]){
+  const target=await client.itemColor(token);
+  assert.equal(target.itemType,'school_fixture');
+  assert.equal(target.title,course.title);
+  const review=await client.reviewPreferences({baseTag:target.baseTag,itemColorToken:token,changes:{itemColor:choice}});
+  assert.equal((await client.savePreferences(review.reviewId)).itemColor,choice);
+  assert.equal((await read(token)).displayColor,expected);
+  assert.equal((await read(program.schoolReadToken)).displayColor,'warning');
+ }
+ const {renderPrivateSchoolWidget}=await import('../src/private-school-widget.mjs');
+ const targetCourse=await client.itemColor(token);
+ await client.savePreferences((await client.reviewPreferences({baseTag:targetCourse.baseTag,itemColorToken:token,
+  changes:{itemColor:'positive'}})).reviewId);
+ const updated=await client.schoolOverview();
+ assert.equal(updated.programs[0].displayColor,'warning');
+ assert.equal(updated.courses[0].displayColor,'positive');
+ assert.match(renderPrivateSchoolWidget({type:'courses',filter:'all'},updated),/data-category-color="positive"/);
+ assert.ok(!Object.hasOwn(updated.courses[0],'id'));
+ const updatedProgram=updated.programs[0];
+ const target=await client.itemColor(updatedProgram.schoolReadToken);
+ assert.equal(target.title,program.title);
+ const review=await client.reviewPreferences({baseTag:target.baseTag,itemColorToken:updatedProgram.schoolReadToken,changes:{itemColor:'accent'}});
+ await client.schoolOverview();
+ await assert.rejects(client.savePreferences(review.reviewId));
+});

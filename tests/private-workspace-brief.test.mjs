@@ -1,4 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {privateWorkspaceBrief} from '../server/private-workspace-brief.mjs';import {createDevApi} from '../src/dev-api.mjs';
+import {privateWorkspaceSearch} from '../server/private-workspace-search.mjs';
 const owner='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',other='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',now=Date.parse('2026-11-09T17:00:00Z'),row=(type,i=1)=>({id:'00000000-0000-4000-8000-'+String(i).padStart(12,'0'),owner_id:owner,household_id:null,visibility:'private',section:type==='note'?'Personal Life':type==='event'?'Calendar':'Home',item_type:type,deleted_at:null,created_at:'2026-11-09T12:00:00Z',payload:{fictional:true,title:'Fictional '+type,day:'2026-11-09',done:false,time:'10:30',body:'PRIVATE_BODY_NOT_FOR_BROWSER',accessToken:'PRIVATE_SECRET_NOT_FOR_BROWSER'}});
 test('private brief groups saved records without exposing note bodies, credentials or raw identities',()=>{const overdue={...row('task'),payload:{...row('task').payload,day:'2026-11-08'}},upcoming={...row('task',2),payload:{...row('task',2).payload,day:'2026-11-10'}},result=privateWorkspaceBrief({rows:[overdue,upcoming,row('note',3),row('event',4)],ownerId:owner,now});assert.equal(result.counts.dueTasks,1);assert.equal(result.counts.upcomingTasks,1);assert.equal(result.counts.eventsToday,1);assert.equal(result.counts.notes,1);assert.equal(result.day,'2026-11-09');assert.equal(result.readOnly,true);assert.equal(result.providerRead,false);assert.doesNotMatch(JSON.stringify(result),/PRIVATE_BODY|PRIVATE_SECRET|owner_id|00000000|payload/);});
 test('foreign owners, shared/deleted rows, unsupported types and duplicate identities reject the entire brief',()=>{const base=row('task');for(const patch of [{owner_id:other},{household_id:other,visibility:'household'},{deleted_at:'2026-11-09T12:00:00Z'},{item_type:'provider_email'}])assert.throws(()=>privateWorkspaceBrief({rows:[{...base,...patch}],ownerId:owner,now}),/scope/);assert.throws(()=>privateWorkspaceBrief({rows:[base,base],ownerId:owner,now}),/scope/);assert.throws(()=>privateWorkspaceBrief({rows:[],ownerId:'invalid',now}),/scope/);});
@@ -128,17 +129,29 @@ test('saved Work shifts reuse the original Calendar row and its selected action'
  assert.doesNotMatch(JSON.stringify(brief),/Fictional private category|PRIVATE_BODY/);
 });
 
-test('Brief storage projects the saved event category and discards unrelated values',async()=>{
+test('Calendar filters use the origin and category projected from stored event rows',async()=>{
  const project='devproject12345';
- const records=[row('event'),row('event',2),row('task',3)];
+ const records=[row('event'),row('event',2),row('task',3),row('event',4)];
  const api=createDevApi({supabaseUrl:'https://'+project+'.supabase.co',projectRef:project,publishableKey:'sb_publishable_fictional'},async url=>{
-  assert.ok(new URL(url).searchParams.get('select').split(',').includes('brief_calendar_category:payload->calendarCategory'));
+  const select=new URL(url).searchParams.get('select').split(',');
+  assert.ok(select.includes('brief_calendar_category:payload->calendarCategory'));
+  assert.ok(select.includes('origin'));
   return {ok:true,text:async()=>JSON.stringify(records.map((record,index)=>({
-   ...record,payload:undefined,brief_calendar_category:index===1?'Other category':'Work Shift'
+   ...record,payload:undefined,origin:'PRIVATE_COOKIE_EVENT_CREATE',
+   brief_fictional:true,brief_title:record.payload.title,brief_day:record.payload.day,
+   brief_time:record.payload.time,brief_done:false,
+   brief_calendar_category:['Work Shift','Appointments','Ignored','x'.repeat(49)][index]
   })))};
  });
- const saved=await api.listPrivateBriefRecords('fictional-token',owner);
- assert.deepEqual(saved.map(record=>record.payload.calendarCategory),['Work Shift',undefined,undefined]);
+ const rows=await api.listPrivateBriefRecords('fictional-token',owner);
+ assert.deepEqual(rows.map(record=>record.payload.calendarCategory),['Work Shift','Appointments',undefined,undefined]);
+ const result=privateWorkspaceSearch({rows,ownerId:owner,now,eventOrderByTime:true,
+  values:{query:'',type:'event',section:'Calendar',status:'all',eventSource:'manual',eventCategory:'Appointments'}});
+ assert.equal(result.matchCount,1);
+ assert.equal(result.results[0].eventSource,'Manual calendar');
+ assert.equal(result.results[0].eventCategory,'Appointments');
+ assert.doesNotMatch(JSON.stringify(result),/PRIVATE_COOKIE_EVENT_CREATE/);
+ assert.doesNotMatch(JSON.stringify(privateWorkspaceBrief({rows,ownerId:owner,now})),/Appointments|PRIVATE_COOKIE_EVENT_CREATE/);
 });
 
 test('a saved Work shift keeps the combined Brief and sparse widget sources valid',async()=>{

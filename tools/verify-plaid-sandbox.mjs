@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {randomUUID} from 'node:crypto';
 import {loadPlaidSandboxConfig,validatePlaidSandboxConfig} from '../server/plaid-sandbox-config.mjs';
 import {createPlaidChaseRead} from '../server/plaid-chase-read.mjs';
-export async function verifyPlaidSandbox(configuration,{fetcher=fetch,now=()=>Date.now(),wait=ms=>new Promise(r=>setTimeout(r,ms))}={}){
+export async function verifyPlaidSandbox(configuration,{fetcher=fetch,verifyRevocation=false,now=()=>Date.now(),wait=ms=>new Promise(r=>setTimeout(r,ms))}={}){
  const config=validatePlaidSandboxConfig(configuration),paths=new Set(['/sandbox/public_token/create','/item/public_token/exchange','/accounts/get','/transactions/get','/item/remove']);
  async function request(path,body){
   if(!paths.has(path))throw Error('Sandbox endpoint not approved.');
@@ -15,7 +15,7 @@ export async function verifyPlaidSandbox(configuration,{fetcher=fetch,now=()=>Da
  if(typeof created.public_token!=='string'||!created.public_token.startsWith('public-sandbox-'))throw Error('Unexpected Sandbox public token.');
  const exchanged=await request('/item/public_token/exchange',{public_token:created.public_token});
  if(typeof exchanged.access_token!=='string'||!exchanged.access_token.startsWith('access-sandbox-')||typeof exchanged.item_id!=='string'||!exchanged.item_id)throw Error('Unexpected Sandbox Item authorization.');
- const accessToken=exchanged.access_token;let result;
+ const accessToken=exchanged.access_token;let result, readAfterRemoval;
  try{
   const data=await request('/accounts/get',{access_token:accessToken});
   if(data.item?.item_id!==exchanged.item_id||data.item.institution_id!=='ins_56'||!Array.isArray(data.accounts))throw Error('Unexpected Sandbox bank/account identity.');
@@ -31,13 +31,21 @@ export async function verifyPlaidSandbox(configuration,{fetcher=fetch,now=()=>Da
   }
   if(!ready)throw Error('Sandbox transaction data is not ready.');
   const transactions=await adapter.transactions(input);
+  readAfterRemoval=()=>adapter.accounts(input);
   result={verified:true,environment:'sandbox',fictional:true,accountCount:accounts.accounts.length,transactionCount:transactions.transactions.length,readOnlyProducts:['transactions'],liveBankConnected:false,databaseWritten:false};
  }finally{await request('/item/remove',{access_token:accessToken});}
+ if(verifyRevocation){
+  let outcome;
+  try{await readAfterRemoval();}catch(error){outcome=error.outcome;}
+  if(!['reconnect-required','access-denied'].includes(outcome))
+   throw Error('Sandbox did not confirm that the removed Item is inaccessible.');
+  result.revocationVerified=true;
+ }
  return {...result,temporaryItemRemoved:true};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  if(process.argv.includes('--allow-sandbox-requests')){
-  try{const result=await verifyPlaidSandbox(await loadPlaidSandboxConfig(process.cwd()));console.log(JSON.stringify(result));console.log('Fictional Sandbox test completed and temporary Item removed. No account details, amounts, secrets or tokens printed.');}
+  try{const result=await verifyPlaidSandbox(await loadPlaidSandboxConfig(process.cwd()),{verifyRevocation:process.argv.includes('--verify-revocation')});console.log(JSON.stringify(result));console.log('Fictional Sandbox test completed and temporary Item removed. No account details, amounts, secrets or tokens printed.');}
   catch{console.error('Sandbox verification STOPPED. Credentials and source contents are not printed. A temporary fictional Sandbox Item may require cleanup; do not connect a live bank to troubleshoot.');process.exitCode=1;}
  }else{console.log('PLAN ONLY — no credentials read, no network requests, no database writes.');console.log('After explicit approval, --allow-sandbox-requests reads the private Sandbox-only configuration, creates one temporary fictional Chase Item, reads selected-account cached balances/transactions, and removes that temporary Item. No live Chase account, production request, paid service or app database write.');}
 }
