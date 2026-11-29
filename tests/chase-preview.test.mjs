@@ -23,7 +23,7 @@ test('financial preview requires explicit approval, exact account count and vali
 });
 test('financial preview omits credentials, never writes, and rejects changed source/session',async()=>{
  const f=fixture(),result=await f.read(f.args);assert.equal(result.databaseWritten,false);assert.equal(result.freshness,'provider-cached');assert.doesNotMatch(JSON.stringify(result),/access-production/);assert.equal(f.state.reads,2);
- const changed=fixture();changed.state.change=true;await assert.rejects(changed.read(changed.args),/changed/);
+ const changed=fixture();changed.state.change=true;await assert.rejects(changed.read(changed.args),/changed/);assert.equal(changed.state.reads,1);
  const ended=fixture();ended.state.valid=false;await assert.rejects(ended.read(ended.args));assert.equal(ended.state.loads,0);
 });
 test('encrypted Chase grants remain owner-bound and reject unsafe credential files',async t=>{
@@ -82,4 +82,21 @@ test('saved financial view clears records and rejects late responses on cross-ta
  class Channel{constructor(){channel=this;}close(){this.closed=true;}}
  const context=vm.createContext({BroadcastChannel:Channel,document:{getElementById:()=>root},window:{addEventListener:(name,fn)=>events[name]=fn},fetch:async()=>({ok:true,json:()=>gate}),Intl,Date,setTimeout:()=>1,clearTimeout(){}});
  const script=readFileSync(new URL('../server/chase-preview-ui.mjs',import.meta.url),'utf8').replace('(async()=>{try{const r=', 'const boot=(async()=>{try{const r=');vm.runInContext(script,context);await Promise.resolve();channel.onmessage({data:'signed-out'});release({expiresAt:Date.now()+60000,accounts:[{name:'PRIVATE FIXTURE'}],transactions:[]});await vm.runInContext('boot',context);assert.equal(root.innerHTML,'');assert.match(root.textContent,/Signed out in another tab/);assert.equal(vm.runInContext('data',context),null);events.pagehide();assert.equal(channel.closed,true);
+});
+
+test('Chase preview rechecks the exact grant revision and provider item before transaction reads', async () => {
+ for(const field of ['revision','itemId']){
+  let reads=0, transactions=0;
+  const preview=createChasePreview({
+   confirmSession:async()=>true,
+   loadGrant:async()=>{
+    const changed=++reads>1;
+    return {ownerId,connectionId,accessToken:'access-production-fixture',accountIds:['fixture-account'],
+     revision:changed&&field==='revision'?2:1,grant:{institutionId:'ins_56',itemId:changed&&field==='itemId'?'other':'fixture-item'}};
+   },
+   adapter:{accounts:async()=>({accounts:[]}),transactions:async()=>{transactions++;}}
+  });
+  await assert.rejects(preview({...fixture().args,expectedAccountCount:1}),/source or app session changed/);
+  assert.equal(transactions,0);
+ }
 });

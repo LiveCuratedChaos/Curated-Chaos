@@ -13,12 +13,12 @@ export async function loadChasePreviewGrant(root,ownerId){
  for(const file of await readdir(directory)){
   if(!/^[a-f0-9-]{36}\.connection$/i.test(file))continue;
   const row=JSON.parse(await privateFile(join(directory,file)));if(row.ownerId!==ownerId)continue;
-  if(!UUID.test(row.connectionId||'')||file!==row.connectionId+'.connection'||row.provider!=='plaid'||row.institution!=='Chase'||row.environment!=='production'||row.scope!=='transactions')throw Error('Bank connection metadata could not be verified.');matches.push(row);
+  if(!UUID.test(row.connectionId||'')||file!==row.connectionId+'.connection'||row.provider!=='plaid'||row.institution!=='Chase'||row.environment!=='production'||row.scope!=='transactions')throw Error('Bank connection metadata could not be verified.');if(!Object.hasOwn(row,'status')||row.status==='authorized')matches.push(row);
  }
  if(matches.length!==1)throw Error('Exactly one verified Chase connection is required.');
  const row=matches[0],sealer=createTokenSealer(await privateFile(join(root,'.local/provider-storage/encryption-key'))),data=sealer.unseal(row.encrypted,'plaid:'+ownerId+':'+row.connectionId);
  if(data.environment!=='production'||data.institutionId!=='ins_56'||!identifier(data.itemId)||!identifier(data.accessToken)||!data.accessToken.startsWith('access-production-')||!Array.isArray(data.accountIds)||!data.accountIds.length||data.accountIds.length>10||data.accountIds.some(id=>!identifier(id))||new Set(data.accountIds).size!==data.accountIds.length||JSON.stringify(data.products)!=='["transactions"]')throw Error('Bank grant could not be verified.');
- return {ownerId,connectionId:row.connectionId,accessToken:data.accessToken,accountIds:data.accountIds,grant:{ownerId,connectionId:row.connectionId,provider:'plaid',environment:'production',institutionId:'ins_56',itemId:data.itemId,products:['transactions'],accountIds:data.accountIds}};
+ return {ownerId,connectionId:row.connectionId,revision:row.revision,accessToken:data.accessToken,accountIds:data.accountIds,grant:{ownerId,connectionId:row.connectionId,provider:'plaid',environment:'production',institutionId:'ins_56',itemId:data.itemId,products:['transactions'],accountIds:data.accountIds}};
 }
 export function createChasePreview({loadGrant,confirmSession,adapter}){
  return async({ownerId,binding,confirmed,expectedAccountCount,startDate,endDateExclusive})=>{
@@ -28,10 +28,17 @@ export function createChasePreview({loadGrant,confirmSession,adapter}){
   const stored=await loadGrant(ownerId);
   if(stored.ownerId!==ownerId||stored.accountIds.length!==expectedAccountCount)throw Error('The approved bank account selection changed.');
   const input={ownerId,connectionId:stored.connectionId,accessToken:stored.accessToken,selectedAccountIds:[...stored.accountIds],grant:{...stored.grant,liveReadApproved:true},startDate,endDateExclusive};
-  const accounts=await adapter.accounts(input);if(!await confirmSession(ownerId,binding))throw Error('App session ended during bank preview.');
+  const signature=value=>JSON.stringify([value.ownerId,value.connectionId,value.revision,value.accessToken,
+   value.accountIds,value.grant?.institutionId,value.grant?.itemId,value.grant?.products]);
+  const expected=signature(stored);
+  async function recheck(){
+   if(!await confirmSession(ownerId,binding)||signature(await loadGrant(ownerId))!==expected||
+      !await confirmSession(ownerId,binding))throw Error('Bank source or app session changed. No partial preview is shown.');
+  }
+  const accounts=await adapter.accounts(input);
+  await recheck();
   const transactions=await adapter.transactions(input);
-  const current=await loadGrant(ownerId);
-  if(current.connectionId!==stored.connectionId||current.accessToken!==stored.accessToken||JSON.stringify(current.accountIds)!==JSON.stringify(stored.accountIds)||!await confirmSession(ownerId,binding))throw Error('Bank source or app session changed. No partial preview is shown.');
+  await recheck();
   return {ownerId,connectionId:stored.connectionId,selectionId:randomUUID(),complete:true,previewOnly:true,databaseWritten:false,provider:'plaid',institution:'Chase',freshness:'provider-cached',sourceUpdatedAt:null,startDate,endDateExclusive,retrievedAt:transactions.retrievedAt,accounts:accounts.accounts,transactions:transactions.transactions};
  };
 }
