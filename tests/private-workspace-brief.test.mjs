@@ -175,3 +175,18 @@ test('opening a past date shows current records and cannot reconstruct a preserv
  assert.equal(after.dueTasks.length, 0);
  assert.equal(after.completedTasks[0].title, 'Fictional revised task');
 });
+test('Groceries uses the complete open Home grocery inventory and preserves original selections',async()=>{
+ const {curationWidgetSource}=await import('../src/private-curation-canvas.mjs');
+ const rows=Array.from({length:23},(_,i)=>row('task',i+1));
+ for(const record of rows.slice(11))record.payload.homeGrocery={quantity:'2',favorite:false};
+ rows.at(-1).payload.done=true;
+ const originalToken='g'.repeat(43);
+ const options={rows,ownerId:owner,now,includeWidgetSources:true,includeWidgetSections:true,
+  taskReadAction:()=>({taskReadToken:originalToken})};
+ const widget={type:'groceries',filter:'Home',limit:3};
+ const view=curationWidgetSource(widget,privateWorkspaceBrief({...options,includeHomeGroceries:true}));
+ assert.equal(view.total,11);
+ assert.equal(view.rows.length,3);
+ assert.ok(view.rows.every(item=>item.taskReadToken===originalToken&&item.homeGrocery.quantity==='2'));
+ assert.deepEqual(curationWidgetSource(widget,privateWorkspaceBrief(options)),{available:false});
+});

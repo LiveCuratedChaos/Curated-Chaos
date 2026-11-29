@@ -15,6 +15,7 @@ export const WIDGET_TYPES=Object.freeze([
   {id:'brief',title:'A Glimpse of Your Day',desc:'Open your connected Daily Brief.',href:'/dev-dashboard.html'},
   {id:'coming_up',title:'Coming Up',desc:'Future saved tasks and workspace events after the selected Brief date.',href:'/dev-dashboard.html'},
   {id:'priority_tasks',title:'Priority Tasks',desc:'Open tasks marked High or Urgent; email suggestions require separate approval.',href:'/dev-tasks.html'},
+  {id:'groceries',title:'Groceries',desc:'Open items from your saved Home grocery list.',href:'/dev-home.html'},
   {id:'tasks',title:'Tasks',desc:'Saved private test tasks, by section.',href:'/dev-tasks.html'},
   {id:'schedule',title:'Calendar Today & Upcoming',desc:'Fictional calendar events.',href:'/dev-agenda.html'},
   {id:'school',title:'School Reminders',desc:'Saved fictional assessments and study blocks.',href:'/dev-life.html'},

@@ -851,10 +851,12 @@ dayNoticeVisible=Boolean(user&&data&&!notesWorkspace&&dayChanged());let content=
  let checking=false;async function checkSession(){if(disposed||!user||busy||checking||document.visibilityState==='hidden'||typeof client.check!=='function')return;const n=generation,ownerId=user.id;checking=true;try{const result=await client.check();if(n!==generation||disposed)return;if(!result.signedIn||result.user?.id!==ownerId||!Number.isFinite(result.expiresAt)||result.expiresAt<=clock())throw Error('Private sign-in could not be verified.');expiresAt(result.expiresAt);}catch{if(n!==generation||disposed)return;generation++;clear();client.clear();busy=false;notice='';error='Your private sign-in could not be verified. Sign in again before continuing.';render();}finally{checking=false;}}
  const checkDay=()=>{if(notesWorkspace||disposed||!user||!data||busy||draft||taskDraft||appearanceDraft||recordReview||savedBlocked()||review||note||taskDetails||eventDetails||document.visibilityState==='hidden'||document.activeElement?.closest?.('input,select,textarea,button,summary,a[href]'))return;if(dayNoticeVisible!==dayChanged())render();};
  const sessionTimer=setInterval(async()=>{await checkSession();await refreshBriefWhenReady();checkDay();},60000);
- const householdLockChannel=(householdBriefPanel||!recordWorkspace&&!curationWorkspace)&&typeof window.BroadcastChannel==='function'
+ const householdLockChannel=(householdBriefPanel||canvasActive||!recordWorkspace&&!curationWorkspace)&&typeof window.BroadcastChannel==='function'
   ?new window.BroadcastChannel('cc-workspace-search-lock'):null;
  if(householdLockChannel)householdLockChannel.onmessage=event=>{
   if(event.data!=='lock')return;
+  if(data?.widgetSources?.groceries)delete data.widgetSources.groceries;
+  if(canvasData?.widgetSources?.groceries)delete canvasData.widgetSources.groceries;
   historyPanel?.reset();
   householdBriefPanel?.clearCounts();
   householdBriefPanel?.recheck();
