@@ -1642,3 +1642,11 @@ after loading project fixtures, the saved email test supplies fictional
 metadata through the saved-copy response, and Priority Tasks selects the row
 created by the test. Syntax, whitespace and discovery of the seven retries
 passed. Mac Chromium verification is pending.
+
+The Mac retry on `114eca4` cleared five of seven remaining cases. Desktop
+Calendar favorites and mobile project task-detail expiry still failed. The
+next checkpoint uses a one-shot invalid Calendar response and names both
+stages of the handoff in Playwright. The expiry test uses a short real
+deadline for the fictional read response, keeping the browser and fixture
+server on the same clock. Syntax, whitespace and discovery of both retry
+cases passed. Mac results are pending.

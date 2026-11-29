@@ -78,18 +78,26 @@ test('calendar favorite hands off a filtered day to one original and returns foc
  await page.getByRole('button',{name:'Approve favorite event change'}).click();
  const list=page.getByRole('region',{name:'Favorite events'});
  const title='Fictional check-in',original=page.locator('[aria-labelledby="private-event-details-title"]');
- await page.route('**/favorites/events-open',route=>route.fulfill({json:{readOnly:true,title:'Unverified'}}));
- await list.getByRole('button',{name:title,exact:true}).click();
- await expect(drawer.getByRole('heading',{name:title,exact:true})).toBeVisible();
- await expect(original).toHaveCount(0);
- await expect(page.getByRole('alert')).toContainText('Event details could not be verified');
- await page.unroute('**/favorites/events-open');
- if(!await list.isVisible()){
+ await page.route('**/favorites/events-open',route=>route.fulfill({json:{readOnly:true,title:'Unverified'}}),{times:1});
+ await test.step('Reject invalid favorite details while keeping the calendar day open',async()=>{
+  await list.getByRole('button',{name:title,exact:true}).click();
+  await expect(page.getByRole('alert').filter({hasText:'Event details could not be verified'})).toBeVisible();
+  await expect(drawer.getByRole('heading',{name:title,exact:true})).toBeVisible();
+  await expect(original).toHaveCount(0);
+ });
+ await test.step('Reopen the saved favorite and hand off to the original event',async()=>{
+  const favorite=list.getByRole('button',{name:title,exact:true});
   const viewFavorites=page.getByRole('button',{name:'View favorite events',exact:true});
-  if(!await viewFavorites.isVisible())await page.getByRole('button',{name:'Favorites',exact:true}).click();
-  await viewFavorites.click();
- }
- await list.getByRole('button',{name:title,exact:true}).click();
+  await expect(async()=>{
+   if(await favorite.isVisible())return;
+   if(!await viewFavorites.isVisible())await page.getByRole('button',{name:'Favorites',exact:true}).click({timeout:1000});
+   await viewFavorites.click({timeout:1000});
+   await expect(favorite).toBeVisible({timeout:1000});
+  }).toPass({timeout:7000});
+  await favorite.click();
+  await expect(original.getByRole('heading',{name:title,exact:true})).toBeFocused();
+ });
+ await expect(drawer).toHaveCount(0);
  await expect(original.getByRole('heading',{name:title,exact:true})).toBeFocused();
  await expect(drawer).toHaveCount(0);
  await expect(original.getByRole('button',{name:/edit this event|change event color/i})).toHaveCount(0);
@@ -632,7 +640,7 @@ test('Projects opens the exact selected task details only on demand, including d
 });
 
 test('background project task-detail expiry preserves the edited search and cursor',async({page})=>{
- await page.goto('/dev-tasks.html');await page.getByRole('button',{name:'View projects',exact:true}).click();await page.getByRole('button',{name:'Add a project',exact:true}).click();await page.getByLabel('Project title',{exact:true}).fill('Fictional expiry project');await page.getByRole('button',{name:'Review project',exact:true}).click();await page.getByRole('button',{name:'Approve project save',exact:true}).click();await page.getByRole('button',{name:'Project tasks',exact:true}).click();await page.getByRole('button',{name:'Browse all tasks',exact:true}).click();await page.clock.install({time:Date.now()+1000});await page.route('**/tasks/read',async route=>{const response=await route.fetch();await route.fulfill({response,json:{...await response.json(),expiresAt:await page.evaluate(()=>Date.now())+1000}});});await page.locator('[data-project-open-task]').first().click();await expect(page.locator('#private-project-task-detail-title')).toBeVisible();const query=page.getByLabel('Find task titles',{exact:true});await query.fill('preserved fictional search');await query.evaluate(node=>node.setSelectionRange(2,5));await page.clock.fastForward(1500);await expect(page.getByRole('alert')).toContainText('Temporary task details expired');await expect(page.locator('#private-project-task-detail-title')).toHaveCount(0);await expect(query).toHaveValue('preserved fictional search');await expect(query).toBeFocused();expect(await query.evaluate(node=>[node.selectionStart,node.selectionEnd])).toEqual([2,5]);
+ await page.goto('/dev-tasks.html');await page.getByRole('button',{name:'View projects',exact:true}).click();await page.getByRole('button',{name:'Add a project',exact:true}).click();await page.getByLabel('Project title',{exact:true}).fill('Fictional expiry project');await page.getByRole('button',{name:'Review project',exact:true}).click();await page.getByRole('button',{name:'Approve project save',exact:true}).click();await page.getByRole('button',{name:'Project tasks',exact:true}).click();await page.getByRole('button',{name:'Browse all tasks',exact:true}).click();await page.route('**/tasks/read',async route=>{const response=await route.fetch();await route.fulfill({response,json:{...await response.json(),expiresAt:Date.now()+2500}});});await page.locator('[data-project-open-task]').first().click();await expect(page.locator('#private-project-task-detail-title')).toBeVisible();const query=page.getByLabel('Find task titles',{exact:true});await query.fill('preserved fictional search');await query.evaluate(node=>node.setSelectionRange(2,5));await expect(page.getByRole('alert').filter({hasText:'Temporary task details expired'})).toBeVisible();await expect(page.locator('#private-project-task-detail-title')).toHaveCount(0);await expect(query).toHaveValue('preserved fictional search');await expect(query).toBeFocused();expect(await query.evaluate(node=>[node.selectionStart,node.selectionEnd])).toEqual([2,5]);
 });
 
 test('a larger project browses shared subproject tasks once and direct unlink preserves inherited work',async({page})=>{
