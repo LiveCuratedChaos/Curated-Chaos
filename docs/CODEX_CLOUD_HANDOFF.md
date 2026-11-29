@@ -1671,3 +1671,8 @@ The supplied full default Mac Chromium log reports 274 passed, four expected
 Brief history skips and zero failures in five minutes. The four opt-in cases
 passed separately. The full-run transcript does not include a Git hash. Hosted
 Actions allowance remains unverified, and no hosted run was triggered.
+
+On November 29, the repository owner's GitHub Free billing overview showed
+100% of included Actions compute used and $0 billable Actions usage. GitHub
+showed the allowance resetting in two days. Hosted verification remains
+pending the reset. No workflow was triggered.
