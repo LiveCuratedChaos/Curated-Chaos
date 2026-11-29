@@ -32,7 +32,7 @@ export function createPrivateBriefMorningStore({transaction, readState, clock = 
       async generateAndComplete(day) {
        const generatedAt = clock();
        await query(`insert into cc_private.brief_morning (owner_id, brief_day, generated_at, source_revision, counts)
-        values ($1,$2,$3,$4,$5) on conflict (owner_id) do update set
+        values ($1,$2,$3,$4,$5::text::jsonb) on conflict (owner_id) do update set
         brief_day=excluded.brief_day, generated_at=excluded.generated_at,
         source_revision=excluded.source_revision, counts=excluded.counts
         where cc_private.brief_morning.brief_day < excluded.brief_day`,
