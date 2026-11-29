@@ -1625,3 +1625,33 @@ test('Cleaning and Deliveries widgets keep separate original Home tasks',async({
   await page.getByRole('button',{name:'Close task',exact:true}).click();
  }
 });
+
+test('saved Routines widget opens its original Home occurrence after reload',async({page,isMobile})=>{
+ const title='Fictional widget routine';
+ await page.goto('/dev-home.html');
+ const menu=page.locator('#private-quick-add');
+ await menu.locator('summary').click();
+ await menu.getByRole('button',{name:'Routine',exact:true}).click();
+ const form=page.locator('#private-task-create-form');
+ await form.locator('[name="create-section"]').selectOption('Home');
+ await form.locator('[name="create-title"]').fill(title);
+ await form.locator('[name="create-routine-frequency"]').selectOption('daily');
+ await page.getByRole('button',{name:'Review new task',exact:true}).click();
+ await page.getByRole('button',{name:'Approve task creation',exact:true}).click();
+ await expect(form).toHaveCount(0);
+
+ await page.goto('/dev-curation.html');
+ await page.getByRole('button',{name:'Customize The Curation',exact:true}).click();
+ const settings=page.getByRole('region',{name:'The Curation layout settings'});
+ await settings.getByLabel('Screen layout').selectOption(isMobile?'phone':'desktop');
+ await settings.getByLabel('Widget type').selectOption('routines');
+ await settings.getByRole('button',{name:'Add widget',exact:true}).click();
+ await settings.getByRole('button',{name:'Review widget layout'}).click();
+ await settings.getByRole('button',{name:'Approve widget layout save'}).click();
+ const card=page.getByRole('article',{name:'Routines',exact:true});
+ await expect(card).toContainText(title);
+ await page.reload();
+ const item=card.getByRole('listitem').filter({hasText:title});
+ await item.getByRole('button',{name:'Open task',exact:true}).click();
+ await expect(page.locator('#private-task-details-title')).toHaveText(title);
+});
