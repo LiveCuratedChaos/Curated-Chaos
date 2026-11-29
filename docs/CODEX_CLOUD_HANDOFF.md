@@ -1369,3 +1369,24 @@ source revisions, preference changes and access revocations must
 force a fresh read or suppress it. Confirm the expiration boundary.
 The transaction adapter, durable output and browser-closed persistence
 check remain open. Snapshot approval and in-app refresh were unchanged.
+
+### R17 approved morning summary implementation
+
+The isolated worker implements a PostgreSQL store for one count-only
+morning summary per owner. The owner transaction serializes overlapping
+runs and commits the summary as its completion marker. The signed-in
+Brief can consume the summary when an authorized freshness reader is
+configured and the counts agree with the live result. Fetch latest
+and automatic in-app refreshes bypass the morning summary. Historical
+capture remains separately approved.
+
+All 349 focused checks passed, including a browserless run with embedded
+PostgreSQL and fictional accounts. It verified persistence across store
+instances, overlapping runs, owner isolation, stale revision rejection,
+midnight expiry, revoked access and replacement on the following day.
+The test supplies fictional authorization and revision state. Before
+activation, wire the trusted host to supply locked, current eligibility,
+a revision covering contributing sources, preferences and grants, and
+counts from those same authorized inputs. Apply the draft only to an
+approved isolated database and verify that host through the signed-in
+workflow before release acceptance.

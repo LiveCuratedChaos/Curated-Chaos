@@ -60,3 +60,37 @@ test('overlapping attempts recheck live eligibility and complete once per Easter
  assert.equal(await run('2026-11-03T12:00:00Z'), 'skipped');
  assert.deepEqual(attempts, ['2026-11-02']);
 });
+
+test('browserless PostgreSQL run persists once, hides stale results and replaces the prior day', async t => {
+ const {readFile} = await import('node:fs/promises');
+ const {createIsolatedDevelopmentDatabase, identities} = await import('./fixtures/isolated-development-database.mjs');
+ const {createPrivateBriefMorningStore} = await import('../server/private-brief-morning-store.mjs');
+ const db = await createIsolatedDevelopmentDatabase();
+ t.after(() => db.close());
+ await db.exec(await readFile(new URL('../supabase/drafts/private_brief_morning.sql', import.meta.url), 'utf8'));
+ const owner = identities.a;
+ let revision = 'fictional-1', allowed = true, runs = 0;
+ let now = Date.parse('2026-11-02T12:00:00Z');
+ const open = () => createPrivateBriefMorningStore({
+  transaction: work => db.transaction(tx => work(tx.query.bind(tx))),
+  clock: () => now,
+  readState: (_query, id) => ({
+   allowed:allowed && id === owner, savedLayout:optedIn, revision,
+   generateCounts: () => { runs++; return {dueTasks:1}; },
+  }),
+ });
+ assert.deepEqual(await Promise.all([open().run(owner), open().run(owner)]), ['completed','duplicate']);
+ assert.equal(runs, 1);
+ assert.deepEqual(await open().read(owner), {generatedAt:new Date(now).toISOString(), counts:{dueTasks:1}});
+ assert.equal(await open().read(identities.b), null);
+ revision = 'fictional-2';
+ assert.equal(await open().read(owner), null);
+ now = Date.parse('2026-11-03T05:00:00Z');
+ assert.equal(await open().read(owner), null);
+ now += 7 * 3600000;
+ allowed = false;
+ assert.equal(await open().run(owner), 'skipped');
+ allowed = true;
+ assert.equal(await open().run(owner), 'completed');
+ assert.equal((await db.query('select * from cc_private.brief_morning')).rows.length, 1);
+});
