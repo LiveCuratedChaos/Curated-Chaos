@@ -1578,3 +1578,48 @@ test('Quick Add dictation inserts reviewed text before record approval',async({p
  await page.getByRole('button',{name:'Review new task',exact:true}).click();
  await expect(page.getByRole('button',{name:'Approve task creation',exact:true})).toBeVisible();
 });
+
+test('Cleaning and Deliveries widgets keep separate original Home tasks',async({page,isMobile})=>{
+ await page.goto('/dev-home.html');
+ const create=page.locator('#private-task-new');
+ const approve=page.getByRole('button',{name:'Approve task creation',exact:true});
+ const review=page.getByRole('button',{name:'Review new task',exact:true});
+ await create.click();
+ await page.locator('[name="create-title"]').fill('Fictional widget cleaning');
+ await page.getByLabel('Room',{exact:true}).fill('Fictional kitchen');
+ await review.click();
+ await approve.click();
+ await expect(page.getByRole('region',{name:'Home & Household widgets'})).toContainText('Fictional widget cleaning');
+ await create.click();
+ await page.locator('[name="create-title"]').fill('Fictional widget delivery');
+ await page.getByLabel('Tracking state',{exact:true}).selectOption('shipped');
+ await page.getByLabel('Order date',{exact:true}).fill('2026-01-01');
+ await review.click();
+ await approve.click();
+ await expect(page.getByRole('region',{name:'Home & Household widgets'})).toContainText('Fictional widget delivery');
+
+ await page.goto('/dev-curation.html');
+ await page.getByRole('button',{name:'Customize The Curation',exact:true}).click();
+ const settings=page.getByRole('region',{name:'The Curation layout settings'});
+ await settings.getByLabel('Screen layout').selectOption(isMobile?'phone':'desktop');
+ for(const type of ['cleaning','deliveries']){
+  await settings.getByLabel('Widget type').selectOption(type);
+  await settings.getByRole('button',{name:'Add widget',exact:true}).click();
+ }
+ await settings.getByRole('button',{name:'Review widget layout'}).click();
+ await settings.getByRole('button',{name:'Approve widget layout save'}).click();
+ await expect(page.getByRole('article',{name:'Deliveries',exact:true})).toBeVisible();
+ await page.reload();
+ for(const [widget,title,other,detail] of [
+  ['Cleaning','Fictional widget cleaning','Fictional widget delivery','Fictional kitchen'],
+  ['Deliveries','Fictional widget delivery','Fictional widget cleaning','Delivery: shipped'],
+ ]){
+  const card=page.getByRole('article',{name:widget,exact:true});
+  const item=card.getByRole('listitem').filter({hasText:title});
+  await expect(item).toContainText(detail);
+  await expect(card).not.toContainText(other);
+  await item.getByRole('button',{name:'Open task',exact:true}).click();
+  await expect(page.locator('#private-task-details-title')).toHaveText(title);
+  await page.getByRole('button',{name:'Close task',exact:true}).click();
+ }
+});
