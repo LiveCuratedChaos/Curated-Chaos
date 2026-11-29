@@ -190,3 +190,25 @@ test('Groceries uses the complete open Home grocery inventory and preserves orig
  assert.ok(view.rows.every(item=>item.taskReadToken===originalToken&&item.homeGrocery.quantity==='2'));
  assert.deepEqual(curationWidgetSource(widget,privateWorkspaceBrief(options)),{available:false});
 });
+
+test('Cleaning and Deliveries use separate complete sources and keep original task controls',async()=>{
+ const {curationWidgetSource}=await import('../src/private-curation-canvas.mjs');
+ const cleaning=row('task',1);
+ cleaning.payload.homeCleaning={room:'Fictional kitchen',assignee:'',rollover:true};
+ const delivery=row('task',2);
+ delivery.payload.homeDelivery={status:'shipped',orderDay:'2026-11-08',expectedDay:'2026-11-09',
+  returnByDay:'',carrier:'',trackingReference:'',refundNote:''};
+ const options={rows:[cleaning,delivery,row('task',3)],ownerId:owner,now,
+  includeWidgetSources:true,includeWidgetSections:true,
+  taskReadAction:record=>({taskReadToken:(record===cleaning?'c':'d').repeat(43)})};
+ const data=privateWorkspaceBrief({...options,includeHomeCleaning:true,includeHomeDeliveries:true});
+ const widget=type=>({type,filter:'Home',limit:3});
+ const chores=curationWidgetSource(widget('cleaning'),data);
+ const packages=curationWidgetSource(widget('deliveries'),data);
+ assert.equal(chores.total,1);
+ assert.equal(chores.rows[0].taskReadToken,'c'.repeat(43));
+ assert.equal(packages.total,1);
+ assert.equal(packages.rows[0].taskReadToken,'d'.repeat(43));
+ assert.deepEqual(curationWidgetSource(widget('deliveries'),
+  privateWorkspaceBrief({...options,includeHomeCleaning:true})),{available:false});
+});

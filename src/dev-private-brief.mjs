@@ -1,3 +1,4 @@
+import {HOME_TASK_WIDGET_TYPES} from './dev-widget-layout-model.mjs';
 import {createBriefHistoryPanel} from './private-brief-history-panel.mjs';
 import {validDay,validBriefRoutines} from './dev-brief-model.mjs';
 import {createHouseholdBriefPanel} from './private-household-brief-panel.mjs';
@@ -855,8 +856,7 @@ dayNoticeVisible=Boolean(user&&data&&!notesWorkspace&&dayChanged());let content=
   ?new window.BroadcastChannel('cc-workspace-search-lock'):null;
  if(householdLockChannel)householdLockChannel.onmessage=event=>{
   if(event.data!=='lock')return;
-  if(data?.widgetSources?.groceries)delete data.widgetSources.groceries;
-  if(canvasData?.widgetSources?.groceries)delete canvasData.widgetSources.groceries;
+  for(const sources of new Set([data?.widgetSources,canvasData?.widgetSources]))if(sources)for(const type of HOME_TASK_WIDGET_TYPES)delete sources[type];
   historyPanel?.reset();
   householdBriefPanel?.clearCounts();
   householdBriefPanel?.recheck();
