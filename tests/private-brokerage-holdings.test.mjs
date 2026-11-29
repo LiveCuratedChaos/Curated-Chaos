@@ -55,16 +55,19 @@ test('holdings are withheld when the provider reports that investment consent is
  const opened=await f.source.open('tab',actor,now+300000);
  const read=()=>f.source.read('tab',actor,[opened.accounts[0].choice]);
  for(const products of [[],['transactions'],null,'investments']){
+  const view=await f.source.open('tab',actor,now+300000);
   f.data.item.consented_products=products;
-  await assert.rejects(read(),error=>error.outcome==='access-denied');
+  await assert.rejects(f.source.read('tab',actor,[view.accounts[0].choice]),error=>error.outcome==='access-denied');
  }
  f.data.item.consented_products=['investments'];
- assert.equal((await read()).positions.length,1);
+ await assert.rejects(read(),error=>error.outcome==='selection-changed');
+ const fresh=await f.source.open('tab',actor,now+300000);
+ assert.equal((await f.source.read('tab',actor,[fresh.accounts[0].choice])).positions.length,1);
 });
 test('brokerage HTTP authentication failures are classified even without JSON',async t=>{
  const f=fixture();t.after(()=>f.source.dispose());f.nonJson=true;
- const view=await f.source.open('tab',actor,now+300000);
  for(const [status,outcome] of [[401,'reconnect-required'],[403,'access-denied'],[503,'source-unavailable']]){
+  const view=await f.source.open('tab',actor,now+300000);
   f.status=status;
   await assert.rejects(f.source.read('tab',actor,[view.accounts[0].choice]),
    error=>error.outcome===outcome&&!error.message.includes('PRIVATE_PROVIDER_BODY'));

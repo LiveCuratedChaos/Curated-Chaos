@@ -95,6 +95,9 @@ export function createBrokerageHoldingsSource({environment='sandbox',productionA
    await recheck();
    return {institution:grant.institution,checkedAt:new Date(now()).toISOString(),expiresAt:v.expiresAt,
     positions:positions.sort((a,b)=>a.account.localeCompare(b.account)||a.name.localeCompare(b.name))};
+  }catch(error){
+   if(views.get(context)===v&&['reconnect-required','access-denied','selection-changed','session-ended'].includes(error.outcome))clear(context);
+   throw error;
   }finally{v.busy=false;}
  }
  return {open,read,clear,dispose(){for(const context of views.keys())clear(context);}};
