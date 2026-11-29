@@ -1274,4 +1274,7 @@ The native Mac run on `a206c2c` passed all four refresh cases. Both
 Household cases reached the hide step after clearing a delayed count on
 relock. The hide step selected the page region with the same accessible
 name as the layout dropdown. The test now targets the combobox by role.
-Rerun the two Household cases to verify the hide and summary assertions.
+Sam reported both native Mac Chromium cases passed on `07890bc`.
+Playwright recorded a passing run with no failed tests. This closes
+local Household browser acceptance for hiding the summary and clearing
+counts on relock even when an earlier reply arrives late.

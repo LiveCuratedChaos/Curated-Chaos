@@ -1311,5 +1311,6 @@ R17 remains Partial.
 
 R17 Step 4 source controls are integrated with the Mac refresh settings.
 Both legacy layout variants, independent Household expiry, and late
-replies after relock passed focused checks. Browser acceptance of the
-combined revision remains open.
+replies after relock passed focused checks. Local desktop and mobile
+Chromium acceptance passed on `07890bc` for Household hiding, summary
+removal and late replies after relock.
