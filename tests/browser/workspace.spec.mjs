@@ -1514,3 +1514,30 @@ test('Brief snapshot history controls are absent without the opt-in', async ({pa
  await expect(page.locator('#private-brief-narrative')).toBeVisible();
  await expect(page.getByRole('region', {name:'Brief snapshot history'})).toHaveCount(0);
 });
+
+test('saved Groceries widget reopens its original task after reload',async({page,isMobile})=>{
+ const title='Fictional widget oats';
+ await page.locator('#private-quick-add summary').click();
+ await page.getByRole('button',{name:'Grocery item',exact:true}).click();
+ await page.locator('[name="create-title"]').fill(title);
+ await page.locator('[name="create-grocery-quantity"]').fill('2 bags');
+ await page.getByRole('button',{name:'Review new task',exact:true}).click();
+ await page.getByRole('button',{name:'Approve task creation',exact:true}).click();
+ await expect(page.getByText('Task created and checked.',{exact:false})).toBeVisible();
+
+ await page.goto('/dev-curation.html');
+ await page.getByRole('button',{name:'Customize The Curation',exact:true}).click();
+ const settings=page.getByRole('region',{name:'The Curation layout settings'});
+ await settings.getByLabel('Screen layout').selectOption(isMobile?'phone':'desktop');
+ await settings.getByLabel('Widget type').selectOption('groceries');
+ await settings.getByRole('button',{name:'Add widget',exact:true}).click();
+ await settings.getByRole('button',{name:'Review widget layout'}).click();
+ await settings.getByRole('button',{name:'Approve widget layout save'}).click();
+ const widget=page.getByRole('article',{name:'Groceries',exact:true});
+ await expect(widget).toContainText(title);
+ await page.reload();
+ const item=widget.getByRole('listitem').filter({hasText:title});
+ await expect(item).toContainText('2 bags');
+ await item.getByRole('button',{name:'Open task',exact:true}).click();
+ await expect(page.locator('#private-task-details-title')).toHaveText(title);
+});
