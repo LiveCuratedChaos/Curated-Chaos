@@ -1493,3 +1493,11 @@ row-level security and denial of direct anonymous and authenticated
 table access. No profiles were enrolled. Hosted execution still needs
 a trusted job runtime with a PostgreSQL transaction connection and a
 signed-in preview configured to use the same staging reader.
+
+The staging Edge Function source is `supabase/functions/r17-morning-brief/index.ts`.
+It binds the existing job to the approved project's server-side PostgreSQL
+connection and requires a dedicated server-only job secret. The handler
+accepts one explicitly selected profile and returns only job status.
+The Node syntax and five isolated scheduling tests passed. Deployment,
+secret provisioning, the signed-in staging reader and Cron acceptance
+remain open.
