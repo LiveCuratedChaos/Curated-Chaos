@@ -1324,3 +1324,8 @@ cleanup and the closed-app morning eligibility rule are integrated.
 The combined focused suite passed 521 checks. Snapshot browser and
 enabled-account acceptance, retention policy and scheduled execution
 remain open.
+
+R17 now includes the approved 90-day snapshot retention default and
+isolated PostgreSQL morning summary persistence. All 523 combined
+focused checks passed. Native snapshot browser acceptance, trusted
+scheduler host wiring and final enabled-account acceptance remain open.

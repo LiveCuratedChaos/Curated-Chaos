@@ -1390,3 +1390,13 @@ a revision covering contributing sources, preferences and grants, and
 counts from those same authorized inputs. Apply the draft only to an
 approved isolated database and verify that host through the signed-in
 workflow before release acceptance.
+
+### Integrated R17 approved policy checkpoints
+
+Integrated the approved 90-day retention default and owner cleanup
+runner from `cbb4e00`, the owner-private morning summary store and
+signed-in freshness check from `2cd5540`, and the browser procedure
+from `9885af3`. All 523 focused tests passed on combined code
+`aa0c0e3`. The morning scheduler still needs the trusted host's
+authorization and source-revision wiring. The native snapshot cases
+and final enabled-account workflow remain open.
