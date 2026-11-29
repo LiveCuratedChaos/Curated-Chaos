@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {verifyPlaidSandbox} from '../tools/verify-plaid-sandbox.mjs';
 import {validatePlaidSandboxConfig,loadPlaidSandboxConfig} from '../server/plaid-sandbox-config.mjs';
-import {mkdtemp,mkdir,writeFile,chmod,rm} from 'node:fs/promises';
+import {mkdtemp,mkdir,writeFile,chmod,rm,symlink} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {execFileSync} from 'node:child_process';
@@ -41,4 +41,12 @@ test('Sandbox revocation acceptance requires denial after removing the disposabl
  assert.deepEqual(accepted.calls.slice(-2).map(({path})=>path),['/item/remove','/accounts/get']);
  const stillAccessible=fixture();
  await assert.rejects(verifyPlaidSandbox(config,{fetcher:stillAccessible.fetcher,verifyRevocation:true}),/inaccessible/);
+});
+
+test('the Sandbox CLI runs its offline plan when invoked through a symlink', async t => {
+ const root=await mkdtemp(join(tmpdir(),'cc-plaid-cli-'));
+ t.after(()=>rm(root,{recursive:true,force:true}));
+ const entry=join(root,'verify.mjs');
+ await symlink(fileURLToPath(new URL('../tools/verify-plaid-sandbox.mjs',import.meta.url)),entry);
+ assert.match(execFileSync(process.execPath,[entry],{cwd:root,encoding:'utf8'}),/PLAN ONLY/);
 });

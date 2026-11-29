@@ -270,7 +270,7 @@ test('a newer palette save rejects a pending Brief wording review and preserves 
 test('School program and course overrides use the current signed-in original',async t=>{
  const {privateWorkspaceFixture}=await import('./support/private-workspace-fixture.mjs');
  const {verifyPrivateSchoolDetails}=await import('../src/private-school-read.mjs');
- const fixture=privateWorkspaceFixture(t,{allowSchoolRead:true,allowAppearance:true,allowAppearanceSave:true,allowCategoryColorPreferences:true});
+ const fixture=privateWorkspaceFixture(t,{allowSchoolRead:true,allowSearch:true,allowFavorites:true,allowAppearance:true,allowAppearanceSave:true,allowCategoryColorPreferences:true});
  const tab=fixture.tab(),other=fixture.tab();
  await tab.login();await other.login();
  const {client}=tab;
@@ -300,6 +300,18 @@ test('School program and course overrides use the current signed-in original',as
  assert.equal(updated.courses[0].displayColor,'positive');
  assert.match(renderPrivateSchoolWidget({type:'courses',filter:'all'},updated),/data-category-color="positive"/);
  assert.ok(!Object.hasOwn(updated.courses[0],'id'));
+ const matches=await client.search({type:'school',section:'School',query:course.title,status:'all',offset:0});
+ const result=matches.results.find(row=>row.title===course.title);
+ assert.equal(result.displayColor,'positive');
+ assert.equal((await client.readSearchSchool(result.schoolReadToken)).displayColor,'positive');
+ assert.equal((await client.itemColor(result.schoolReadToken)).itemColor,'positive');
+ const favorite=await client.favoriteSchoolRead('course',result.schoolReadToken);
+ const favoriteReview=await client.favoriteSchoolReview('course',{baseTag:favorite.baseTag,favorite:true,members:[]});
+ await client.favoriteSchoolSave('course',favoriteReview.reviewId);
+ const favoriteList=await client.favoriteSchoolList('course',0);
+ const favoriteToken=favoriteList.courses[0].schoolReadToken;
+ assert.equal((await client.openFavoriteSchool('course',favoriteToken)).displayColor,'positive');
+ assert.equal((await client.itemColor(favoriteToken)).itemColor,'positive');
  const updatedProgram=updated.programs[0];
  const target=await client.itemColor(updatedProgram.schoolReadToken);
  assert.equal(target.title,program.title);

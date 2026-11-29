@@ -1751,3 +1751,9 @@ grant filtering, and browser and physical-device acceptance.
 All 387 focused tests passed on the combined checkout. The live Chase Sandbox
 verifier was not run. No newer R22, R23, R24 or R53 checkpoint was found in
 the checked sources.
+
+Integrated R20 School search and Favorites color display (`4cf3078`) and
+the R25 Plaid Sandbox CLI entry-point fix for symlinked paths (`8621ff6`).
+The prior no-output command is not evidence of live Sandbox verification.
+All 44 focused tests passed. GitHub and the other checked workers had no
+new checkpoints in this pull.

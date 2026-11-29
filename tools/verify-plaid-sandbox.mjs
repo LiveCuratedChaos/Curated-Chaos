@@ -1,5 +1,5 @@
 // Approved fake-data workflow only. Default mode reads no credentials or network.
-import {resolve} from 'node:path';
+import {realpathSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {randomUUID} from 'node:crypto';
 import {loadPlaidSandboxConfig,validatePlaidSandboxConfig} from '../server/plaid-sandbox-config.mjs';
@@ -43,7 +43,7 @@ export async function verifyPlaidSandbox(configuration,{fetcher=fetch,verifyRevo
  }
  return {...result,temporaryItemRemoved:true};
 }
-if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+if(process.argv[1]&&realpathSync(process.argv[1])===realpathSync(fileURLToPath(import.meta.url))){
  if(process.argv.includes('--allow-sandbox-requests')){
   try{const result=await verifyPlaidSandbox(await loadPlaidSandboxConfig(process.cwd()),{verifyRevocation:process.argv.includes('--verify-revocation')});console.log(JSON.stringify(result));console.log('Fictional Sandbox test completed and temporary Item removed. No account details, amounts, secrets or tokens printed.');}
   catch{console.error('Sandbox verification STOPPED. Credentials and source contents are not printed. A temporary fictional Sandbox Item may require cleanup; do not connect a live bank to troubleshoot.');process.exitCode=1;}
