@@ -17,6 +17,21 @@ function createInstitutionFlow({environment='sandbox',productionApproved=false,c
  if(!['sandbox','production'].includes(environment)||environment==='production'&&productionApproved!==true||!client||!attemptStore?.put||!attemptStore.get||!attemptStore.consume||!connectionStore?.insert||!connectionStore.listOwner||!sealer?.seal||!sealer.unseal||typeof confirmSession!=='function')throw Error('Approved bank connection services required.');
  const token=(value,kind)=>id(value)&&value.startsWith(kind+'-'+environment+'-');
  async function session(ownerId,binding){if(!UUID.test(ownerId||'')||typeof binding!=='string'||binding.length<16||!await confirmSession(ownerId,hash(binding)))throw Error('Verified app session required.');return hash(binding);}
+ async function existingGrant(ownerId,connectionId){
+  if(!UUID.test(connectionId||''))throw Error('Choose a verified bank connection.');
+  const rows=(await connectionStore.listOwner(ownerId)).filter(row=>row.connectionId===connectionId);
+  const row=rows[0];
+  if(rows.length!==1||row.ownerId!==ownerId||row.provider!=='plaid'||row.institution!==institution.name||
+     row.environment!==environment||row.scope!==product||
+     (row.status!=='authorized'&&(investments||row.status!==undefined)))throw Error('Bank authorization is unavailable.');
+  const grant=sealer.unseal(row.encrypted,'plaid:'+ownerId+':'+connectionId);
+  if(grant.environment!==environment||grant.institutionId!==institution.id||!id(grant.itemId)||
+     !token(grant.accessToken,'access')||JSON.stringify(grant.products)!==JSON.stringify([product])||
+     !Array.isArray(grant.accountIds)||!grant.accountIds.length||grant.accountIds.length>10||
+     !grant.accountIds.every(id)||new Set(grant.accountIds).size!==grant.accountIds.length)
+   throw Error('Existing bank authorization could not be verified.');
+  return {row,grant};
+ }
  return {
   async begin({ownerId,sessionBinding,confirmed}){
    const binding=await session(ownerId,sessionBinding);if(confirmed!==true)throw Error('Explicit bank-authorization approval required.');
@@ -28,6 +43,28 @@ function createInstitutionFlow({environment='sandbox',productionApproved=false,c
    await session(ownerId,sessionBinding);
    const attemptId=randomUUID(),expiresAt=Math.min(providerExpiry,now()+900000);
    await attemptStore.put(attemptId,{expiresAt,encrypted:sealer.seal({ownerId,binding,linkToken:result.link_token,environment,expiresAt},attemptContext+attemptId)});
+   return {attemptId,authorizationUrl:url.href,expiresAt,provider:'plaid',institution:institution.name,products:[product]};
+  },
+  async beginReauthorization({ownerId,sessionBinding,connectionId,confirmed}){
+   const binding=await session(ownerId,sessionBinding);
+   if(confirmed!==true||typeof client.linkTokenUpdate!=='function')throw Error('Explicit bank reauthorization approval required.');
+   const {row,grant}=await existingGrant(ownerId,connectionId);
+   const revision=row.revision??null,grantTag=hash(row.encrypted);
+   await session(ownerId,sessionBinding);
+   const result=await client.linkTokenUpdate({access_token:grant.accessToken,client_user_id:hash('curated-chaos:'+ownerId)});
+   const url=new URL(result.hosted_link_url),providerExpiry=Date.parse(result.expiration);
+   if(!token(result.link_token,'link')||url.origin!=='https://secure.plaid.com'||!url.pathname.startsWith('/hl/')||
+      url.username||url.password||!Number.isFinite(providerExpiry)||providerExpiry<=now())
+    throw Error('Bank authorization destination could not be verified.');
+   const current=await existingGrant(ownerId,connectionId);
+   await session(ownerId,sessionBinding);
+   if(hash(current.row.encrypted)!==grantTag||(current.row.revision??null)!==revision||providerExpiry<=now())
+    throw Error('Bank authorization changed during reauthorization.');
+   const attemptId=randomUUID(),expiresAt=Math.min(providerExpiry,now()+900000);
+   await attemptStore.put(attemptId,{expiresAt,encrypted:sealer.seal({
+    ownerId,binding,connectionId,revision,grantTag,
+    linkToken:result.link_token,environment,expiresAt,
+   },attemptContext+'update:'+attemptId)});
    return {attemptId,authorizationUrl:url.href,expiresAt,provider:'plaid',institution:institution.name,products:[product]};
   },
   async complete({ownerId,sessionBinding,attemptId}){

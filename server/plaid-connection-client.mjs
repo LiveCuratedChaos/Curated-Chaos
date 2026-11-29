@@ -26,6 +26,14 @@ function createConnectionClient({environment='sandbox',clientId,secret},{product
      throw Error('Only the reviewed read-only authorization request is allowed.');
    return request('/link/token/create',options);
   },
+  linkTokenUpdate({access_token,client_user_id}){
+   if(!opaque(client_user_id))throw Error('Verified bank authorization user required.');
+   return request('/link/token/create',{
+    access_token:token(access_token,'access'),client_name:'Curated Chaos Development',
+    user:{client_user_id},country_codes:['US'],language:'en',
+    hosted_link:{url_lifetime_seconds:900,is_mobile_app:false},
+   });
+  },
   linkTokenGet({link_token}){return request('/link/token/get',{link_token:token(link_token,'link')});},
   itemPublicTokenExchange({public_token}){return request('/item/public_token/exchange',{public_token:token(public_token,'public')});},
   itemGet({access_token}){return request('/item/get',{access_token:token(access_token,'access')});},

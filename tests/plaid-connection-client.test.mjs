@@ -18,3 +18,20 @@ test('Link cannot add delivery channels, redirect destinations or broader accoun
  const client=createPlaidConnectionClient(config),valid={client_name:'Curated Chaos Development',user:{client_user_id:'fixture-user'},country_codes:['US'],language:'en',products:['transactions'],transactions:{days_requested:30},account_filters:{depository:{account_subtypes:['checking','savings']},credit:{account_subtypes:['credit card']}},enable_multi_item_link:false,hosted_link:{url_lifetime_seconds:900,is_mobile_app:false}};
  assert.throws(()=>client.linkTokenCreate({...valid,hosted_link:{...valid.hosted_link,delivery_method:'email'}}));assert.throws(()=>client.linkTokenCreate({...valid,account_filters:{depository:{account_subtypes:['all']}}}));assert.throws(()=>client.linkTokenCreate({...valid,hosted_link:{...valid.hosted_link,completion_redirect_uri:'https://other.example'}}));
 });
+
+test('Hosted Link can reauthorize the existing Sandbox Item with the original scope',async()=>{
+ const calls=[];
+ const client=createPlaidConnectionClient(config,{fetcher:async(url,options)=>{
+  calls.push({url,body:JSON.parse(options.body)});
+  return {ok:true,json:async()=>({link_token:'link-sandbox-fixture'})};
+ }});
+ assert.throws(()=>client.linkTokenUpdate({access_token:'access-production-fixture',client_user_id:'fixture-user'}));
+ assert.throws(()=>client.linkTokenUpdate({access_token:'access-sandbox-fixture'}));
+ await client.linkTokenUpdate({access_token:'access-sandbox-fixture',client_user_id:'fixture-user',
+  products:['auth'],update:{account_selection_enabled:true}});
+ assert.deepEqual(calls,[{url:'https://sandbox.plaid.com/link/token/create',body:{
+  access_token:'access-sandbox-fixture',client_name:'Curated Chaos Development',
+  user:{client_user_id:'fixture-user'},country_codes:['US'],language:'en',
+  hosted_link:{url_lifetime_seconds:900,is_mobile_app:false},client_id:'fixture-client',secret:'fixture-secret',
+ }}]);
+});

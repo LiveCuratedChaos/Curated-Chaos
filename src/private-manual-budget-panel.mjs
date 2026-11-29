@@ -113,7 +113,7 @@ export function createManualBudgetPanel({client,allowIncome=false,allowPlanner=f
   }catch{if(run===sequence)notice=kind==='months'?'Could not verify the saved months for this year.':'Could not verify the saved budget periods.';}
   finally{if(run===sequence){busy=false;onChange();}}
  }
- async function open(selection,history=false){
+ async function open(selection,history=false,emailLabel){
   reset();transactionsOnly=history;period=selection;const run=sequence;busy=true;onChange();
   try {
    const v=await client.manualBudgetOpen(selection);
@@ -122,7 +122,9 @@ export function createManualBudgetPanel({client,allowIncome=false,allowPlanner=f
       !Number.isFinite(v.expiresAt)||v.expiresAt<=clock()||v.expiresAt>clock()+300000||
       (v.version===0)!==(v.budget===null)||v.budget&&!samePeriod(normalizeManualBudget(v.budget),selection))throw Error();
    if(v.budget)calculateManualBudget(v.budget);
-   view=v;timer=setTimeout(expire,Math.max(1,v.expiresAt-clock()));timer.unref?.();
+   view=v;
+   if(emailLabel!==undefined)draft={expenses:[editableExpense({day:'',amountMinor:null,category:'',label:emailLabel})]};
+   timer=setTimeout(expire,Math.max(1,v.expiresAt-clock()));timer.unref?.();
   }catch{if(run===sequence)notice='Could not open this budget period.';}
   finally{if(run===sequence){busy=false;onChange();}}
  }
@@ -285,7 +287,12 @@ export function createManualBudgetPanel({client,allowIncome=false,allowPlanner=f
   }
   return heading+group(html+periodControls);
  }
- return {render,reset,blocked:()=>busy||fresh()&&Boolean(draft||review||planner),input(event){
+ return {render,reset,startReceiptDraft(label){
+  if(busy||draft||review||planner||receipt||!canOpen()||typeof label!=='string'||label.length>140)return false;
+  // Use the current month so the user can supply a purchase date within the open period.
+  void open(manualBudgetMonth(newYorkTaskDay(clock())),true,label);
+  return true;
+ },blocked:()=>busy||fresh()&&Boolean(draft||review||planner),input(event){
   const el=event.target,form=el.form?.id;
   if(form==='budget-period'&&expired())resetExpiredChooser();
   if(form==='budget-plan'&&el.name==='reserveAmount'&&planner&&!busy&&!review){planner.reserve=el.value;return true;}

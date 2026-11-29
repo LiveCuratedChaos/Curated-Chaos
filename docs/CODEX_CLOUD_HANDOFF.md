@@ -1783,3 +1783,10 @@ discovered 284 browser cases. Combined browser execution remains pending.
 ### Worker pull after the completion audit
 
 Integrated R20 colors for applications, career goals, and shared programs and projects (`dad0429`, `9205046`), R21 Date Schedule focus restoration (`ceb9a9b`, `e190161`), and R24 reviewed bill drafts from pasted email (`e13b118`, `2521503`). Recorded both R24 worker Chromium passes (`3efed36`) and the R23 worker's 199 passing fictional regression tests (`9af9b77`). The integrated checkout passed 390 focused tests and Playwright discovered 286 browser cases. No newer R22, R25, or R53 checkpoint surfaced in the checked sources.
+
+Integrated R24 receipt-to-expense drafts (`153fd96`) and recorded the two
+worker Chromium passes (`75e9f45`). Imported the R25 Hosted Link
+reauthorization bundle, including its restricted request and current
+owner-grant checks (`383c9ef`, `a6f3333`). The combined focused run passed
+355 tests, and Playwright discovered 288 cases. Combined browser execution
+and live Hosted Link acceptance remain pending.

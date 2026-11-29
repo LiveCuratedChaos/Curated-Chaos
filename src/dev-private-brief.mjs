@@ -421,7 +421,7 @@ export function mountPrivateBrief(root,{client=createPrivateWorkspaceClient(),cl
   return details.join(' · ');
  }
  function mailPanelOptions(){
-  return {blocked:dateBlocked(),allowBillDraft:Boolean(billPanel&&!financePrivacy?.hidden)};
+  return {blocked:dateBlocked(),allowBillDraft:Boolean(billPanel&&!financePrivacy?.hidden),allowReceiptDraft:Boolean(budgetPanel&&!financePrivacy?.hidden)};
  }
  function supplementalBriefSource(id){
   const panel=(instance,panelId,label,options={blocked:dateBlocked()})=>instance?'<section class="panel" id="'+panelId+'" aria-label="'+label+'">'+instance.render(options)+'</section>':'';
@@ -598,6 +598,14 @@ dayNoticeVisible=Boolean(user&&data&&!notesWorkspace&&dayChanged());let content=
    const fields=new FormData(event.target);
    try{
     const draft=pastedMailTaskDraft(fields.get('mail-subject'),fields.get('mail-excerpt'));
+    if(event.submitter?.value==='receipt'){
+     if(financePrivacy?.hidden||!budgetPanel)return;
+     if(budgetPanel.startReceiptDraft(String(fields.get('mail-subject')).trim())){
+      mailPanel.clear();
+      root.querySelector?.('#private-manual-budget h2')?.scrollIntoView?.({block:'nearest'});
+     }
+     return;
+    }
     if(event.submitter?.value==='bill'){
      if(financePrivacy?.hidden||!billPanel)return;
      const subject=String(fields.get('mail-subject')).trim();

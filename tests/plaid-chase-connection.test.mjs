@@ -30,3 +30,33 @@ test('failed verification cleans up only the newly exchanged Item',async()=>{
 test('duplicate new links and production access are blocked without approval',async()=>{
  const f=fixture();f.state.existing=[{provider:'plaid',institution:'Chase',environment:'sandbox',status:'authorized'}];await assert.rejects(f.flow.begin(f.args));assert.throws(()=>createChaseConnectionFlow({...f.services,environment:'production'}));await assert.rejects(f.flow.begin({...f.args,confirmed:false}));
 });
+
+test('reauthorization starts only for an explicitly approved, unchanged owner grant',async()=>{
+ const f=fixture(),connectionId='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+ const grant={accessToken:'access-sandbox-fixture',itemId:'fixture-item',institutionId:'ins_56',
+  environment:'sandbox',products:['transactions'],accountIds:['fixture-account']};
+ const row={ownerId,connectionId,provider:'plaid',institution:'Chase',environment:'sandbox',scope:'transactions',
+  encrypted:f.sealer.seal(grant,'plaid:'+ownerId+':'+connectionId)};
+ f.state.existing=[row];
+ let requests=0;
+ f.client.linkTokenUpdate=async options=>{
+  requests++;
+  assert.equal(options.access_token,grant.accessToken);
+  assert.notEqual(options.client_user_id,ownerId);
+  return {link_token:'link-sandbox-update',hosted_link_url:'https://secure.plaid.com/hl/fictional',
+   expiration:new Date(f.state.time+900000).toISOString()};
+ };
+ const args={...f.args,connectionId};
+ await assert.rejects(f.flow.beginReauthorization({...args,confirmed:false}));
+ await assert.rejects(f.flow.beginReauthorization({...args,ownerId:connectionId}));
+ assert.equal(requests,0);
+ const attempt=await f.flow.beginReauthorization(args);
+ assert.doesNotMatch(JSON.stringify(attempt),/access-sandbox|link-sandbox|fixture-account/);
+ await assert.rejects(f.flow.complete({...args,attemptId:attempt.attemptId}));
+ const update=f.client.linkTokenUpdate;
+ f.client.linkTokenUpdate=async options=>{const result=await update(options);row.status='disconnected';return result;};
+ await assert.rejects(f.flow.beginReauthorization(args));
+ assert.equal(requests,2);
+ assert.equal(f.state.exchanges,0);
+ assert.equal(f.connections.length,0);
+});

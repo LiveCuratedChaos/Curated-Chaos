@@ -1812,3 +1812,33 @@ test('R24 pasted email can become a reviewed bill',async({page})=>{
  await panel.getByRole('button',{name:'Open bills',exact:true}).click();
  await expect(panel.getByRole('button',{name:label,exact:true})).toHaveCount(1);
 });
+
+test('R24 pasted email can become a reviewed receipt expense',async({page})=>{
+ const subject='Fictional bookstore receipt';
+ const date=page.getByLabel('Brief date',{exact:true});
+ await expect(date).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+ const day=await date.inputValue();
+ let saves=0;
+ page.on('request',request=>{if(request.url().endsWith('/manual-budgets/save'))saves++;});
+ const mail=page.locator('#private-saved-mail-panel');
+ await mail.getByText('Paste email excerpt',{exact:true}).click();
+ await mail.getByLabel('Subject',{exact:true}).fill(subject);
+ await mail.getByLabel('Plain-text excerpt',{exact:true}).fill('Thank you for your order.');
+ await mail.getByRole('button',{name:'Prepare receipt expense draft',exact:true}).click();
+ const panel=page.locator('#private-manual-budget');
+ await expect(panel.getByLabel('Description (optional)',{exact:true})).toHaveValue(subject);
+ for(const name of ['Date','Total amount','Category']){
+  await expect(panel.getByLabel(name,{exact:true})).toHaveValue('');
+ }
+ await panel.getByLabel('Date',{exact:true}).fill(day);
+ await panel.getByLabel('Total amount',{exact:true}).fill('12.50');
+ await panel.getByLabel('Category',{exact:true}).fill('Books');
+ await panel.getByRole('button',{name:'Review transaction',exact:true}).click();
+ const approve=panel.getByRole('button',{name:'Approve transaction save',exact:true});
+ await expect(approve).toBeVisible();
+ expect(saves).toBe(0);
+ await approve.click();
+ await expect(panel.getByRole('button',{name:'Add transaction',exact:true})).toBeVisible();
+ await expect(panel.getByRole('row').filter({hasText:subject})).toHaveCount(1);
+ expect(saves).toBe(1);
+});
