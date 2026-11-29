@@ -1694,3 +1694,16 @@ into the central branch:
 
 All 85 focused tests passed on the combined checkout. R22 and R53 had no
 new checkpoint in the checked GitHub refs or local worker locations.
+
+### R25 combined local lifecycle checks
+
+The isolated R25 branch applies worker commits `544e048`, `04b2dd4`
+and `bc2884e` over integration base `15648a2`. Application revision
+`df2d476` passed all 71 focused Chase, brokerage, Plaid, and provider
+import tests with fictional data. The checks cover grant changes between
+reads, reviewed import provenance, and retirement of stale brokerage choices.
+
+R25 remains Partial. Final institution-specific acceptance requires an
+approved provider target that can exercise reconnect, refresh, conflicts,
+and revocation on disposable connections. The local tests use an injected
+provider. No provider credentials or real financial records were used.
