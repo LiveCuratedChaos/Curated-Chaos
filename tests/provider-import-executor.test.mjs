@@ -61,3 +61,31 @@ test('forgotten sessions discard pending reviews and expired cached reviews are 
  const f=fixture(),review=await f.executor.prepare(f.actor,f.args);f.executor.forgetSession(f.actor.binding);await assert.rejects(f.executor.execute(f.actor,{reviewId:review.reviewId,approved:true}),/expired or already used/);assert.equal(f.state.writes,0);
  const short=await f.executor.prepare(f.actor,{...f.args,previewExpiresAt:f.state.time+10});await new Promise(resolve=>setTimeout(resolve,30));await assert.rejects(f.executor.execute(f.actor,{reviewId:short.reviewId,approved:true}),/expired or already used/);assert.equal(f.state.writes,0);
 });
+
+test('Calendar reimport deduplicates the original and refuses changed dates and stale approval',async()=>{
+ const f=fixture();
+ f.args.preview.result={ownerId,provider:'google_calendar',calendarId:'primary',complete:true,events:[{
+  key:'fixture-key',ownerId,provider:'google_calendar',visibility:'private',calendarId:'primary',
+  eventId:'fictional-event',title:'Fictional calendar event',status:'confirmed',allDay:true,
+  startDate:'2026-11-02',endDateExclusive:'2026-11-03',
+ }]};
+ const initial=await f.executor.prepare(f.actor,f.args);
+ assert.equal((await f.executor.execute(f.actor,{reviewId:initial.reviewId,approved:true})).inserted,1);
+ const original=structuredClone(f.state.rows[0]);
+ const unchanged=await f.executor.prepare(f.actor,f.args);
+ assert.equal(unchanged.unchangedCount,1);
+ assert.equal((await f.executor.execute(f.actor,{reviewId:unchanged.reviewId,approved:true})).inserted,0);
+
+ const changed=structuredClone(f.args);
+ changed.preview.result.events[0].endDateExclusive='2026-11-04';
+ const conflict=await f.executor.prepare(f.actor,changed);
+ assert.equal(conflict.conflictCount,1);
+ await assert.rejects(f.executor.execute(f.actor,{reviewId:conflict.reviewId,approved:true}),/conflict/);
+ assert.deepEqual(f.state.rows,[original]);
+
+ const stale=await f.executor.prepare(f.actor,f.args);
+ f.state.rows[0].version++;
+ await assert.rejects(f.executor.execute(f.actor,{reviewId:stale.reviewId,approved:true}),/changed/);
+ assert.deepEqual(f.state.rows,[{...original,version:2}]);
+ assert.equal(f.state.writes,1);
+});

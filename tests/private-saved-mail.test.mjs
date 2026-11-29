@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {privateSavedMail} from '../server/private-saved-mail.mjs';import {savedMailTaskDraft,verifySavedMailView,createSavedMailPanel} from '../src/private-saved-mail-panel.mjs';import {createDevApi} from '../src/dev-api.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {privateSavedMail} from '../server/private-saved-mail.mjs';import {savedMailTaskDraft,pastedMailTaskDraft,verifySavedMailView,createSavedMailPanel} from '../src/private-saved-mail-panel.mjs';import {createDevApi} from '../src/dev-api.mjs';
 const owner='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',now=Date.parse('2026-11-12T18:00:00Z');
 export const mailRow=()=>({id,owner_id:owner,household_id:null,visibility:'private',section:'Personal Life',item_type:'provider_email',origin:'google_readonly',deleted_at:null,created_at:'2026-11-07T18:00:00Z',provider:'gmail',fictional:false,subject:'Fictional <script> subject',sender:'Fictional sender <sender@example.test>',received_at:'2026-11-06T15:00:00Z'});
 const view=()=>privateSavedMail([mailRow()],owner,{now});
@@ -54,4 +54,14 @@ test('an explicit email task draft labels possible subject categories without as
  assert.equal(draft.priority,'Normal');
  assert.match(draft.description,/Possible categories from subject: Bill, Application\. Confirm before saving\./);
  assert.equal(source.records[0].subject,'Invoice and interview invitation');
+});
+
+test('manual excerpts create bounded undated drafts with reviewable clues and literal text',()=>{
+ const draft=pastedMailTaskDraft('Fictional notice','Invoice due. <script>fictional</script>');
+ assert.equal(draft.day,'');
+ assert.equal(draft.fromPastedMail,true);
+ assert.match(draft.description,/<script>fictional<\/script>/);
+ assert.match(draft.description,/Possible categories: Bill/);
+ assert.throws(()=>pastedMailTaskDraft(' ',' '),/plain-text excerpt/);
+ assert.throws(()=>pastedMailTaskDraft('Subject','x'.repeat(751)),/plain-text excerpt/);
 });

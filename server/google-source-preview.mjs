@@ -12,6 +12,7 @@ export function createGoogleSourcePreview({connectionStore,refreshAccessToken,co
   let accessToken;try{accessToken=await refreshAccessToken(row.credentials.refreshToken);}catch(error){throw providerRefreshFailure(error);}
   if(!await confirmSession(ownerId,binding))throw new ProviderReadError('session-ended');
   try{await connectionStore.loadSelected(ownerId,connectionId,selectionId);}catch(error){throw new ProviderReadError(/(?:selection changed|changed selection)/i.test(error?.message||'')?'selection-changed':'source-unavailable');}
+  if(!await confirmSession(ownerId,binding))throw new ProviderReadError('session-ended');
   const common={ownerId,connectionId,accessToken,timeMin:row.selection.timeMin,timeMax:row.selection.timeMax};
   const result=row.provider==='gmail'
    ?await readGmailWindow({...common,grant:{ownerId,connectionId,provider:'gmail',scopes:[expected],labelIds:row.selection.labelIds},selectedLabelIds:row.selection.labelIds},fetcher)
@@ -19,6 +20,7 @@ export function createGoogleSourcePreview({connectionStore,refreshAccessToken,co
   if(!await confirmSession(ownerId,binding))throw new ProviderReadError('session-ended','App session ended before preview completed.');
   // Recheck the exact stored choice after the read; reject stale previews.
   try{await connectionStore.loadSelected(ownerId,connectionId,selectionId);}catch(error){throw new ProviderReadError(/(?:selection changed|changed selection)/i.test(error?.message||'')?'selection-changed':'source-unavailable');}
+  if(!await confirmSession(ownerId,binding))throw new ProviderReadError('session-ended');
   return {previewOnly:true,persisted:false,selectionId,readAt:new Date().toISOString(),result};
  };
 }

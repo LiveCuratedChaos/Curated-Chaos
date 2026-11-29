@@ -249,7 +249,7 @@ test('note creation preserves literal markup and multiline text after approval',
 });
 test('all-day calendar event is reviewed before being saved',async({page},info)=>{
  const title='Fictional browser event '+info.project.name;let saves=0;page.on('request',r=>{if(r.url().endsWith('/events/create-save'))saves++;});
- await page.locator('#private-event-new').click();await page.locator('[name="create-title"]').fill(title);await page.locator('[name="create-all_day"]').check();await page.getByRole('button',{name:'Review event creation',exact:true}).click();await expect(page.getByRole('heading',{name:'Create this workspace event?',exact:true})).toBeVisible();expect(saves).toBe(0);await page.getByRole('button',{name:'Approve event creation',exact:true}).click();await expect(page.locator('#private-task-create-form')).toHaveCount(0);expect(saves).toBe(1);await expect(page.getByText(title,{exact:true})).toBeVisible();
+ await page.locator('#private-event-new').click();await page.locator('[name="create-title"]').fill(title);await page.locator('[name="create-all_day"]').check();await page.getByRole('button',{name:'Review event creation',exact:true}).click();await expect(page.getByRole('heading',{name:'Create this workspace event?',exact:true})).toBeVisible();await expect(page.getByRole('region',{name:'Create this workspace event?',exact:true})).toContainText('Calendar destination Private workspace');expect(saves).toBe(0);await page.getByRole('button',{name:'Approve event creation',exact:true}).click();await expect(page.locator('#private-task-create-form')).toHaveCount(0);expect(saves).toBe(1);await expect(page.getByText(title,{exact:true})).toBeVisible();
 });
 test('saved source panels read only when manually opened and clear on hide',async({page})=>{
  const reads=[];page.on('request',r=>{if(/\/auth\/workspace\/(saved-mail|saved-finance-accounts|saved-finance-transactions)$/.test(r.url()))reads.push(new URL(r.url()).pathname);});
@@ -1688,4 +1688,34 @@ test('Quick Add settings follow the signed-in profile between workspaces',async(
  await expect(page.locator('#private-quick-fields')).toHaveJSProperty('open',true);
  await page.getByRole('button',{name:'Discard draft and fetch latest',exact:true}).click();
  await expect(page.locator('#private-task-create-form')).toHaveCount(0);
+});
+
+test('R24 pasted email excerpt requires approval before a private task is saved',async({page})=>{
+ const title='Fictional parcel delivery';
+ const excerpt='Your package has shipped.';
+ let saves=0;
+ let mailReads=0;
+ page.on('request',request=>{
+  const path=new URL(request.url()).pathname;
+  if(path.endsWith('/tasks/create-save'))saves++;
+  if(path.includes('/saved-mail')||path.includes('/gmail'))mailReads++;
+ });
+ const mail=page.locator('#private-saved-mail-panel');
+ await mail.getByText('Paste email excerpt',{exact:true}).click();
+ await mail.getByLabel('Subject',{exact:true}).fill(title);
+ await mail.getByLabel('Plain-text excerpt',{exact:true}).fill(excerpt);
+ await mail.getByRole('button',{name:'Prepare task draft',exact:true}).click();
+ const form=page.locator('#private-task-create-form');
+ await expect(form.locator('[name="create-title"]')).toHaveValue(title);
+ await expect(form.locator('[name="create-description"]')).toHaveValue(excerpt);
+ await expect(form.locator('[name="create-day"]')).toHaveValue('');
+ await form.getByRole('button',{name:'Review new task',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Create this private task?',exact:true})).toBeVisible();
+ expect(saves).toBe(0);
+ await page.getByRole('button',{name:'Approve task creation',exact:true}).click();
+ await expect(form).toHaveCount(0);
+ expect(saves).toBe(1);
+ expect(mailReads).toBe(0);
+ await page.goto('/dev-tasks.html');
+ await expect(page.locator('li').filter({has:page.getByText(title,{exact:true})})).toHaveCount(1);
 });

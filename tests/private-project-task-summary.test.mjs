@@ -14,3 +14,16 @@ test('the progress indicator counts the full original set on every page and omit
  const empty=projectTaskSummary({...snapshot,tasks:[],progress:projectProgress([])},options);
  assert.doesNotMatch(renderProjectTaskSummary(empty),/<progress /);
 });
+
+test('linked project summaries show overrides and inherited colors without original identifiers',async()=>{
+ const {withRecordColors}=await import('../server/private-record-color.mjs');
+ const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+ const entries=[tasks[0],{...tasks[1],reference:{kind:'task',recordId:id}}];
+ const display=withRecordColors(null,{sections:{Work:'warning',School:'accent'},items:{[id]:'inherit'}},{includeSection:true});
+ const result=projectTaskSummary({...snapshot,tasks:entries,progress:projectProgress(entries)},{...options,display});
+ assert.deepEqual(result.tasks.map(row=>row.displayColor),['accent','inherit']);
+ assert.doesNotMatch(JSON.stringify(result),new RegExp(id));
+ assert.match(renderProjectTaskSummary(result),/data-category-color="accent"/);
+ result.tasks[0].displayColor='unexpected';
+ assert.throws(()=>verifyProjectTaskSummary(result,{...options,projectTitle:'Same title',manualStatus:'Active'}));
+});

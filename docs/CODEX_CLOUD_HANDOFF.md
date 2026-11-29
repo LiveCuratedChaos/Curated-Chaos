@@ -1707,3 +1707,15 @@ R25 remains Partial. Final institution-specific acceptance requires an
 approved provider target that can exercise reconnect, refresh, conflicts,
 and revocation on disposable connections. The local tests use an injected
 provider. No provider credentials or real financial records were used.
+
+### Follow-up worker integration
+
+- R20 integrated `93fe975` and `aa139d9` for colors on linked project task reports and management.
+- R21 recorded the worker's Date schedule Chromium passes (`7394958`) and integrated `667ac9d`, `b5c3f35` and the acceptance bundle at `ef63c83`.
+- R23 integrated `339a4ff`, `3e65622` and `2086904` for grant rechecks, reconnect and reimport coverage.
+- R24 integrated `5dcef5a` and `f2b88bf` for pasted email drafts and browser coverage.
+- R25 fast-forwarded through the combined lifecycle checkpoint `a251a36`.
+
+All 448 focused tests passed on the combined code. Newly integrated browser
+cases were discovered and await execution on this revision. No new R22 or
+R53 checkpoint was found in the checked sources.

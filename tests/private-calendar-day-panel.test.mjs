@@ -26,3 +26,17 @@ test('closing restores selected month day focus without waiting for a late read'
 test('an explicit same-day end date matches an otherwise identical single-day row',async t=>{const f=fixture(t);f.detail.end_day=f.detail.day;await f.open();await f.click('[data-calendar-day-event]');assert.match(f.panel.render(),/Private fictional detail/);assert.doesNotMatch(f.panel.render(),/could not be verified/);});
 test('narrow service response safely defaults omitted range/all-day fields without accepting unknowns',async t=>{const f=fixture(t);delete f.detail.all_day;delete f.detail.end_day;await f.open();await f.click('[data-calendar-day-event]');assert.match(f.panel.render(),/Private fictional detail/);assert.doesNotMatch(f.panel.render(),/could not be verified/);});
 test('an all-day row cannot be verified by a narrow timed-only selected response',async t=>{const f=fixture(t);Object.assign(f.row,{allDay:true,time:'00:00'});f.detail.time='00:00';delete f.detail.all_day;delete f.detail.end_day;await f.open();await f.click('[data-calendar-day-event]');assert.match(f.panel.render(),/could not be verified/);assert.doesNotMatch(f.panel.render(),/Private fictional detail/);});
+
+test('same-title Calendar originals include their source in the accessible action',async t=>{
+ const f=fixture(t);
+ f.result.matchCount=2;
+ f.result.events=[
+  {...f.row,eventSource:'Manual calendar',eventCategory:'Work',householdVisible:false},
+  {...f.row,eventReadToken:'s'.repeat(43),eventSource:'Saved calendar',eventCategory:'Work',householdVisible:false},
+ ];
+ await f.open();
+ const html=f.panel.render();
+ assert.match(html,/Open schedule event<span class="sr-only">: Fictional appointment · 09:00 · Manual calendar · Work/);
+ assert.match(html,/Open schedule event<span class="sr-only">: Fictional appointment · 09:00 · Saved calendar · Work/);
+ assert.equal(f.calls.length,1);
+});

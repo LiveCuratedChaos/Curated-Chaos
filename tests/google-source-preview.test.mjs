@@ -1,3 +1,5 @@
+import {GOOGLE_CALENDAR_READ_SCOPE} from '../server/google-calendar.mjs';
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGoogleSourcePreview} from '../server/google-source-preview.mjs';
@@ -29,4 +31,24 @@ test('refresh failures are typed without exposing provider response details',asy
 });
 test('changed source selection receives a distinct lifecycle outcome',async()=>{
  const f=fixture();f.state.change=true;await assert.rejects(f.preview(f.args),error=>error instanceof ProviderReadError&&error.outcome==='selection-changed');
+});
+
+test('Calendar preview rechecks session after each delayed selection reload',async()=>{
+ for(const revokedAt of [2,3]){
+  let active=true,loads=0,reads=0;
+  const preview=createGoogleSourcePreview({
+   confirmSession:async()=>active,
+   refreshAccessToken:async()=>'fictional-access',
+   connectionStore:{loadSelected:async()=>{
+    if(++loads===revokedAt)active=false;
+    return {provider:'google_calendar',scope:GOOGLE_CALENDAR_READ_SCOPE,
+     credentials:{refreshToken:'fictional-refresh'},
+     selection:{calendarIds:['primary'],timeMin:'2026-11-01T00:00:00Z',timeMax:'2026-11-08T00:00:00Z'}};
+   }},
+   fetcher:async()=>{reads++;return {ok:true,json:async()=>({items:[]})};},
+  });
+  await assert.rejects(preview({ownerId,connectionId,selectionId,binding:'fictional-binding',confirmed:true}),
+   error=>error instanceof ProviderReadError&&error.outcome==='session-ended');
+  assert.equal(reads,revokedAt===2?0:1);
+ }
 });

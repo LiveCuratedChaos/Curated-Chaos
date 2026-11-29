@@ -7,6 +7,7 @@ import {OAuth2Client} from 'google-auth-library';
 import {createLocalProviderStore} from '../server/local-provider-store.mjs';
 import {makeGoogleDevelopmentHandler} from '../server/google-development-handler.mjs';
 import {makeConnectionsServer,GOOGLE_CALLBACK} from '../tools/connections-server.mjs';
+import {GOOGLE_CALENDAR_READ_SCOPE} from '../server/google-calendar.mjs';
 import {GMAIL_READ_SCOPE} from '../server/gmail.mjs';
 const origin='http://127.0.0.1:5301',ownerId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 async function call(handler,path,{method='GET',headers={},body={},bodyReader}={}){
@@ -17,7 +18,7 @@ async function call(handler,path,{method='GET',headers={},body={},bodyReader}={}
 async function configured(t,options={}){
  const dir=await mkdtemp(join(tmpdir(),'cc-google-test-'));t.after(()=>rm(dir,{recursive:true,force:true}));
  const stores=await createLocalProviderStore(dir),control={valid:true,exchanges:0};
- const oauthClient={generateCodeVerifierAsync:async()=>({codeVerifier:'fixture-verifier',codeChallenge:'fixture-challenge'}),generateAuthUrl(options){control.options=options;return 'https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({state:options.state});},async getToken(){control.exchanges++;return {tokens:{id_token:'fixture-id',refresh_token:'fixture-refresh',scope:'openid email '+GMAIL_READ_SCOPE}};},verifyIdToken:async()=>({getPayload:()=>({sub:'fixture-subject',email:'fixture@example.test',email_verified:true,nonce:control.options.nonce})})};
+ const oauthClient={generateCodeVerifierAsync:async()=>({codeVerifier:'fixture-verifier',codeChallenge:'fixture-challenge'}),generateAuthUrl(options){control.options=options;return 'https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({state:options.state});},async getToken(){control.exchanges++;return {tokens:{id_token:'fixture-id',refresh_token:control.refreshToken??'fixture-refresh',scope:'openid email '+(control.scope??GMAIL_READ_SCOPE)}};},verifyIdToken:async()=>({getPayload:()=>({sub:'fixture-subject',email:'fixture@example.test',email_verified:true,nonce:control.options.nonce})})};
  const handler=makeGoogleDevelopmentHandler({origin,stores,oauthClient,clientId:'fixture.apps.googleusercontent.com',supabaseOrigin:'https://devproject123.supabase.co',devApi:{getUser:async token=>control.valid&&token==='fixture-access'?{id:ownerId}:null},...options});
  const login=await call(handler,'/auth/google/session',{method:'POST',headers:{origin,'content-type':'application/json',authorization:'Bearer fixture-access'}});
  assert.equal(login.status,200);
@@ -278,3 +279,64 @@ test('sign-out while Mac saved copies are loading cannot disclose a partial or l
 });
 
 test('fictional native-calendar Unicode titles survive byte-split transfer without provider or database access',async t=>{let grant;const scope={calendarCount:1,maxEvents:1,startDate:'2026-11-08',endDateExclusive:'2026-11-09',timeZone:'America/New_York'},s=await configured(t,{approvedMacCalendarScope:scope,publishMacCalendarGrant:async value=>grant=value});await call(s.handler,'/auth/google/mac-calendar-prepare',{method:'POST',headers:s.headers});const title='Fictional café 学 🗓',payload={kind:'mac-calendar-preview-v1',...scope,events:[{title,calendarTitle:'Fictional résumé 中文',allDay:false,start:'2026-11-08T12:00:00-05:00',end:'2026-11-08T13:00:00-05:00'}]},bytes=Buffer.from(JSON.stringify(payload)),transfer=await call(s.handler,'/auth/google/mac-calendar-transfer',{method:'POST',headers:{'content-type':'application/json','x-cc-mac-transfer':grant.capability},bodyReader:async function*(){for(const byte of bytes)yield Buffer.from([byte]);}});assert.equal(transfer.status,200);const result=await call(s.handler,'/auth/google/mac-calendar-brief?day=2026-11-08&timeZone=America%2FNew_York',{headers:{cookie:s.cookie}});assert.equal(JSON.parse(result.body).events[0].title,title);assert.equal(JSON.parse(result.body).persisted,false);await call(s.handler,'/auth/google/signout',{method:'POST',headers:s.headers});});
+
+test('Calendar reconnect requires fresh selection and suppresses reads after grant revocation',async t=>{
+ let providerReads=0,revoked=false;
+ const s=await configured(t,{
+  refreshAccessToken:async token=>{
+   if(token!=='fixture-calendar-reconnected'||revoked)throw {code:'invalid_grant'};
+   return 'fixture-calendar-access';
+  },
+  previewFetcher:async url=>{
+   providerReads++;
+   assert.equal(new URL(url).pathname,'/calendar/v3/calendars/primary/events');
+   return {ok:true,json:async()=>({items:[{
+    id:'fictional-event',status:'confirmed',summary:'Fictional reconnect event',
+    start:{date:'2026-11-02'},end:{date:'2026-11-03'},
+   }]})};
+  },
+ });
+ s.control.scope=GOOGLE_CALENDAR_READ_SCOPE;
+ const post=(action,body)=>call(s.handler,'/auth/google/'+action,{method:'POST',headers:s.headers,body});
+ const connect=async token=>{
+  s.control.refreshToken=token;
+  const begin=await post('begin',{provider:'google_calendar'});
+  assert.equal(begin.status,200);
+  const state=new URL(JSON.parse(begin.body).authorizationUrl).searchParams.get('state');
+  const callback=await call(s.handler,'/auth/google/callback?state='+state+'&code=fixture-code',{headers:{cookie:s.cookie}});
+  assert.equal(callback.headers.Location,'/auth/google/?result=authorized');
+  const result=await call(s.handler,'/auth/google/status',{headers:{cookie:s.cookie}});
+  return JSON.parse(result.body).connections;
+ };
+ const choose=async connectionId=>{
+  const saved=await post('selection',{connectionId,selection:{source:'primary',startDate:'2026-11-01',endDate:'2026-11-08'}});
+  assert.equal(saved.status,200);
+  return JSON.parse(saved.body).selectionId;
+ };
+ const preview=(connectionId,selectionId)=>post('preview',{connectionId,selectionId,confirmed:true});
+
+ const [expired]=await connect('fixture-calendar-expired');
+ const oldSelection=await choose(expired.connectionId);
+ const failed=await preview(expired.connectionId,oldSelection);
+ assert.equal(JSON.parse(failed.body).outcome,'reconnect-required');
+ assert.equal(providerReads,0);
+
+ const connections=await connect('fixture-calendar-reconnected');
+ const current=connections.find(row=>row.connectionId!==expired.connectionId);
+ assert.equal(current.selectionRequired,true);
+ assert.equal(JSON.parse((await preview(current.connectionId,oldSelection)).body).outcome,'selection-changed');
+ assert.equal(providerReads,0);
+
+ const selectionId=await choose(current.connectionId);
+ const completed=await preview(current.connectionId,selectionId);
+ assert.equal(completed.status,200);
+ assert.equal(JSON.parse(completed.body).result.events[0].title,'Fictional reconnect event');
+ assert.equal(providerReads,1);
+
+ revoked=true;
+ const refused=await preview(current.connectionId,selectionId);
+ assert.equal(refused.status,409);
+ assert.deepEqual(Object.keys(JSON.parse(refused.body)).sort(),['error','outcome']);
+ assert.equal(JSON.parse(refused.body).outcome,'reconnect-required');
+ assert.equal(providerReads,1);
+});
