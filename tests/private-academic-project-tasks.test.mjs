@@ -10,3 +10,20 @@ test('academic summary preserves exact multiline titles, distinguishes credits, 
 test('a course step reused under another assessment retains intrinsic provenance and counts only once',async()=>{const s=setup(),reference={kind:'school-assessment',recordId:s.f.course.id,academicId:s.f.course.payload.assessments[1].academicId},payload=prepareCommonTaskMembership({...s.f.values,projectRow:s.f.course,projectReference:reference}).payload;s.links([link(payload)]);const v=await s.read();assert.equal(v.tasks.length,1);assert.equal(v.intrinsicCount,1);assert.equal(v.explicitCount,1);assert.equal(v.tasks[0].intrinsic,true);assert.equal(v.tasks[0].descendantLinkCount,1);assert.equal(academicTaskSummary(v,{now,expiresAt:now+100000}).progress.linkedTotal,1);});
 
 test('program refuses a missing selected metadata row and reports identities instead of false empty progress',async()=>{const s=setup();s.api.listPrivateSchoolSummaries=async()=>[];await assert.rejects(s.read({kind:'school-degree',recordId:s.f.degree.id}));const legacy=setup();delete legacy.f.course.payload.academicIdentityVersion;for(const a of legacy.f.course.payload.assessments){delete a.academicId;for(const t of a.tasks)delete t.academicId;}await assert.rejects(legacy.read(),e=>e.code==='SCHOOL_IDENTITIES_REQUIRED');});
+
+test('academic task reports inherit School colors and preserve overrides on linked manual tasks',async()=>{
+ const {withRecordColors}=await import('../server/private-record-color.mjs');
+ const s=setup(),course={kind:'school-course',recordId:s.f.course.id};
+ s.links([manualLink(s,course)]);
+ const snapshot=await s.read();
+ const display=withRecordColors(null,{sections:{School:'positive'},items:{[s.f.task.id]:'warning'}},{includeSection:true});
+ const report=academicTaskSummary(snapshot,{now,expiresAt:now+100000,display});
+ assert.equal(report.tasks.find(row=>row.sourceKind==='school-step').displayColor,'positive');
+ assert.equal(report.tasks.find(row=>row.sourceKind==='task').displayColor,'warning');
+ assert.match(renderAcademicTaskSummary(report),/data-category-color="positive"/);
+ assert.match(renderAcademicTaskSummary(report),/data-category-color="warning"/);
+ assert.ok(!JSON.stringify(report).includes(s.f.task.id));
+ const invalid=structuredClone(report);
+ invalid.tasks[0].displayColor='invalid';
+ assert.throws(()=>verifyAcademicTaskSummary(invalid,{now,sourceKind:report.sourceKind,title:report.title,academicStatus:report.academicStatus}));
+});

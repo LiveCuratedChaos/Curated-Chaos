@@ -1707,7 +1707,9 @@ test('R24 pasted email excerpt requires approval before a private task is saved'
  await mail.getByRole('button',{name:'Prepare task draft',exact:true}).click();
  const form=page.locator('#private-task-create-form');
  await expect(form.locator('[name="create-title"]')).toHaveValue(title);
- await expect(form.locator('[name="create-description"]')).toHaveValue(excerpt);
+ await expect(form.locator('[name="create-description"]')).toHaveValue(
+  'Manually pasted email excerpt\n'+excerpt+'\n\nPossible categories: Delivery. Confirm before saving.',
+ );
  await expect(form.locator('[name="create-day"]')).toHaveValue('');
  await form.getByRole('button',{name:'Review new task',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Create this private task?',exact:true})).toBeVisible();
