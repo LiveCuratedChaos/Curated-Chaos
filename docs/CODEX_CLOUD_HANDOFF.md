@@ -1,5 +1,13 @@
 # Curated Chaos development handoff
 
+## R17 profile retention and discovery handoff
+
+Apply `private_brief_history_profile_retention.sql` after both existing Brief snapshot drafts. The trusted storage adapter persists an owner-keyed duration via `setRetention(ownerId, durationMs)`. Pass a positive duration in milliseconds or `null` for indefinite preservation. An absent setting preserves existing snapshots indefinitely until a default is approved. A finite policy hides a non-favorite at the inclusive expiry cutoff on both read and discovery. Explicitly removing favorite status from an expired snapshot immediately hides it. The server-only `runPrivateBriefHistoryCleanup({store, ownerId, asOf})` returns a delete count. A caller supplies one trusted owner and retries with the same timestamp. Cleanup uses the saved policy at execution time and serializes with updates to that policy. There is no active schedule.
+
+Snapshot UI integration contract: use signed-in `POST /auth/workspace/brief-history/list` with `{}` and the workspace session and CSRF headers. The response is `{snapshots:[{snapshotId,day,capturedAt}]}`. The list examines the 50 newest retention-eligible snapshots and omits any with no currently readable source section, so it can return fewer than 50. The same ID opens the existing read endpoint, which rechecks access. An unavailable snapshot can have expired or lost access since discovery. History or a list adapter being disabled makes discovery unavailable. The discovery response contains no counts or owner IDs.
+
+The policy decision still needed is what to do for a profile with no saved selection: preserve indefinitely or use a specified finite default, and if finite, how long. The isolated fixture's two-hour duration is test data. The trusted profile setter and cleanup entry point are ready for integration with the reviewed profile controls and an approved scheduler. No browser-facing retention editor or deployment is part of this checkpoint.
+
 ## R17 protected Brief snapshot retention
 
 The private storage draft adds a favorite flag and an index for owner-scoped cleanup. A trusted per-owner policy supplies a positive duration in milliseconds or explicitly chooses indefinite preservation. Existing callers without a policy retain their current indefinite behavior. At the inclusive cutoff, reads hide expired non-favorites before cleanup runs. Favorites remain readable subject to existing source rules. Removing a favorite from an already expired snapshot makes it immediately eligible for cleanup.

@@ -360,6 +360,7 @@ export function createPrivateSessionHttp({origin,api,briefHistory=null,household
   const briefWeekAction=allowBriefLayout&&allowBriefDates&&path==='/auth/workspace/brief-week';
   const widgetLayoutAction=allowWidgetLayouts&&['read','review','save','cancel',...(allowWidgetSourceAssociations?['source-read']:[]),...(allowWidgetLayoutHistory?['history-list','history-read']:[])].some(action=>path==='/auth/workspace/widget-layout/'+action);
   const briefHistoryAction=briefHistory!==null&&(path==='/auth/workspace/brief-history/read'||
+   typeof briefHistory.store.list==='function'&&path==='/auth/workspace/brief-history/list'||
    briefLayouts&&typeof briefHistory.store.insert==='function'&&path==='/auth/workspace/brief-history/capture');
   const briefLayoutAction=allowBriefLayout&&['read','review','save','cancel'].some(action=>path==='/auth/workspace/brief-layout/'+action);
   const convergencePreviewAction=allowConvergencePreview&&path==='/auth/workspace/convergence/preview';
@@ -620,6 +621,16 @@ export function createPrivateSessionHttp({origin,api,briefHistory=null,household
      }finally{
       if(c.recordChanging===marker)c.recordChanging=false;
      }
+     return true;
+    }
+    if(path.endsWith('/list')){
+     await body(req,[]);
+     if(!current())throw Error();
+     const snapshots=await sessions.readWithAccess(c.sessionId,actor=>createPrivateBriefHistory({
+      store:briefHistory.store,now,canRead:(_owner,section)=>briefHistory.canRead(actor,section)
+     }).list(actor.ownerId));
+     if(!current())throw Error();
+     send(res,200,{snapshots});
      return true;
     }
     const {snapshotId}=await body(req,['snapshotId']);

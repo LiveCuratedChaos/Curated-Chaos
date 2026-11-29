@@ -44,6 +44,7 @@ test('embedded PostgreSQL stores snapshots across service instances and denies d
  t.after(() => db.close());
  await db.exec(await readFile(new URL('../supabase/drafts/private_brief_history.sql', import.meta.url), 'utf8'));
  await db.exec(await readFile(new URL('../supabase/drafts/private_brief_history_retention.sql', import.meta.url), 'utf8'));
+ await db.exec(await readFile(new URL('../supabase/drafts/private_brief_history_profile_retention.sql', import.meta.url), 'utf8'));
  const {a:owner, b:other, sa:session} = identities;
  const day = '2026-11-28';
  const now = () => Date.parse(day + 'T18:00:00Z');
@@ -75,6 +76,12 @@ test('signed-in snapshot reads use the session owner and recheck source visibili
  let unlocked = true;
  const fixtureBriefHistory = {
   store:{
+   async list(owner) {
+    return [
+     {...await this.read(owner, id), snapshotId:id},
+     {...await this.read(owner, id), ownerId:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', snapshotId:id}
+    ];
+   },
    async read(owner, snapshotId) {
     capturedOwner ??= owner;
     assert.equal(owner, capturedOwner);
@@ -94,13 +101,19 @@ test('signed-in snapshot reads use the session owner and recheck source visibili
  assert.equal(opened.status, 200);
  assert.deepEqual(opened.data.snapshot.counts, {dueTasks:2});
  assert.equal(Object.hasOwn(opened.data.snapshot, 'ownerId'), false);
+ assert.deepEqual((await call('brief-history/list', {})).data, {
+  snapshots:[{snapshotId:id, day:'2026-11-17', capturedAt:'2026-11-17T12:00:00.000Z'}]
+ });
+ assert.equal((await call('brief-history/list', {ownerId:id})).status, 409);
  unlocked = false;
+ assert.deepEqual((await call('brief-history/list', {})).data, {snapshots:[]});
  assert.deepEqual((await call('brief-history/read', {snapshotId:id})).data, {available:false});
  assert.equal((await call('brief-history/read', {snapshotId:id, ownerId:id})).status, 409);
  assert.equal((await call('logout', {})).status, 200);
  assert.ok([401,403].includes((await call('brief-history/read', {snapshotId:id})).status));
  const disabled = await projectWorkspaceHttp(t, scope);
  assert.equal((await disabled.call('brief-history/read', {snapshotId:id})).status, 404);
+ assert.equal((await disabled.call('brief-history/list', {})).status, 404);
 });
 
 test('approved signed-in capture uses saved layout and server records, then reopens the snapshot', async t => {
@@ -192,8 +205,11 @@ test('PostgreSQL retention protects favorites and other owners across expiry, ro
   [owner, day, capturedAt, '{"dueTasks":1}']
  );
  await db.exec(await readFile(new URL('../supabase/drafts/private_brief_history_retention.sql', import.meta.url), 'utf8'));
- const options = {query, now:() => clock, retentionForOwner:id => id === owner ? duration : null};
+ await db.exec(await readFile(new URL('../supabase/drafts/private_brief_history_profile_retention.sql', import.meta.url), 'utf8'));
+ const options = {query, now:() => clock};
  const store = createPrivateBriefHistoryStore(options);
+ await store.setRetention(owner, duration);
+ await store.setRetention(other, null);
  const snapshot = {day, capturedAt, counts:{dueTasks:1}};
  const favorite = await store.insert(owner, snapshot);
  const foreign = await store.insert(other, snapshot);
@@ -211,13 +227,22 @@ test('PostgreSQL retention protects favorites and other owners across expiry, ro
  assert.ok(await store.read(owner, fresh));
  assert.ok(await store.read(other, foreign));
  assert.equal(await store.cleanupExpired(other), 0);
- await assert.rejects(createPrivateBriefHistoryStore({...options, retentionForOwner:() => undefined})
-  .cleanupExpired(owner), TypeError);
+ await assert.rejects(store.setRetention(owner, undefined), TypeError);
+ const {runPrivateBriefHistoryCleanup} = await import('../server/private-brief-history-cleanup.mjs');
+ const run = (selectedStore = store) => runPrivateBriefHistoryCleanup({store:selectedStore, ownerId:owner, asOf:clock});
+ assert.deepEqual(new Set((await store.list(owner)).map(row => row.snapshotId)), new Set([favorite, fresh]));
+ assert.deepEqual((await store.list(other)).map(row => row.snapshotId), [foreign]);
+ await assert.rejects(store.cleanupExpired(owner, clock + 1), TypeError);
 
  await actor(db, owner, session);
  await assert.rejects(query('update cc_private.brief_snapshots set favorited = true'), {code:'42501'});
+ await assert.rejects(store.setRetention(owner, null), {code:'42501'});
  await assert.rejects(store.cleanupExpired(owner), {code:'42501'});
  await administrator(db);
+ await store.setRetention(owner, null);
+ assert.ok(await store.read(owner, legacy.id));
+ assert.equal(await store.cleanupExpired(owner), 0);
+ await store.setRetention(owner, duration);
  await db.exec('begin');
  assert.equal(await store.cleanupExpired(owner, clock), 1);
  await db.exec('rollback');
@@ -226,13 +251,14 @@ test('PostgreSQL retention protects favorites and other owners across expiry, ro
   await query(...args);
   throw Error('Fictional cleanup reply lost');
  }});
- await assert.rejects(lostReply.cleanupExpired(owner, clock), /reply lost/);
- assert.equal(await store.cleanupExpired(owner, clock), 0);
+ await assert.rejects(run(lostReply), /reply lost/);
+ assert.deepEqual(await run(), {deletedCount:0});
  const {rows} = await query('select id from cc_private.brief_snapshots');
  assert.deepEqual(new Set(rows.map(row => row.id)), new Set([favorite, fresh, foreign]));
 
  assert.equal(await store.setFavorite(owner, favorite, false), true);
  assert.equal(await store.read(owner, favorite), null);
+ assert.deepEqual((await store.list(owner)).map(row => row.snapshotId), [fresh]);
  assert.equal(await store.cleanupExpired(owner, clock), 1);
  assert.equal(await store.cleanupExpired(owner, clock), 0);
 });

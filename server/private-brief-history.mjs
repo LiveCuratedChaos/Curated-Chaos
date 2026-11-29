@@ -35,5 +35,18 @@ export function createPrivateBriefHistory({store, canRead, now = Date.now}) {
   }
   return {day:row.day, capturedAt:row.capturedAt, counts};
  }
- return {capture, read};
+ async function list(ownerId) {
+  const snapshots = [];
+  for (const row of await store.list(ownerId)) {
+   if (row.ownerId !== ownerId || !validDay(row.day) || Date.parse(row.capturedAt) > now()) continue;
+   for (const id of sections) {
+    if (Object.hasOwn(row.counts, id) && await canRead(ownerId, id) === true) {
+     snapshots.push({snapshotId:row.snapshotId, day:row.day, capturedAt:row.capturedAt});
+     break;
+    }
+   }
+  }
+  return snapshots;
+ }
+ return {capture, read, list};
 }
