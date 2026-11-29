@@ -1400,3 +1400,22 @@ from `9885af3`. All 523 focused tests passed on combined code
 `aa0c0e3`. The morning scheduler still needs the trusted host's
 authorization and source-revision wiring. The native snapshot cases
 and final enabled-account workflow remain open.
+
+### R17–R19 worker intake
+
+- R17: Sam reported all four enabled snapshot Chromium cases passed.
+  Worker checkpoint `e0889f4` records those desktop and mobile results
+  and the two earlier disabled cases. Local snapshot browser acceptance
+  is complete. Trusted scheduler host wiring and final enabled-account
+  acceptance remain open.
+- R18: Integrated Groceries, Cleaning and Deliveries widgets through
+  worker checkpoint `5d08f59`. The combined code uses the existing
+  Household lock resolver and clears Home widget sources on relock.
+  Two native Groceries browser cases passed on worker revision
+  `3b923f5`. Cleaning and Deliveries browser acceptance remains open.
+- R19: Integrated editable relative dates for event, grocery and
+  routine Quick Add, approved routine categories and fictional
+  dictation coverage through `4799af7`. Browser and physical microphone
+  acceptance remain open.
+
+All 544 focused checks passed on combined code `3c84a71`.

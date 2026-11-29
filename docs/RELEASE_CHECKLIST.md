@@ -1329,3 +1329,8 @@ R17 now includes the approved 90-day snapshot retention default and
 isolated PostgreSQL morning summary persistence. All 523 combined
 focused checks passed. Native snapshot browser acceptance, trusted
 scheduler host wiring and final enabled-account acceptance remain open.
+
+R17 enabled and disabled snapshot browser acceptance passed locally.
+Trusted scheduler host wiring and final enabled-account acceptance
+remain open. The latest [worker intake](CODEX_CLOUD_HANDOFF.md#r17r19-worker-intake)
+records the R18 Home widgets and R19 Quick Add changes and checks.
