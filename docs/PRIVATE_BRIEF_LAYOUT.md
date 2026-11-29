@@ -143,3 +143,19 @@ Native Mac Terminal acceptance with fictional data:
 - All four enabled cases subsequently passed on that fixed revision (3.5 s).
   Desktop and mobile verified approved capture and reopening, access loss,
   interrupted capture, and continued access to the current Brief.
+
+### Closed-app morning summary host
+
+The morning host runs against an explicitly supplied trusted PostgreSQL
+transaction and current access reader. The reader must lock or transactionally
+verify the account's grant for the full private core inventory and return its
+revision. Missing grants, missing saved opt-in and layouts without eligible
+expanded sections skip the run. The host derives the revision from the grant,
+saved layout and current private task, event and note versions. The signed-in
+read uses the same host and returns no saved result after revocation or a
+revision change. Explicit historical capture uses its separate workflow.
+
+The embedded PostgreSQL rehearsal runs at 7 a.m. Eastern before any sign-in.
+It reopens the persisted result through the fictional signed-in Brief and
+verifies withdrawal after source changes, opt-out and revocation. Connecting an
+approved runtime job and its account-grant reader remains a deployment step.
