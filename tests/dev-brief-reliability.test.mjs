@@ -1,3 +1,4 @@
+import {categoryColorFor} from '../src/private-category-colors.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -15,7 +16,7 @@ const owner='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 function screen(){
  const listeners={},root={addEventListener:(name,fn)=>listeners[name]=fn};
  const source=readFileSync(new URL('../src/dev-brief.mjs',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').split('// M1G: best-effort')[0];
- const context=vm.createContext({reviewAutomationSuggestion,dayString,e:escapeHtml,...intelligence,...brief,...preferences,...decisions,lifeSuggestions,normalizeFictionalLife,emailSuggestions,normalizeFictionalEmails,cloudFreshness,document:{getElementById:()=>root,body:{dataset:{}}},window:{},sessionStorage:{removeItem(){},setItem(){}},FormData:class{constructor(form){this.values=form.values;}get(key){return this.values[key];}entries(){return Object.entries(this.values);}},Date});
+ const context=vm.createContext({categoryColorFor,reviewAutomationSuggestion,dayString,e:escapeHtml,...intelligence,...brief,...preferences,...decisions,lifeSuggestions,normalizeFictionalLife,emailSuggestions,normalizeFictionalEmails,cloudFreshness,document:{getElementById:()=>root,body:{dataset:{}}},window:{},sessionStorage:{removeItem(){},setItem(){}},FormData:class{constructor(form){this.values=form.values;}get(key){return this.values[key];}entries(){return Object.entries(this.values);}},Date});
  vm.runInContext(source,context);vm.runInContext(`render=()=>{};user={id:'${owner}'};session={};auth={get:()=>session,getAccessToken:async()=>'fixture'};api={listBriefRecords:async()=>[],listSuggestionDecisions:async()=>[],listFictionalEmails:async()=>[],listFictionalLife:async()=>[],listBriefPreferences:async()=>[]};lastSuccessAt=Date.now();`,context);
  return{context,listeners};
 }
@@ -76,4 +77,14 @@ test('suggestion review shows escaped uncertainty and is hidden when suggestions
  assert.match(render(),/Verify &lt;original&gt; details/);
  vm.runInContext("preferences={...preferences,automationMode:'disabled'}",s.context);
  assert.equal(render(),'');
+});
+
+test('automation suggestions inherit the destination section color without borrowing the source override',async()=>{
+ const s=screen();
+ await openReview(s);
+ vm.runInContext("preferences={...preferences,categoryColors:{sections:{School:'positive'},items:{[suggestion.emailId]:'warning'}}};selections={...preferences.sources}",s.context);
+ const review=vm.runInContext('renderReviewModal({suggestions:[suggestion]})',s.context);
+ assert.match(review,/data-category-color="positive"/);
+ assert.doesNotMatch(review,/data-category-color="warning"/);
+ assert.match(review,/Approve & save private task/);
 });

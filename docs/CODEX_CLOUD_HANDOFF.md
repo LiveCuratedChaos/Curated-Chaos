@@ -1757,3 +1757,14 @@ the R25 Plaid Sandbox CLI entry-point fix for symlinked paths (`8621ff6`).
 The prior no-output command is not evidence of live Sandbox verification.
 All 44 focused tests passed. GitHub and the other checked workers had no
 new checkpoints in this pull.
+
+### Worker pull after the Sandbox CLI fix
+
+Integrated automation preview color inheritance (`5428484`), signed-in
+Calendar filter coverage (`67accb6`), Gmail reveal and revocation handling
+(`3f8f928`, `9ff09dc`), and Chase selected-account repeat-read verification
+(`c1b5279`). All 36 focused tests passed on the combined checkout.
+
+The R25 worker reported successful fictional Plaid Sandbox revocation
+(`9f9952d`) and selected-account repeat reads (`1bff8e0`). Both runs
+removed their temporary Items. No live bank was connected or database written.

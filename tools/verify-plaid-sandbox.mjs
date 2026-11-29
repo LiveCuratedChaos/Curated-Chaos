@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {randomUUID} from 'node:crypto';
 import {loadPlaidSandboxConfig,validatePlaidSandboxConfig} from '../server/plaid-sandbox-config.mjs';
 import {createPlaidChaseRead} from '../server/plaid-chase-read.mjs';
-export async function verifyPlaidSandbox(configuration,{fetcher=fetch,verifyRevocation=false,now=()=>Date.now(),wait=ms=>new Promise(r=>setTimeout(r,ms))}={}){
+export async function verifyPlaidSandbox(configuration,{fetcher=fetch,verifyRevocation=false,verifyRefresh=false,now=()=>Date.now(),wait=ms=>new Promise(r=>setTimeout(r,ms))}={}){
  const config=validatePlaidSandboxConfig(configuration),paths=new Set(['/sandbox/public_token/create','/item/public_token/exchange','/accounts/get','/transactions/get','/item/remove']);
  async function request(path,body){
   if(!paths.has(path))throw Error('Sandbox endpoint not approved.');
@@ -33,6 +33,13 @@ export async function verifyPlaidSandbox(configuration,{fetcher=fetch,verifyRevo
   const transactions=await adapter.transactions(input);
   readAfterRemoval=()=>adapter.accounts(input);
   result={verified:true,environment:'sandbox',fictional:true,accountCount:accounts.accounts.length,transactionCount:transactions.transactions.length,readOnlyProducts:['transactions'],liveBankConnected:false,databaseWritten:false};
+  if(verifyRefresh){
+   const refreshed=await adapter.accounts(input);
+   if(refreshed.accounts.length!==accounts.accounts.length||refreshed.accounts.some((row,index)=>
+     row.accountId!==accounts.accounts[index].accountId||row.key!==accounts.accounts[index].key))
+    throw Error('The selected Sandbox account changed during refresh.');
+   result.selectedAccountRefreshVerified=true;
+  }
  }finally{await request('/item/remove',{access_token:accessToken});}
  if(verifyRevocation){
   let outcome;
@@ -45,7 +52,7 @@ export async function verifyPlaidSandbox(configuration,{fetcher=fetch,verifyRevo
 }
 if(process.argv[1]&&realpathSync(process.argv[1])===realpathSync(fileURLToPath(import.meta.url))){
  if(process.argv.includes('--allow-sandbox-requests')){
-  try{const result=await verifyPlaidSandbox(await loadPlaidSandboxConfig(process.cwd()),{verifyRevocation:process.argv.includes('--verify-revocation')});console.log(JSON.stringify(result));console.log('Fictional Sandbox test completed and temporary Item removed. No account details, amounts, secrets or tokens printed.');}
+  try{const result=await verifyPlaidSandbox(await loadPlaidSandboxConfig(process.cwd()),{verifyRevocation:process.argv.includes('--verify-revocation'),verifyRefresh:process.argv.includes('--verify-refresh')});console.log(JSON.stringify(result));console.log('Fictional Sandbox test completed and temporary Item removed. No account details, amounts, secrets or tokens printed.');}
   catch{console.error('Sandbox verification STOPPED. Credentials and source contents are not printed. A temporary fictional Sandbox Item may require cleanup; do not connect a live bank to troubleshoot.');process.exitCode=1;}
  }else{console.log('PLAN ONLY — no credentials read, no network requests, no database writes.');console.log('After explicit approval, --allow-sandbox-requests reads the private Sandbox-only configuration, creates one temporary fictional Chase Item, reads selected-account cached balances/transactions, and removes that temporary Item. No live Chase account, production request, paid service or app database write.');}
 }

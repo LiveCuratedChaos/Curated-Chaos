@@ -50,3 +50,13 @@ test('the Sandbox CLI runs its offline plan when invoked through a symlink', asy
  await symlink(fileURLToPath(new URL('../tools/verify-plaid-sandbox.mjs',import.meta.url)),entry);
  assert.match(execFileSync(process.execPath,[entry],{cwd:root,encoding:'utf8'}),/PLAN ONLY/);
 });
+
+test('Sandbox refresh verifies the same selected account before cleanup', async () => {
+ const f=fixture();
+ const result=await verifyPlaidSandbox(config,{fetcher:f.fetcher,verifyRefresh:true});
+ assert.equal(result.selectedAccountRefreshVerified,true);
+ assert.equal(f.calls.at(-1).path,'/item/remove');
+ const selectedReads=f.calls.filter(call=>call.path==='/accounts/get'&&call.body.options);
+ assert.equal(selectedReads.length,2);
+ assert.deepEqual(selectedReads[0].body.options,selectedReads[1].body.options);
+});

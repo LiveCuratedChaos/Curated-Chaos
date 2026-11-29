@@ -6,8 +6,24 @@ test('email content preview CLI stays offline unless exact one-message scope is 
  const args=['--allow-one-gmail-text-preview','--project=fngauurauwvbawlfzbbe','--saved-count=9','--messages=1','--start=2026-11-01','--end=2026-11-08'];assert.equal(validateGmailTextArguments(args).messages,1);for(const bad of [args.filter(a=>!a.startsWith('--project=')),args.map(a=>a==='--messages=1'?'--messages=2':a),[...args,'--attachments=true'],args.map(a=>a.startsWith('--start=')?'--start=2026-02-30':a)])assert.throws(()=>validateGmailTextArguments(bad));
 });
 test('private text server requires a one-use launch cookie, matching host and active session; expiry clears access',async t=>{
- let clock=1000,active=true,consumed=0;const server=makeGmailTextPreviewServer({root,preview:{text:'PRIVATE FICTIONAL BODY',plainTextAvailable:true},expiresAt:100000,confirmSession:async()=>active,ticket:'fictional-once',consumeTicket:async()=>consumed++,now:()=>clock});await new Promise(yes=>server.listen(0,'127.0.0.1',yes));t.after(()=>new Promise(yes=>server.close(yes)));const port=server.address().port;
+ let clock=1000,active=true,consumed=0;const server=makeGmailTextPreviewServer({root,preview:{text:'PRIVATE FICTIONAL BODY',plainTextAvailable:true},expiresAt:100000,confirmCurrent:async()=>active,ticket:'fictional-once',consumeTicket:async()=>consumed++,now:()=>clock});await new Promise(yes=>server.listen(0,'127.0.0.1',yes));t.after(()=>new Promise(yes=>server.close(yes)));const port=server.address().port;
  assert.equal((await call(port,'/auth/email-text/data')).status,401);assert.equal((await call(port,'/start/fictional-once',{host:'attacker.test'})).status,403);assert.equal((await call(port,'/auth/email-text/data',{},'POST')).status,403);
- const launch=await call(port,'/start/fictional-once');assert.equal(launch.status,303);assert.equal(consumed,1);assert.match(launch.headers['set-cookie'][0],/HttpOnly; SameSite=Strict/);assert.equal((await call(port,'/start/fictional-once')).status,401);const cookie=launch.headers['set-cookie'][0].split(';')[0];const data=await call(port,'/auth/email-text/data',{cookie});assert.equal(data.status,200);assert.equal(data.headers['cache-control'],'no-store');assert.match(data.body,/PRIVATE FICTIONAL BODY/);
- active=false;assert.equal((await call(port,'/auth/email-text/data',{cookie})).status,401);active=true;clock=100001;assert.equal((await call(port,'/auth/email-text/data',{cookie})).status,401);
+ const launch=await call(port,'/start/fictional-once');assert.equal(launch.status,303);assert.equal(consumed,1);assert.match(launch.headers['set-cookie'][0],/HttpOnly; SameSite=Strict/);assert.equal((await call(port,'/start/fictional-once')).status,401);const cookie=launch.headers['set-cookie'][0].split(';')[0];const data=await call(port,'/auth/email-text/data',{cookie});assert.equal(data.status,200);assert.equal(data.headers['cache-control'],'no-store');assert.doesNotMatch(data.body,/PRIVATE FICTIONAL BODY/);assert.match((await call(port,'/auth/email-text/text',{cookie})).body,/PRIVATE FICTIONAL BODY/);
+ active=false;assert.equal((await call(port,'/auth/email-text/text',{cookie})).status,401);active=true;assert.equal((await call(port,'/auth/email-text/data',{cookie})).status,401);clock=100001;assert.equal((await call(port,'/auth/email-text/data',{cookie})).status,401);
+});
+
+test('an authorized launch refuses a revoked grant and erases the fictional preview',async t=>{
+ let checks=0;
+ const server=makeGmailTextPreviewServer({root,preview:{text:'Fictional body'},expiresAt:100000,now:()=>1000,ticket:'fictional-revoked',consumeTicket:async()=>{},confirmCurrent:async()=>{
+  if(++checks===1)throw Error('Grant revoked');
+  return true;
+ }});
+ await new Promise((yes,no)=>{server.once('error',no);server.listen(0,'127.0.0.1',yes);});
+ t.after(()=>new Promise(yes=>server.close(yes)));
+ const port=server.address().port;
+ const launch=await call(port,'/start/fictional-revoked');
+ assert.equal(launch.status,401);
+ assert.equal(launch.headers['set-cookie'],undefined);
+ assert.equal((await call(port,'/start/fictional-revoked')).status,401);
+ assert.equal(checks,1);
 });

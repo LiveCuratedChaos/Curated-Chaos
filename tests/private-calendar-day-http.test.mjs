@@ -1,13 +1,31 @@
 // Fictional in-process HTTP acceptance; no listeners, configuration or providers.
 import test from 'node:test';import assert from 'node:assert/strict';
+import {createDevApi} from '../src/dev-api.mjs';
 import {createPrivateSessionHttp} from '../server/private-workspace-session-http.mjs';
 const owner='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',other='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',now=Date.parse('2026-11-17T12:00:00Z'),origin='http://127.0.0.1:5312';
 const id=n=>'11111111-1111-4111-a111-'+String(n).padStart(12,'0');
 const row=n=>({id:id(n),owner_id:owner,household_id:null,visibility:'private',section:'Calendar',item_type:'event',version:1,created_at:'2026-11-01T12:00:00Z',updated_at:'2026-11-02T12:00:00Z',deleted_at:null,payload:{fictional:true,title:'Fictional event '+String(n).padStart(2,'0'),day:'2026-11-17',time:'10:00',description:'PRIVATE_DESCRIPTION',location:'PRIVATE_LOCATION'}});
 const controls={day:'2026-11-17',query:'',offset:0};
-async function setup(t,{enabled=true,signed=true}={}){
+async function setup(t,{enabled=true,signed=true,projectStorage=false}={}){
  const state={active:true,reads:0,selected:0,writes:0,rows:[row(1)]};
  const api={signIn:async()=>({accessToken:'FICTIONAL_ACCESS_TOKEN',refreshToken:'FICTIONAL_REFRESH_TOKEN',expiresAt:now+3600000}),getUser:async()=>({id:owner,email:'demo@example.test'}),isSessionActive:async()=>state.active,signOutLocal:async()=>{},refreshSession:async()=>{throw Error('Unexpected refresh');},listPrivateBriefRecords:async()=>{state.reads++;return structuredClone(state.rows);},getPrivateEvent:async(_token,selected,who)=>{assert.equal(who,owner);state.selected++;return structuredClone(state.rows.filter(r=>r.id===selected));},addFictionalEvent:async()=>{state.writes++;throw Error('Unexpected insert');},updatePrivateEvent:async()=>{state.writes++;throw Error('Unexpected write');}};
+ if(projectStorage){
+  const projectRef='devproject12345';
+  const storage=createDevApi({
+   supabaseUrl:'https://'+projectRef+'.supabase.co',projectRef,publishableKey:'sb_publishable_fictional',
+  },async url=>{
+   state.reads++;
+   const params=new URL(url).searchParams,columns=params.get('select').split(',');
+   assert.equal(params.get('owner_id'),'eq.'+owner);
+   assert.equal(params.get('visibility'),'eq.private');
+   const rows=state.rows.map(record=>Object.fromEntries(columns.map(column=>{
+    const [name,expression]=column.split(':');
+    return [name,expression?.startsWith('payload->')?record.payload[expression.slice(9)]:record[name]];
+   })));
+   return {ok:true,text:async()=>JSON.stringify(rows)};
+  },{includeAllDay:true});
+  api.listPrivateBriefRecords=storage.listPrivateBriefRecords;
+ }
  const router=createPrivateSessionHttp({origin,api,now:()=>now,allowBriefRead:true,allowSearch:true,allowSearchDates:true,allowEventCreate:true,allowEventEdit:true,allowEventDetails:true,allowCalendarWorkspace:true,allowCalendarDayRead:enabled});t.after(()=>router.dispose());let cookie='',csrf='';
  async function call(path,body,extra={},method=body===undefined?'GET':'POST'){
   const req={url:'/auth/workspace/'+path,method,headers:{host:'127.0.0.1:5312',origin,cookie,'content-type':'application/json','x-cc-request':'workspace-session','x-cc-csrf':csrf,...extra},async *[Symbol.asyncIterator](){yield JSON.stringify(body);}},res={writeHead(status,headers){this.status=status;this.headers=headers;return this;},end(body){this.body=body;}};
@@ -64,16 +82,17 @@ test('a new parent Calendar query retires its earlier day-detail capabilities',a
 });
 
 test('filtered month and day agree across pages with manual, saved and all-day events on the same date',async t=>{
- const s=await setup(t);
- const manual=n=>({...row(n),origin:'PRIVATE_COOKIE_EVENT_CREATE',payload:{...row(n).payload,calendarCategory:'Work Shift'}});
+ const s=await setup(t,{projectStorage:true});
+ const manual=n=>({...row(n),origin:'PRIVATE_COOKIE_EVENT_CREATE',payload:{...row(n).payload,calendarCategory:'Appointments'}});
  const otherCategory=manual(62),allDay=manual(63),differentTitle=manual(64);
  otherCategory.payload.calendarCategory='Appointment';
  Object.assign(allDay.payload,{time:'00:00',all_day:true});
  differentTitle.payload.title='Some other title';
  s.state.rows=[...Array.from({length:51},(_,i)=>manual(i+1)),{...manual(61),origin:'google_readonly'},otherCategory,allDay,differentTitle];
- const filters={query:'Fictional',eventKind:'timed',eventSource:'manual',eventCategory:'Work Shift'};
+ const filters={query:'Fictional',eventKind:'timed',eventSource:'manual',eventCategory:'Appointments'};
  const month=await s.call('calendar',{...filters,type:'event',section:'Calendar',status:'all',dateFrom:controls.day,dateTo:controls.day});
  assert.equal(month.status,200);assert.equal(month.data.matchCount,51);
+ assert.doesNotMatch(month.text,/PRIVATE_COOKIE_EVENT_CREATE|PRIVATE_DESCRIPTION|PRIVATE_LOCATION/);
  const first=await s.list(filters);assert.equal(first.status,200);assert.equal(first.data.matchCount,51);
  assert.deepEqual(first.data.events.map(r=>r.title),month.data.results.map(r=>r.title));
  const next=await s.list({...filters,offset:50});assert.equal(next.status,200);
