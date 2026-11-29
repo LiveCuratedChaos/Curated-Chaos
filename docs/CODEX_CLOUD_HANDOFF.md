@@ -1539,3 +1539,10 @@ showed the current Brief without the morning summary. This closes
 the hosted generation, reopen and revocation acceptance checks.
 The disposable Cron job removed itself. Recurring release scheduling
 and production rollout remain separate.
+
+R17 is closed in the active release checklist based on the local,
+isolated, and hosted staging acceptance evidence. Final staging
+catalog verification found zero active R17 Cron jobs and confirmed
+the fictional account's grant remains revoked. The dated effort
+audit remains historical. Recurring production scheduling belongs
+to release rollout.
