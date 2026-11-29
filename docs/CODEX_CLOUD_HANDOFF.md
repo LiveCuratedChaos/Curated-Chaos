@@ -1726,3 +1726,18 @@ recorded desktop and mobile Mac Chromium passes in `3c41707`. All 31
 focused tests passed on the combined checkout, and Playwright discovered both
 R24 cases. GitHub returned no new refs. No new R22 or R53 checkpoint was
 found in the checked local worker locations or bundles.
+
+### Shared R21 chat reconciliation
+
+The shared Complete R21 Status chat reported `cac3667`. The local bundle
+also contained its follow-ups `e499cdc` and `48aa2e5`. Integrated all three.
+Calendar filters distinguish saved Google and Mac provenance and preserve
+the broad Saved calendar shortcuts. Identical schedule actions have distinct
+accessible labels. The shared controller and pasted email bindings were
+both retained when resolving the import conflict.
+
+The combined focused suite passed 399 of 399 on rerun. Its first run had
+one Daily Brief refresh-notice failure. The worker's browser run was blocked
+before test execution. R21 remains Partial for provider-store reads,
+destination selection, authorized external sync and deduplication, Household
+grant filtering, and browser and physical-device acceptance.

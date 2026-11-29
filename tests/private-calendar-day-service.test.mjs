@@ -44,17 +44,21 @@ test('invalid day requests and expired capabilities stop before inventory or det
 test('same-title and same-time events remain distinct original selections across calendar sources',async t=>{
  const manual={...event(1,{title:'Fictional meeting',location:'Manual location'}),origin:'PRIVATE_COOKIE_EVENT_CREATE'};
  const saved={...event(2,{title:'Fictional meeting',location:'Saved location'}),origin:'google_readonly'};
- const f=fixture(t,{rows:[manual,saved]});
+ const mac={...event(3,{title:'Fictional meeting',location:'Mac location'}),origin:'mac_calendar_import'};
+ const f=fixture(t,{rows:[manual,saved,mac]});
  const both=await f.list({day,query:'Fictional meeting'});
- assert.equal(both.matchCount,2);
- assert.deepEqual(both.events.map(row=>row.eventSource).sort(),['Manual calendar','Saved calendar']);
- assert.notEqual(both.events[0].eventReadToken,both.events[1].eventReadToken);
+ assert.equal(both.matchCount,3);
+ assert.deepEqual(both.events.map(row=>row.eventSource).sort(),['Google Calendar','Mac Calendar','Manual calendar']);
+ assert.equal(new Set(both.events.map(row=>row.eventReadToken)).size,3);
  const originalDetails=await Promise.all(both.events.map(row=>f.service.read('ctx',f.actor,row.eventReadToken)));
- assert.deepEqual(originalDetails.map(row=>row.location).sort(),['Manual location','Saved location']);
- for(const [eventSource,location] of [['manual','Manual location'],['saved','Saved location']]){
+ assert.deepEqual(originalDetails.map(row=>row.location).sort(),['Mac location','Manual location','Saved location']);
+ for(const [eventSource,location] of [['manual','Manual location'],['google','Saved location'],['mac','Mac location']]){
   const fields={day,query:'Fictional meeting',eventSource},view=await f.list(fields);
   assert.equal(verifyCalendarDay(view,fields,{now:f.s.now}).matchCount,1);
   assert.equal((await f.service.read('ctx',f.actor,view.events[0].eventReadToken)).location,location);
  }
+ const savedFields={day,eventSource:'saved'};
+ const savedView=await f.list(savedFields);
+ assert.equal(verifyCalendarDay(savedView,savedFields,{now:f.s.now}).matchCount,2);
  assert.equal(f.s.writes,0);
 });

@@ -5,7 +5,7 @@ import {calendarEventSource,calendarEventCategory,calendarFilterDimensions} from
 test('calendar sources use safe provenance labels and never expose origin identifiers',()=>{
  const row={item_type:'event',origin:'PRIVATE_COOKIE_EVENT_CREATE',id:'private-source-row-id',visibility:'private',household_id:null,payload:{}};
  assert.equal(calendarEventSource(row),'Manual calendar');assert.deepEqual(calendarFilterDimensions(row),{source:'Manual calendar',category:'Uncategorized',householdVisible:false});
- row.origin='google_readonly';assert.equal(calendarEventSource(row),'Saved calendar');assert.equal(JSON.stringify(calendarFilterDimensions(row)).includes('google_readonly'),false);
+ row.origin='google_readonly';assert.equal(calendarEventSource(row),'Google Calendar');assert.equal(JSON.stringify(calendarFilterDimensions(row)).includes('google_readonly'),false);
  assert.throws(()=>calendarEventSource({item_type:'task'}),/could not be verified/);
 });
 test('owner-assigned event categories default safely and reject malformed or oversized values',()=>{

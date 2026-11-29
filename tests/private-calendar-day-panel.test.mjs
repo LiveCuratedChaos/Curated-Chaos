@@ -29,14 +29,16 @@ test('an all-day row cannot be verified by a narrow timed-only selected response
 
 test('same-title Calendar originals include their source in the accessible action',async t=>{
  const f=fixture(t);
- f.result.matchCount=2;
+ f.result.matchCount=3;
  f.result.events=[
   {...f.row,eventSource:'Manual calendar',eventCategory:'Work',householdVisible:false},
-  {...f.row,eventReadToken:'s'.repeat(43),eventSource:'Saved calendar',eventCategory:'Work',householdVisible:false},
+  {...f.row,eventReadToken:'s'.repeat(43),eventSource:'Google Calendar',eventCategory:'Work',householdVisible:false},
+  {...f.row,eventReadToken:'u'.repeat(43),eventSource:'Manual calendar',eventCategory:'Work',householdVisible:false},
  ];
  await f.open();
  const html=f.panel.render();
- assert.match(html,/Open schedule event<span class="sr-only">: Fictional appointment · 09:00 · Manual calendar · Work/);
- assert.match(html,/Open schedule event<span class="sr-only">: Fictional appointment · 09:00 · Saved calendar · Work/);
+ assert.match(html,/Open schedule event<span class="sr-only">: Fictional appointment · 09:00 · Manual calendar · Work · Event 1 in schedule/);
+ assert.match(html,/Open schedule event<span class="sr-only">: Fictional appointment · 09:00 · Manual calendar · Work · Event 3 in schedule/);
+ assert.match(html,/Open schedule event<span class="sr-only">: Fictional appointment · 09:00 · Google Calendar · Work<\/span>/);
  assert.equal(f.calls.length,1);
 });
