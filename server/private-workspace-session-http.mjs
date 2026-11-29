@@ -359,7 +359,8 @@ export function createPrivateSessionHttp({origin,api,briefHistory=null,household
   const householdBriefAction=householdBrief&&['/auth/workspace/household-brief/choices','/auth/workspace/household-brief/day'].includes(path);
   const briefWeekAction=allowBriefLayout&&allowBriefDates&&path==='/auth/workspace/brief-week';
   const widgetLayoutAction=allowWidgetLayouts&&['read','review','save','cancel',...(allowWidgetSourceAssociations?['source-read']:[]),...(allowWidgetLayoutHistory?['history-list','history-read']:[])].some(action=>path==='/auth/workspace/widget-layout/'+action);
-  const briefHistoryAction=briefHistory!==null&&path==='/auth/workspace/brief-history/read';
+  const briefHistoryAction=briefHistory!==null&&(path==='/auth/workspace/brief-history/read'||
+   briefLayouts&&typeof briefHistory.store.insert==='function'&&path==='/auth/workspace/brief-history/capture');
   const briefLayoutAction=allowBriefLayout&&['read','review','save','cancel'].some(action=>path==='/auth/workspace/brief-layout/'+action);
   const convergencePreviewAction=allowConvergencePreview&&path==='/auth/workspace/convergence/preview';
   const projectOverviewAction=Boolean(briefProjectReader)&&path==='/auth/workspace/projects/overview';
@@ -589,6 +590,38 @@ export function createPrivateSessionHttp({origin,api,briefHistory=null,household
    const sequence=c.sequence;
    const current=()=>live(c)&&c.sequence===sequence;
    try{
+    if(path.endsWith('/capture')){
+     const {day,approved}=await body(req,['day','approved']);
+     if(approved!==true||typeof day!=='string'||!validDay(day)||!current()||c.recordChanging)throw Error();
+     const marker={};
+     c.recordChanging=marker;
+     let attempted=false;
+     try{
+      const snapshotId=await sessions.writeWithAccess(c.sessionId,()=>current(),async actor=>{
+       const {layout}=await briefLayouts.read(c.id,actor,c.expiresAt);
+       const rows=await api.listPrivateBriefRecords(actor.accessToken,actor.ownerId);
+       if(!current())throw Error();
+       const store={insert(ownerId,snapshot){
+        if(!current())throw Error();
+        attempted=true;
+        return briefHistory.store.insert(ownerId,snapshot);
+       }};
+       const history=createPrivateBriefHistory({
+        store,now,canRead:(_owner,section)=>briefHistory.canRead(actor,section)
+       });
+       return history.capture({ownerId:actor.ownerId,rows,layout,day,allowUndated:allowUndatedTasks});
+      });
+      if(!current())throw Error();
+      send(res,200,snapshotId?{saved:true,snapshotId}:{saved:false});
+     }catch{
+      send(res,attempted?503:409,{error:attempted?
+       'Snapshot save could not be confirmed. Check Brief history before trying again.':
+       'The Brief snapshot could not be captured.'});
+     }finally{
+      if(c.recordChanging===marker)c.recordChanging=false;
+     }
+     return true;
+    }
     const {snapshotId}=await body(req,['snapshotId']);
     if(typeof snapshotId!=='string'||!current()||
        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(snapshotId))throw Error();

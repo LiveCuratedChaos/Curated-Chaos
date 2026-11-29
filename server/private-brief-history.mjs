@@ -8,15 +8,16 @@ const sections = ['dueTasks', 'upcomingTasks', 'undatedTasks', 'completedTasks',
  'eventsToday', 'upcomingEvents', 'notes'];
 
 export function createPrivateBriefHistory({store, canRead, now = Date.now}) {
- async function capture({ownerId, rows, layout, day}) {
+ async function capture({ownerId, rows, layout, day, allowUndated = true}) {
   const visible = validateBriefLayout(layout).sections.filter(section =>
    section.display === 'expanded' && sections.includes(section.id));
   const capturedAt = now();
-  const brief = privateWorkspaceBrief({rows, ownerId, now:capturedAt, selectedDay:day, allowUndated:true});
+  const brief = privateWorkspaceBrief({rows, ownerId, now:capturedAt, selectedDay:day, allowUndated});
   const counts = {};
   for (const {id} of visible) {
-   if (await canRead(ownerId, id) === true) counts[id] = brief.counts[id];
+   if (Number.isSafeInteger(brief.counts[id]) && await canRead(ownerId, id) === true) counts[id] = brief.counts[id];
   }
+  if (Object.keys(counts).length === 0) return null;
   return store.insert(ownerId, {day:brief.day, capturedAt:brief.checkedAt, counts});
  }
 

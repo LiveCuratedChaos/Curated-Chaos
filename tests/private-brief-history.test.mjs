@@ -101,3 +101,34 @@ test('signed-in snapshot reads use the session owner and recheck source visibili
  const disabled = await projectWorkspaceHttp(t, scope);
  assert.equal((await disabled.call('brief-history/read', {snapshotId:id})).status, 404);
 });
+
+test('approved signed-in capture uses saved layout and server records, then reopens the snapshot', async t => {
+ const {projectWorkspaceHttp} = await import('./support/private-workspace-http.mjs');
+ const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+ let saved;
+ let unlocked = true;
+ const {call} = await projectWorkspaceHttp(t, {
+  fixtures:true, previewPort:5316, serveWorkspace:true, allowBriefRead:true, allowBriefLayout:true,
+  fixtureBriefHistory:{
+   store:{
+    async insert(ownerId, snapshot) {saved = {ownerId, ...snapshot}; return id;},
+    async read(ownerId, snapshotId) {return snapshotId === id && saved?.ownerId === ownerId ? saved : null;}
+   },
+   canRead:(_actor, section) => unlocked && section === 'dueTasks'
+  }
+ });
+ const day = (await call('brief')).data.day;
+ assert.equal((await call('brief-history/capture', {day})).status, 409);
+ assert.equal((await call('brief-history/capture', {day, approved:true, counts:{dueTasks:100}})).status, 409);
+ assert.equal(saved, undefined);
+ unlocked = false;
+ assert.deepEqual((await call('brief-history/capture', {day, approved:true})).data, {saved:false});
+ assert.equal(saved, undefined);
+ unlocked = true;
+ const created = await call('brief-history/capture', {day, approved:true});
+ assert.equal(created.status, 200);
+ assert.deepEqual(created.data, {saved:true, snapshotId:id});
+ const opened = await call('brief-history/read', {snapshotId:id});
+ assert.equal(opened.data.snapshot.day, day);
+ assert.deepEqual(opened.data.snapshot.counts, {dueTasks:1});
+});
