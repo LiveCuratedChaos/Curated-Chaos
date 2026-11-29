@@ -982,9 +982,10 @@ test('shared Quick Add reviews a plain grocery and a recurring routine from othe
  await expect(page.locator('#private-task-create-form')).toHaveCount(0);
  await page.goto('/dev-calendar.html');
  await menu.locator('summary').click();await menu.getByRole('button',{name:'Routine',exact:true}).click();
- await page.locator('[name="create-title"]').fill('Fictional monthly routine date: 2028-01-31');
+ await page.locator('[name="create-title"]').fill('Fictional monthly routine date: 2028-01-31 category: School');
  await page.getByRole('button',{name:'Interpret title details',exact:true}).click();
  await expect(page.locator('[name="create-day"]')).toHaveValue('2028-01-31');
+ await expect(page.locator('[name="create-section"]')).toHaveValue('School');
  await page.locator('[name="create-routine-frequency"]').selectOption('monthly');
  await page.getByRole('button',{name:'Review new task',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Create this routine?'})).toBeVisible();

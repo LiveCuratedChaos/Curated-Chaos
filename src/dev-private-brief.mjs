@@ -1,6 +1,6 @@
 import {HOME_TASK_WIDGET_TYPES} from './dev-widget-layout-model.mjs';
 import {createBriefHistoryPanel} from './private-brief-history-panel.mjs';
-import {validDay,validBriefRoutines} from './dev-brief-model.mjs';
+import {TASK_SECTIONS,validDay,validBriefRoutines} from './dev-brief-model.mjs';
 import {createHouseholdBriefPanel} from './private-household-brief-panel.mjs';
 import {createBriefBills} from './private-brief-bills.mjs';
 import {SCHOOL_SEARCH_LABELS,isSchoolSearchType,matchesSchoolSearchType} from './private-school-search-types.mjs';
@@ -765,23 +765,31 @@ dayNoticeVisible=Boolean(user&&data&&!notesWorkspace&&dayChanged());let content=
    ]));
    const hasCategory=fields.has('category'),hasDate=fields.has('date');
    const category=fields.get('category');
+   const routineArea=taskDraft.schedule&&hasCategory
+    ?TASK_SECTIONS.find(area=>area.toLowerCase()===category.toLowerCase().replace(/\s+/g,' '))
+    :undefined;
+   const validCategory=taskDraft.event
+    ?Boolean(category&&category.length<=48&&!/[\u0000-\u001f\u007f]/.test(category))
+    :Boolean(routineArea);
    let day;
    if(hasDate){
     try{day=interpretQuickAddDate(fields.get('date'),{today:newYorkTaskDay(clock()),allowUndated:Boolean(taskDraft.homeGrocery)});}
     catch{day=null;}
    }
    if(!title||!markers.length||fields.size!==markers.length||
-      hasCategory&&(!taskDraft.event||!category||category.length>48||/[\u0000-\u001f\u007f]/.test(category))||
+      hasCategory&&!validCategory||
       hasDate&&!(day===''&&taskDraft.homeGrocery)&&!validDay(day)){
     error=taskDraft.event?'Use one valid date and one category at most, for example Team meeting date: tomorrow category: Work.':
-     'Use one valid date, for example '+(taskDraft.homeGrocery?'Buy milk date: none.':'Water plants date: next Monday.');
+     taskDraft.homeGrocery?'Use one valid date, for example Buy milk date: none.':
+      'Use one valid date and a supported routine category, for example Water plants date: next Monday category: Home.';
     focusTarget='[role="alert"]';
    }else{
     taskDraft.title=title;
-    if(hasCategory)taskDraft.calendarCategory=category;
+    if(hasCategory&&taskDraft.event)taskDraft.calendarCategory=category;
+    if(routineArea)taskDraft.section=routineArea;
     if(hasDate)taskDraft.day=day;
     error='';
-    focusTarget=hasCategory?'[name="create-calendarCategory"]':'[name="create-day"]';
+    focusTarget=routineArea?'[name="create-section"]':hasCategory?'[name="create-calendarCategory"]':'[name="create-day"]';
    }
    render();
    return;
