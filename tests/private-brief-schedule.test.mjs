@@ -1,3 +1,4 @@
+import {setImmediate as dispatchJob} from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {duePrivateBriefSchedule, runPrivateBriefSchedule} from '../server/private-brief-schedule.mjs';
@@ -95,7 +96,7 @@ test('browserless PostgreSQL run persists once, hides stale results and replaces
  assert.equal((await db.query('select * from cc_private.brief_morning')).rows.length, 1);
 });
 
-test('trusted morning host persists from current SQL records before sign-in and withdraws revoked output', async t => {
+test('isolated morning runtime dispatches before sign-in and enforces live grants on reopening', async t => {
  const {readFile} = await import('node:fs/promises');
  const {createIsolatedDevelopmentDatabase, identities} = await import('./fixtures/isolated-development-database.mjs');
  const {createPrivateBriefMorningJob} = await import('../server/private-brief-morning-job.mjs');
@@ -130,11 +131,16 @@ test('trusted morning host persists from current SQL records before sign-in and 
    return rows[0];
   }
  });
- assert.throws(() => openHost().run('unselected'), TypeError);
- assert.equal(await openHost().run(owner), 'skipped');
+ const job = openHost();
+ const dispatch = async ownerId => {
+  await dispatchJob();
+  return job.run(ownerId);
+ };
+ assert.throws(() => job.run('unselected'), TypeError);
+ assert.equal(await dispatch(owner), 'skipped');
  now += 1000;
- assert.deepEqual(await Promise.all([openHost().run(owner),openHost().run(owner)]), ['completed','duplicate']);
- assert.equal(await openHost().run(identities.b), 'skipped');
+ assert.deepEqual(await Promise.all([dispatch(owner),dispatch(owner)]), ['completed','duplicate']);
+ assert.equal(await dispatch(identities.b), 'skipped');
  assert.deepEqual(await openHost().read(owner), {
   generatedAt:new Date(now).toISOString(), counts:{dueTasks:1}
  });
@@ -147,7 +153,7 @@ test('trusted morning host persists from current SQL records before sign-in and 
  };
  const {call} = await projectWorkspaceHttp(t, {fixtures:true, previewPort:5316,
   serveWorkspace:true, allowBriefRead:true, allowBriefLayout:true,
-  fixtureBriefMorning:openHost(), fixtureBriefHistory:{store:historyStore, canRead:readCurrentHistoryAccess}});
+  fixtureBriefMorning:job, fixtureBriefHistory:{store:historyStore, canRead:readCurrentHistoryAccess}});
  assert.equal((await call('status')).data.briefHistoryAvailable, true);
  const initialBrief = await call('brief');
  assert.equal(initialBrief.data.morningGeneratedAt, new Date(now).toISOString());
@@ -184,9 +190,9 @@ test('trusted morning host persists from current SQL records before sign-in and 
  now += 86400000;
  await db.query('update public.cc_records set payload=$2 where id=$1',
   [preference.id,payload({...layout,refresh:{...layout.refresh,morning:false}})]);
- assert.equal(await openHost().run(owner), 'skipped');
+ assert.equal(await dispatch(owner), 'skipped');
  await db.query('update public.cc_records set payload=$2 where id=$1', [preference.id,payload(layout)]);
- assert.equal(await openHost().run(owner), 'completed');
+ assert.equal(await dispatch(owner), 'completed');
  assert.equal((await call('brief')).data.morningGeneratedAt, new Date(now).toISOString());
 
  await db.query("update fictional_morning_grant set allowed=false, revision='2' where owner_id=$1", [owner]);
@@ -198,5 +204,5 @@ test('trusted morning host persists from current SQL records before sign-in and 
  assert.deepEqual((await call('brief-history/read', {snapshotId:retained.snapshotId})).data, {available:false});
  assert.deepEqual((await call('brief-history/list', {})).data, {snapshots:[], more:false});
  now += 86400000;
- assert.equal(await openHost().run(owner), 'skipped');
+ assert.equal(await dispatch(owner), 'skipped');
 });
