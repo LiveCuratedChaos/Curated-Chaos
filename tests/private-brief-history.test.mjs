@@ -43,6 +43,7 @@ test('embedded PostgreSQL stores snapshots across service instances and denies d
  const db = await createIsolatedDevelopmentDatabase();
  t.after(() => db.close());
  await db.exec(await readFile(new URL('../supabase/drafts/private_brief_history.sql', import.meta.url), 'utf8'));
+ await db.exec(await readFile(new URL('../supabase/drafts/private_brief_history_retention.sql', import.meta.url), 'utf8'));
  const {a:owner, b:other, sa:session} = identities;
  const day = '2026-11-28';
  const now = () => Date.parse(day + 'T18:00:00Z');
@@ -169,4 +170,69 @@ test('a pending snapshot capture rejects duplicate requests and cannot insert af
  assert.equal(result.status, 409);
  assert.equal(Object.hasOwn(result.data, 'snapshotId'), false);
  assert.equal(inserts, 0);
+});
+
+test('PostgreSQL retention protects favorites and other owners across expiry, rollback and cleanup retries', async t => {
+ const {readFile} = await import('node:fs/promises');
+ const {actor, administrator, createIsolatedDevelopmentDatabase, identities} =
+  await import('./fixtures/isolated-development-database.mjs');
+ const {createPrivateBriefHistoryStore} = await import('../server/private-brief-history-storage.mjs');
+ const db = await createIsolatedDevelopmentDatabase();
+ t.after(() => db.close());
+ const {a:owner, b:other, sa:session} = identities;
+ const day = '2026-11-28';
+ const capturedAt = day + 'T18:00:00.000Z';
+ const start = Date.parse(capturedAt);
+ const duration = 2 * 60 * 60 * 1000;
+ let clock = start;
+ const query = db.query.bind(db);
+ await db.exec(await readFile(new URL('../supabase/drafts/private_brief_history.sql', import.meta.url), 'utf8'));
+ const {rows:[legacy]} = await query(
+  'insert into cc_private.brief_snapshots (owner_id, brief_day, captured_at, counts) values ($1, $2, $3, $4) returning id',
+  [owner, day, capturedAt, '{"dueTasks":1}']
+ );
+ await db.exec(await readFile(new URL('../supabase/drafts/private_brief_history_retention.sql', import.meta.url), 'utf8'));
+ const options = {query, now:() => clock, retentionForOwner:id => id === owner ? duration : null};
+ const store = createPrivateBriefHistoryStore(options);
+ const snapshot = {day, capturedAt, counts:{dueTasks:1}};
+ const favorite = await store.insert(owner, snapshot);
+ const foreign = await store.insert(other, snapshot);
+ const fresh = await store.insert(owner, {...snapshot, capturedAt:new Date(start + 1).toISOString()});
+ assert.equal(await store.setFavorite(other, favorite, true), false);
+ assert.equal(await store.setFavorite(owner, favorite, true), true);
+ clock = start + duration - 1;
+ assert.ok(await store.read(owner, legacy.id));
+ assert.equal(await store.cleanupExpired(owner), 0);
+ clock++;
+ assert.equal(await store.read(owner, legacy.id), null);
+ assert.equal(await store.setFavorite(owner, legacy.id, true), false);
+ assert.equal(await store.read(owner, foreign), null);
+ assert.ok(await store.read(owner, favorite));
+ assert.ok(await store.read(owner, fresh));
+ assert.ok(await store.read(other, foreign));
+ assert.equal(await store.cleanupExpired(other), 0);
+ await assert.rejects(createPrivateBriefHistoryStore({...options, retentionForOwner:() => undefined})
+  .cleanupExpired(owner), TypeError);
+
+ await actor(db, owner, session);
+ await assert.rejects(query('update cc_private.brief_snapshots set favorited = true'), {code:'42501'});
+ await assert.rejects(store.cleanupExpired(owner), {code:'42501'});
+ await administrator(db);
+ await db.exec('begin');
+ assert.equal(await store.cleanupExpired(owner, clock), 1);
+ await db.exec('rollback');
+
+ const lostReply = createPrivateBriefHistoryStore({...options, async query(...args) {
+  await query(...args);
+  throw Error('Fictional cleanup reply lost');
+ }});
+ await assert.rejects(lostReply.cleanupExpired(owner, clock), /reply lost/);
+ assert.equal(await store.cleanupExpired(owner, clock), 0);
+ const {rows} = await query('select id from cc_private.brief_snapshots');
+ assert.deepEqual(new Set(rows.map(row => row.id)), new Set([favorite, fresh, foreign]));
+
+ assert.equal(await store.setFavorite(owner, favorite, false), true);
+ assert.equal(await store.read(owner, favorite), null);
+ assert.equal(await store.cleanupExpired(owner, clock), 1);
+ assert.equal(await store.cleanupExpired(owner, clock), 0);
 });

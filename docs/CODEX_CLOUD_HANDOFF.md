@@ -1,5 +1,13 @@
 # Curated Chaos development handoff
 
+## R17 protected Brief snapshot retention
+
+The private storage draft adds a favorite flag and an index for owner-scoped cleanup. A trusted per-owner policy supplies a positive duration in milliseconds or explicitly chooses indefinite preservation. Existing callers without a policy retain their current indefinite behavior. At the inclusive cutoff, reads hide expired non-favorites before cleanup runs. Favorites remain readable subject to existing source rules. Removing a favorite from an already expired snapshot makes it immediately eligible for cleanup.
+
+The isolated PostgreSQL rehearsal upgraded an existing fictional snapshot, denied browser-role storage access, verified owner isolation and the exact expiry boundary, and exercised cleanup after rollback and a lost success reply. The two-hour duration was a fixture. The approved blueprint does not specify a finite duration or a default. Profile configuration, a cleanup runner, and release integration remain open. Apply the retention draft after the existing snapshot storage draft. The snapshot discovery and HTTP contracts have no changes in this checkpoint.
+
+Requested base `c25fd63` was unavailable in the local checkouts and on GitHub. This provisional branch starts from `b79767a` and needs reconciliation with the requested base before integration.
+
 ## R17 Brief snapshot capture verification
 
 The signed-in fictional capture regression holds a section access check open, confirms that a concurrent capture returns 409, signs out, and then releases the stale access check. The pending capture returns 409 without a snapshot ID and the store receives no insert. All 517 focused Brief and dashboard checks passed in handler mode, including the embedded PostgreSQL snapshot checks. Snapshot discovery and capture controls in the workspace UI, retention and release integration remain open. Desktop and mobile Chromium verification for the combined Household summary hide and relock cases is tracked separately.
