@@ -19,10 +19,42 @@ export function createQuickAddVoice({Recognition,source,onChange,secure,timeoutM
   if(show){identity=source()?.identity;error=message;}
   onChange();
  }
+ const language={langs:['en-US'],processLocally:true};
  function start(){
   const field=source();
   if(!field||!supported||state!=='idle')return;
-  reset();identity=field.identity;state='listening';const n=generation;
+  reset();identity=field.identity;
+  const n=generation;
+  if(typeof Recognition.available!=='function'){listen(field,n);return;}
+  state='checking';onChange();
+  void checkLanguage(field,n);
+ }
+ async function checkLanguage(field,n){
+  try{
+   const status=await Recognition.available(language);
+   if(!current(n))return;
+   if(status==='available'){listen(field,n);return;}
+   if((status==='downloadable'||status==='downloading')&&typeof Recognition.install==='function'){
+    state='needs-pack';onChange();return;
+   }
+  }catch{}
+  fail(n,'On-device English recognition is unavailable. You can still type your entry.');
+ }
+ async function installLanguage(){
+  if(state!=='needs-pack'||source()?.identity!==identity)return;
+  const n=generation;
+  state='installing';onChange();
+  try{
+   const installed=await Recognition.install(language);
+   if(!current(n))return;
+   if(installed===true){
+    state='idle';error='On-device English is ready. Select Dictate to start.';onChange();return;
+   }
+  }catch{}
+  fail(n,'On-device English could not be installed. You can still type your entry.');
+ }
+ function listen(field,n){
+  state='listening';
   try{
    engine=new Recognition();engine.processLocally=true;
    if(engine.processLocally!==true)throw Error();
@@ -59,13 +91,15 @@ export function createQuickAddVoice({Recognition,source,onChange,secure,timeoutM
   if(!field)return'';
   if(!supported)return'';
   let body='';
-  if(state==='listening')body='<p role="status">Listening on this device…</p><button type="button" class="btn" id="quick-voice-discard">Cancel dictation</button>';
+  if(state==='checking'||state==='installing')body='<p role="status">'+(state==='checking'?'Checking on-device English…':'Installing on-device English…')+'</p>';
+  else if(state==='needs-pack')body='<p>On-device dictation needs the English (US) language pack.</p><button type="button" class="btn" id="quick-voice-install">Install on-device English</button><button type="button" class="btn" id="quick-voice-discard">Cancel dictation</button>';
+  else if(state==='listening')body='<p role="status">Listening on this device…</p><button type="button" class="btn" id="quick-voice-discard">Cancel dictation</button>';
   else if(state==='review')body='<label class="field-label">Review transcript<input name="quick-voice-transcript" maxlength="'+field.limit+'" value="'+e(transcript)+'"></label><button type="button" class="btn" id="quick-voice-use">Use this text</button><button type="button" class="btn" id="quick-voice-discard">Discard transcript</button>';
   else body='<button type="button" class="btn" id="quick-voice-start">Dictate '+e(field.label)+' on this device</button>';
   return '<div aria-label="On-device dictation">'+body+(error?'<p role="alert">'+e(error)+'</p>':'')+'</div>';
  }
  return{render,reset,click(event){
-  for(const [id,action] of [['quick-voice-start',start],['quick-voice-use',use],['quick-voice-discard',()=>{reset();onChange();}]]){
+  for(const [id,action] of [['quick-voice-start',start],['quick-voice-install',installLanguage],['quick-voice-use',use],['quick-voice-discard',()=>{reset();onChange();}]]){
    if(event.target.closest('#'+id)){action();return true;}
   }
   return false;

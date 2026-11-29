@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createQuickAddVoice} from '../src/private-quick-add-voice.mjs';
-function setup({secure=true,local=true}={}){
+function setup({secure=true,local=true,available,install}={}){
  const runs=[];let text='Existing',active=true,identity={};
  class Recognition{
   constructor(){this.abortCount=0;runs.push(this);}
@@ -9,6 +9,8 @@ function setup({secure=true,local=true}={}){
   abort(){this.abortCount++;}
  }
  if(local)Object.defineProperty(Recognition.prototype,'processLocally',{value:false,writable:true});
+ if(available)Recognition.available=available;
+ if(install)Recognition.install=install;
  const panel=createQuickAddVoice({Recognition,secure,source:()=>active?{identity,text:()=>text,limit:140,label:'title',apply:value=>{text=value;}}:null,onChange:()=>{}});
  const click=id=>panel.click({target:{closest:key=>key==='#quick-voice-'+id?{}:null}});
  return{panel,runs,click,get text(){return text;},switchDraft(){identity={};},signOut(){active=false;}};
@@ -33,4 +35,26 @@ test('cancelling, changing editor, signing out and device recognition failure di
 });
 test('unsupported or insecure recognition cannot fall back to another service or request a microphone',()=>{
  for(const options of [{secure:false},{local:false}]){const s=setup(options);assert.equal(s.panel.render(),'');s.click('start');assert.equal(s.runs.length,0);}
+});
+
+test('a missing local language pack requires explicit install and a separate dictation action',async()=>{
+ let ready=false,installs=0;
+ const s=setup({
+  available:async options=>{assert.deepEqual(options,{langs:['en-US'],processLocally:true});return ready?'available':'downloadable';},
+  install:async options=>{assert.equal(options.processLocally,true);installs++;ready=true;return true;},
+ });
+ s.click('start');await Promise.resolve();
+ assert.match(s.panel.render(),/Install on-device English/);assert.equal(s.runs.length,0);assert.equal(installs,0);
+ s.click('install');await Promise.resolve();
+ assert.match(s.panel.render(),/On-device English is ready/);assert.equal(s.runs.length,0);
+ s.click('start');await Promise.resolve();
+ assert.equal(s.runs[0].started,true);
+ s.panel.reset();
+});
+
+test('a late availability check cannot start a microphone for a different draft',async()=>{
+ let resolve;
+ const s=setup({available:()=>new Promise(done=>{resolve=done;})});
+ s.click('start');s.switchDraft();s.panel.render();resolve('available');await Promise.resolve();
+ assert.equal(s.runs.length,0);
 });
