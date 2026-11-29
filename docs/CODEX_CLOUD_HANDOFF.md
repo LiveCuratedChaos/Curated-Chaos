@@ -1,5 +1,13 @@
 # Curated Chaos development handoff
 
+## R17 cleanup runner rehearsal
+
+The approved blueprint protects favorited snapshots from routine expiry and allows indefinite per-profile retention. It gives no default duration for a profile without a saved selection and specifies no cleanup trigger or cadence. Profiles without a selection keep snapshots indefinitely. An explicit finite setting controls the read and discovery cutoff even when no cleanup has run.
+
+The existing cleanup entry point is `runPrivateBriefHistoryCleanup({store, ownerId, asOf})` in `server/private-brief-history-cleanup.mjs`. Invoke it from a trusted server job with a privileged snapshot store, an owner ID selected by the trusted caller, and a fixed UTC epoch timestamp in milliseconds. Retry the same owner and timestamp. The job evaluates the current saved policy on each attempt. A zero count on retry can follow a previous successful deletion whose reply was lost. The isolated PostgreSQL rehearsal runs this same entry point for cutoff, missing and indefinite policies, browser-role denial, rollback, lost replies, and two separate owners with eligible snapshots. No recurring cleanup is configured.
+
+Before activating automatic cleanup, decide whether an unset profile preserves snapshots indefinitely or uses a specified finite duration. Also choose the invocation policy for automatic cleanup, including the job trigger and cadence if periodic. Profile controls and combined enabled-account acceptance remain separate release gates.
+
 ## R17 profile retention and discovery handoff
 
 Apply `private_brief_history_profile_retention.sql` after both existing Brief snapshot drafts. The trusted storage adapter persists an owner-keyed duration via `setRetention(ownerId, durationMs)`. Pass a positive duration in milliseconds or `null` for indefinite preservation. An absent setting preserves existing snapshots indefinitely until a default is approved. A finite policy hides a non-favorite at the inclusive expiry cutoff on both read and discovery. Explicitly removing favorite status from an expired snapshot immediately hides it. The server-only `runPrivateBriefHistoryCleanup({store, ownerId, asOf})` returns a delete count. A caller supplies one trusted owner and retries with the same timestamp. Cleanup uses the saved policy at execution time and serializes with updates to that policy. There is no active schedule.

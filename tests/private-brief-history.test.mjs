@@ -210,7 +210,7 @@ test('PostgreSQL retention protects favorites and other owners across expiry, ro
  const options = {query, now:() => clock};
  const store = createPrivateBriefHistoryStore(options);
  await store.setRetention(owner, duration);
- await store.setRetention(other, null);
+
  const snapshot = {day, capturedAt, counts:{dueTasks:1}};
  const favorite = await store.insert(owner, snapshot);
  const foreign = await store.insert(other, snapshot);
@@ -222,6 +222,9 @@ test('PostgreSQL retention protects favorites and other owners across expiry, ro
   fixtures:true, previewPort:5316, serveWorkspace:true, allowBriefRead:true,
   fixtureBriefHistory:{store, canRead:(_actor, section) => section === 'dueTasks'}
  });
+ const {runPrivateBriefHistoryCleanup} = await import('../server/private-brief-history-cleanup.mjs');
+ const run = (selectedOwner = owner, selectedStore = store, asOf = clock) =>
+  runPrivateBriefHistoryCleanup({store:selectedStore, ownerId:selectedOwner, asOf});
  const discovered = async () => {
   const response = await call('brief-history/list', {});
   assert.equal(response.status, 200);
@@ -230,7 +233,7 @@ test('PostgreSQL retention protects favorites and other owners across expiry, ro
  clock = start + duration - 1;
  assert.ok(await store.read(owner, legacy.id));
  assert.deepEqual(await discovered(), new Set([legacy.id, favorite, fresh]));
- assert.equal(await store.cleanupExpired(owner), 0);
+ assert.deepEqual(await run(), {deletedCount:0});
  clock++;
  assert.equal(await store.read(owner, legacy.id), null);
  assert.deepEqual(await discovered(), new Set([favorite, fresh]));
@@ -241,32 +244,32 @@ test('PostgreSQL retention protects favorites and other owners across expiry, ro
  assert.ok(await store.read(owner, favorite));
  assert.ok(await store.read(owner, fresh));
  assert.ok(await store.read(other, foreign));
- assert.equal(await store.cleanupExpired(other), 0);
+ assert.deepEqual(await run(other), {deletedCount:0});
+ await store.setRetention(other, duration);
+ assert.equal(await store.read(other, foreign), null);
  await assert.rejects(store.setRetention(owner, undefined), TypeError);
- const {runPrivateBriefHistoryCleanup} = await import('../server/private-brief-history-cleanup.mjs');
- const run = (selectedStore = store) => runPrivateBriefHistoryCleanup({store:selectedStore, ownerId:owner, asOf:clock});
  assert.deepEqual(new Set((await store.list(owner)).map(row => row.snapshotId)), new Set([favorite, fresh]));
- assert.deepEqual((await store.list(other)).map(row => row.snapshotId), [foreign]);
- await assert.rejects(store.cleanupExpired(owner, clock + 1), TypeError);
+ assert.deepEqual(await store.list(other), []);
+ await assert.rejects(run(owner, store, clock + 1), TypeError);
 
  await actor(db, owner, session);
  await assert.rejects(query('update cc_private.brief_snapshots set favorited = true'), {code:'42501'});
  await assert.rejects(store.setRetention(owner, null), {code:'42501'});
- await assert.rejects(store.cleanupExpired(owner), {code:'42501'});
+ await assert.rejects(run(), {code:'42501'});
  await administrator(db);
  await store.setRetention(owner, null);
  assert.ok(await store.read(owner, legacy.id));
- assert.equal(await store.cleanupExpired(owner), 0);
+ assert.deepEqual(await run(), {deletedCount:0});
  await store.setRetention(owner, duration);
  await db.exec('begin');
- assert.equal(await store.cleanupExpired(owner, clock), 1);
+ assert.deepEqual(await run(), {deletedCount:1});
  await db.exec('rollback');
 
  const lostReply = createPrivateBriefHistoryStore({...options, async query(...args) {
   await query(...args);
   throw Error('Fictional cleanup reply lost');
  }});
- await assert.rejects(run(lostReply), /reply lost/);
+ await assert.rejects(run(owner, lostReply), /reply lost/);
  assert.deepEqual(await run(), {deletedCount:0});
  const {rows} = await query('select id from cc_private.brief_snapshots');
  assert.deepEqual(new Set(rows.map(row => row.id)), new Set([favorite, fresh, foreign]));
@@ -275,8 +278,11 @@ test('PostgreSQL retention protects favorites and other owners across expiry, ro
  assert.equal(await store.read(owner, favorite), null);
  assert.deepEqual((await store.list(owner)).map(row => row.snapshotId), [fresh]);
  assert.deepEqual(await discovered(), new Set([fresh]));
- assert.equal(await store.cleanupExpired(owner, clock), 1);
- assert.equal(await store.cleanupExpired(owner, clock), 0);
+ assert.deepEqual(await run(), {deletedCount:1});
+ assert.deepEqual(await run(), {deletedCount:0});
+ assert.deepEqual(await run(other), {deletedCount:1});
+ assert.deepEqual(await run(other), {deletedCount:0});
+ assert.deepEqual((await query('select id from cc_private.brief_snapshots')).rows, [{id:fresh}]);
 });
 
 test('the snapshot panel uses signed-in discovery and clears details when access ends', async t => {
