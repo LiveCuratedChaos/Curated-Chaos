@@ -5,7 +5,7 @@ import {escapeHtml as e} from './core.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const DASHBOARD_DEVICES=Object.freeze(['desktop','tablet','phone']);
 export const TASK_FILTERS=Object.freeze(['all','Home','Personal Life','Work','School']);
-export const HOME_TASK_WIDGET_TYPES=Object.freeze(['groceries','cleaning','deliveries']);
+export const HOME_TASK_WIDGET_TYPES=Object.freeze(['groceries','cleaning','deliveries','routines']);
 export const FINANCE_WIDGET_TYPES=Object.freeze(['bills','budget','investments']);
 export const WIDGET_TYPES=Object.freeze([
   {id:'degree_progress',title:'Degree Progress',desc:'Current progress from permitted saved School programs.',href:'/dev-school.html'},
@@ -16,6 +16,7 @@ export const WIDGET_TYPES=Object.freeze([
   {id:'brief',title:'A Glimpse of Your Day',desc:'Open your connected Daily Brief.',href:'/dev-dashboard.html'},
   {id:'coming_up',title:'Coming Up',desc:'Future saved tasks and workspace events after the selected Brief date.',href:'/dev-dashboard.html'},
   {id:'priority_tasks',title:'Priority Tasks',desc:'Open tasks marked High or Urgent; email suggestions require separate approval.',href:'/dev-tasks.html'},
+  {id:'routines',title:'Routines',desc:'Open recurring Home tasks from saved schedules.',href:'/dev-home.html'},
   {id:'cleaning',title:'Cleaning',desc:'Open saved Home cleaning tasks.',href:'/dev-home.html'},
   {id:'deliveries',title:'Deliveries',desc:'Open saved Home delivery tasks.',href:'/dev-home.html'},
   {id:'groceries',title:'Groceries',desc:'Open items from your saved Home grocery list.',href:'/dev-home.html'},

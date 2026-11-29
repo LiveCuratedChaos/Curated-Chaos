@@ -12,7 +12,7 @@ const required={tasks:['title','day','section'],schedule:['title','time','sectio
 const optional={tasks:['displayColor','homeCleaning','homeGrocery','homeDelivery','priority','priorityUnavailable','recordToken','taskReadToken','completionToken','editToken'],schedule:['displayColor','day','allDay','endDay','endTime','endTimeUnavailable','endDateUnavailable','recordToken','eventEditToken'],notes:['displayColor','recordToken','noteToken']};
 export function verifyCurationWidgetSources(value){
  const homeTypes=HOME_TASK_WIDGET_TYPES.filter(type=>Object.hasOwn(value??{},type));
- const homeReaders={groceries:row=>readHomeGrocery(row?.homeGrocery),cleaning:row=>readHomeCleaning(row?.homeCleaning),deliveries:row=>readHomeDelivery(row?.homeDelivery)};
+ const homeReaders={routines:row=>row?.section==='Home'&&validDay(row.day),groceries:row=>readHomeGrocery(row?.homeGrocery),cleaning:row=>readHomeCleaning(row?.homeCleaning),deliveries:row=>readHomeDelivery(row?.homeDelivery)};
  if(!exact(value,['schemaVersion','tasks','schedule','notes',...(Object.hasOwn(value??{},'futureTasks')?['futureTasks','futureSchedule']:[]),...(Object.hasOwn(value??{},'priorityTasks')?['priorityTasks']:[]),...homeTypes])||value.schemaVersion!==1)throw Error('Complete bounded widget summaries required.');
  for(const sourceType of ['tasks','schedule','notes',...(Object.hasOwn(value,'futureTasks')?['futureTasks','futureSchedule']:[]),...(Object.hasOwn(value,'priorityTasks')?['priorityTasks']:[]),...homeTypes]){
   const type=['priorityTasks','futureTasks',...HOME_TASK_WIDGET_TYPES].includes(sourceType)?'tasks':sourceType==='futureSchedule'?'schedule':sourceType;

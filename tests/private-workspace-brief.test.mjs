@@ -212,3 +212,22 @@ test('Cleaning and Deliveries use separate complete sources and keep original ta
  assert.deepEqual(curationWidgetSource(widget('deliveries'),
   privateWorkspaceBrief({...options,includeHomeCleaning:true})),{available:false});
 });
+
+test('Routines widget shows only open saved Home occurrences and preserves original task selection',async()=>{
+ const {curationWidgetSource}=await import('../src/private-curation-canvas.mjs');
+ const schedule={anchorDay:'2026-11-09',frequency:'weekly',interval:1};
+ const tasks=Array.from({length:5},(_,i)=>row('task',i+1));
+ for(const record of tasks.slice(0,4))record.payload.recurrence=schedule;
+ tasks[1].payload.day='2026-11-10';
+ tasks[2].payload.done=true;
+ tasks[3].section='Work';
+ const token='r'.repeat(43);
+ const options={rows:tasks,ownerId:owner,now,includeWidgetSources:true,
+  includeWidgetSections:true,taskReadAction:()=>({taskReadToken:token})};
+ const widget={type:'routines',filter:'Home',limit:3};
+ const result=curationWidgetSource(widget,privateWorkspaceBrief({...options,includeRoutines:true}));
+ assert.equal(result.total,1);
+ assert.equal(result.rows[0].taskReadToken,token);
+ assert.equal(result.rows[0].day,'2026-11-09');
+ assert.deepEqual(curationWidgetSource(widget,privateWorkspaceBrief(options)),{available:false});
+});

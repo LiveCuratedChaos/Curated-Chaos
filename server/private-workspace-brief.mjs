@@ -23,19 +23,20 @@ export function privateWorkspaceBrief({rows,ownerId,now=Date.now(),timeZone='Ame
  const task=memo(row=>({title:row.payload.title,...(includePriority&&row.item_type==='task'?taskPriorityDisplay(row.payload.priority):{}),...(includeHomeCleaning&&row.section==='Home'&&readHomeCleaning(row.payload.homeCleaning)?{homeCleaning:readHomeCleaning(row.payload.homeCleaning)}:{}),...(includeHomeGroceries&&row.section==='Home'&&readHomeGrocery(row.payload.homeGrocery)?{homeGrocery:readHomeGrocery(row.payload.homeGrocery)}:{}),...(includeHomeDeliveries&&row.section==='Home'&&readHomeDelivery(row.payload.homeDelivery)?{homeDelivery:normalizeHomeDelivery(row.payload.homeDelivery)}:{}),...(recordAction?recordAction(row):{}),day:row.payload.day??'',section:row.section,...readOriginal(row),...(taskAction?taskAction(row):{})})),event=memo(row=>({title:row.payload.title,...(includeWidgetSections?{section:row.section}:{}),...(includePriority&&row.item_type==='task'?taskPriorityDisplay(row.payload.priority):{}),...(recordAction?recordAction(row):{}),...(row.payload.day!==day?{day:row.payload.day}:{}),...privateEventSchedule(row.payload),...(eventAction?eventAction(row):{})}));
  const briefEvent=row=>({...event(row),...(row.payload.calendarCategory==='Work Shift'?{workShift:true}:{})});
  const note=memo(row=>({title:row.payload.title,...(includeWidgetSections?{section:row.section}:{}),...(includePriority&&row.item_type==='task'?taskPriorityDisplay(row.payload.priority):{}),...(recordAction?recordAction(row):{}),...(noteAction?noteAction(row):{})}));
- const routines=includeRoutines?tasks.filter(({payload})=>{
-  const schedule=payload.recurrence;
-  if(payload.day!==day||!schedule)return false;
+ function savedRoutine(payload){
+  if(!payload.day||!payload.recurrence)return false;
   try{
-   const {anchorDay,frequency,interval}=schedule;
-   return recurrenceDatesInRange({anchorDay,frequency,interval},day,day).length===1;
+   const {anchorDay,frequency,interval}=payload.recurrence;
+   return recurrenceDatesInRange({anchorDay,frequency,interval},payload.day,payload.day).length===1;
   }catch{return false;}
- }).sort((a,b)=>Number(a.payload.done)-Number(b.payload.done)||a.payload.title.localeCompare(b.payload.title)||a.id.localeCompare(b.id)):[];
+ }
+ const routines=includeRoutines?tasks.filter(({payload})=>payload.day===day&&savedRoutine(payload)).sort((a,b)=>Number(a.payload.done)-Number(b.payload.done)||a.payload.title.localeCompare(b.payload.title)||a.id.localeCompare(b.id)):[];
  const buckets=(rows,describe)=>Object.fromEntries(TASK_FILTERS.map(filter=>{const matching=filter==='all'?rows:rows.filter(row=>row.section===filter);return[filter,{count:matching.length,rows:matching.slice(0,10).map(describe)}];}));
  const homeWidgetSources={};
  if(includeWidgetSources){
   const openTasks=[...due,...upcoming,...undated];
   const homeBuckets=matches=>buckets(openTasks.filter(row=>row.section==='Home'&&matches(row.payload)),task);
+  if(includeRoutines)homeWidgetSources.routines=homeBuckets(savedRoutine);
   if(includeHomeGroceries)homeWidgetSources.groceries=homeBuckets(payload=>readHomeGrocery(payload.homeGrocery));
   if(includeHomeCleaning)homeWidgetSources.cleaning=homeBuckets(payload=>readHomeCleaning(payload.homeCleaning));
   if(includeHomeDeliveries)homeWidgetSources.deliveries=homeBuckets(payload=>readHomeDelivery(payload.homeDelivery));
