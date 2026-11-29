@@ -1592,7 +1592,9 @@ test('Cleaning and Deliveries widgets keep separate original Home tasks',async({
  await expect(page.getByRole('region',{name:'Home & Household widgets'})).toContainText('Fictional widget cleaning');
  await create.click();
  await page.locator('[name="create-title"]').fill('Fictional widget delivery');
- await page.getByLabel('Tracking state',{exact:true}).selectOption('shipped');
+ const tracking=page.locator('#private-task-create-form select[name="create-delivery-status"]');
+ await expect(tracking).toBeVisible();
+ await tracking.selectOption('shipped');
  await page.getByLabel('Order date',{exact:true}).fill('2026-01-01');
  await review.click();
  await approve.click();
