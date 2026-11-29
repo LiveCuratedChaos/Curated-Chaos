@@ -1286,3 +1286,23 @@ Sam reported both native Mac Chromium cases passed on `07890bc`.
 Playwright recorded a passing run with no failed tests. This closes
 local Household browser acceptance for hiding the summary and clearing
 counts on relock even when an earlier reply arrives late.
+
+### R17 retention and scheduler worker intake
+
+The retention rehearsal from `111a312` is integrated as `615854f`.
+All 518 focused checks passed on the combined checkout, including
+isolated PostgreSQL ownership, expiry, favorites and cleanup retry.
+The two-hour duration is fictional test data. A finite retention
+default, profile configuration and a cleanup runner remain open.
+Apply the retention draft after the snapshot storage draft when
+preparing an approved environment.
+
+The scheduler preparation at `42a1b84` was documentation only.
+The integration base is available here. Closed-app verification still
+needs a scheduler entry point and a defined output for the scheduled
+run. Run it with the browser stopped and verify persisted results
+before opening the app. Cover opt-out, 7 a.m. Eastern across daylight
+saving changes, concurrent retries and revoked access.
+
+No snapshot UI or enabled-account acceptance checkpoint was available
+in the checked worker locations during this intake.

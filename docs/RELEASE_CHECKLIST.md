@@ -1314,3 +1314,7 @@ Both legacy layout variants, independent Household expiry, and late
 replies after relock passed focused checks. Local desktop and mobile
 Chromium acceptance passed on `07890bc` for Household hiding, summary
 removal and late replies after relock.
+
+R17 protected snapshot retention passed an isolated PostgreSQL
+rehearsal. The production retention policy, cleanup runner, snapshot
+UI, closed-app scheduling and enabled-account acceptance remain open.
