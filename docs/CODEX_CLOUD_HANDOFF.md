@@ -1560,3 +1560,23 @@ Chromium passes across `dff1424` and its selector correction `251f4a3`,
 plus Sam's successful live transcription on `997f521`. All 560 focused
 checks passed on combined code `507a22b`. Browser acceptance evidence
 is from the worker revisions.
+
+### Shared update reconciliation
+
+The shared Check Curated Chaos Updates report identifies `88db9a2` as
+the combined development checkpoint. Its history includes the morning
+summary storage, trusted job, signed-in reader and staging closeout
+`e2fbf83`. The older scheduler worker does not need to be applied again.
+R17 has staging evidence. Recurring production scheduling remains part
+of release rollout.
+
+R18 remains Partial with its four Home widget workflows covered.
+R19's separate development branch records completed Quick Add acceptance
+at `b20a19e`. Its 12 browser passes and live transcription are recorded
+against the worker revisions. The combined checklist retains Partial.
+R53's device and OCR evidence supersedes the historical 0% audit entry
+as a progress report. A fresh effort audit is needed for current scores.
+
+Independent local rerun on `88db9a2`: 341 Brief scheduling, history and
+dashboard controller checks passed. The previous combined 560-check
+run is recorded above. No hosted jobs or releases ran for this intake.
