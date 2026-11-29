@@ -1485,3 +1485,11 @@ PostgreSQL and fictional access changes.
 Hosted setup still needs a trusted PostgreSQL transaction provider
 and a host that can invoke the JavaScript job at 7 a.m. Eastern, then
 the hosted enabled-account check. No staging resources were modified.
+
+The approved `curated-chaos-dev-isolated` project now has the empty
+morning-summary and staging-grant tables from `f79ebb9`, applied as
+`r17_isolated_morning_brief_store_and_grants`. Catalog checks verified
+row-level security and denial of direct anonymous and authenticated
+table access. No profiles were enrolled. Hosted execution still needs
+a trusted job runtime with a PostgreSQL transaction connection and a
+signed-in preview configured to use the same staging reader.
