@@ -1269,3 +1269,9 @@ Chromium passes each for Household and refresh respectively. The combined
 checkout rerun stopped at macOS Chromium startup before assertions.
 Snapshot UI, retention, closed-app scheduling and enabled-account
 acceptance remain open.
+
+The native Mac run on `a206c2c` passed all four refresh cases. Both
+Household cases reached the hide step after clearing a delayed count on
+relock. The hide step selected the page region with the same accessible
+name as the layout dropdown. The test now targets the combobox by role.
+Rerun the two Household cases to verify the hide and summary assertions.

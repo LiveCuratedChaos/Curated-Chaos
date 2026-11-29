@@ -1376,7 +1376,7 @@ test('Daily Brief switches households and dates and ignores counts returned afte
  const narrative=page.getByRole('region',{name:'Your saved-record summary'});
  await expect(narrative).toContainText(`Household on ${nextDate}: 0 open tasks`);
  await page.getByRole('button',{name:'Customize Daily Brief',exact:true}).click();
- await page.getByLabel('Household Brief',{exact:true}).selectOption('hidden');
+ await page.getByRole('combobox',{name:'Household Brief',exact:true}).selectOption('hidden');
  await page.getByRole('button',{name:'Review Brief layout',exact:true}).click();
  await page.getByRole('button',{name:'Approve Brief layout',exact:true}).click();
  await expect(panel).toHaveCount(0);
