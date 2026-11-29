@@ -1580,3 +1580,20 @@ as a progress report. A fresh effort audit is needed for current scores.
 Independent local rerun on `88db9a2`: 341 Brief scheduling, history and
 dashboard controller checks passed. The previous combined 560-check
 run is recorded above. No hosted jobs or releases ran for this intake.
+
+### Integration checkpoint inventory
+
+The central branch includes shared reconciliation `714b0e3` and the
+R17–R19 changes from `88db9a2`. The combined 560-check focused suite
+was rerun and passed. GitHub refs were fetched and contained no newer
+R17–R19 worker checkpoint.
+
+| Work | Evidence reconciled | Remaining |
+| --- | --- | --- |
+| R17 Daily Brief | Scheduler host `5dc95e6`, snapshot browser pass `e0889f4`, hosted generation, reopen and revocation closeout `e2fbf83` | Recurring production activation belongs to rollout. |
+| R18 Home widgets | Groceries, Cleaning, Deliveries and Routines code and tests integrated. Native browser passes are recorded through `d57e8eb` on worker revisions. | Broader widget and navigation scope remains open. |
+| R19 Quick Add | Voice and title parser files match the worker integration. Native browser and physical transcription evidence is recorded at `b20a19e` and `997f521`. | Worker acceptance is complete. Browser evidence on the central revision is still pending. |
+| R53 School guide OCR | Earlier chat reported strict Mac OCR and physical iPhone capture. | Exact OCR checkpoints were unavailable in the checked repository objects and GitHub refs. Keep the evidence as reported until the commits can be compared. |
+
+The active release checklist controls current status. Its dated
+percentage audit remains a historical estimate.
