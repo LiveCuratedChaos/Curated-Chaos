@@ -1510,3 +1510,12 @@ Preflight found zero enrolled profiles and zero fictional saved morning
 opt-ins. Cron and pg_net are not installed. A fictional account with an
 explicit grant and saved opt-in, scheduled invocation, and signed-in
 reopen and revoke verification remain open.
+
+Hosted scheduler smoke test passed on the isolated staging project.
+Installed `pg_cron` and `pg_net` via `r17_isolated_scheduler_extensions`.
+A direct Vault-authenticated request returned HTTP 200 and skipped an
+unenrolled UUID. A one-shot Cron job then invoked the same function,
+returned the same result, and removed its schedule. No real owner was
+enrolled. Final acceptance requires a fictional signed-in account,
+reviewed morning opt-in, trusted staging reader and an enrolled 7 a.m.
+Eastern job run with reopen and grant-revocation checks.
