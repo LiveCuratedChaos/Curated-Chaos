@@ -1501,3 +1501,12 @@ accepts one explicitly selected profile and returns only job status.
 The Node syntax and five isolated scheduling tests passed. Deployment,
 secret provisioning, the signed-in staging reader and Cron acceptance
 remain open.
+
+Vault metadata confirmed the staging job secret exists. Deployed
+`r17-morning-brief` version 1 from `9b1a7f5` to
+`curated-chaos-dev-isolated`. The endpoint uses its dedicated
+server-only secret for job authentication. The deployment is active.
+Preflight found zero enrolled profiles and zero fictional saved morning
+opt-ins. Cron and pg_net are not installed. A fictional account with an
+explicit grant and saved opt-in, scheduled invocation, and signed-in
+reopen and revoke verification remain open.
