@@ -1634,3 +1634,11 @@ diagnostics. The fixture server still resets fictional state before each test.
 Syntax, whitespace and discovery of all 278 cases passed. Chromium execution of
 these changes still needs a Mac rerun. Calendar, project task-detail expiry and
 email widget drafting remain open alongside the rerun and hosted allowance.
+
+The Mac retry on `3609746` passed 14 of the 21 previously failing cases.
+For the seven remaining cases, Calendar now waits for the invalid response
+alert before retrying, the project expiry test introduces browser clock control
+after loading project fixtures, the saved email test supplies fictional
+metadata through the saved-copy response, and Priority Tasks selects the row
+created by the test. Syntax, whitespace and discovery of the seven retries
+passed. Mac Chromium verification is pending.
