@@ -1662,3 +1662,7 @@ previously failing default browser case now has a passing Mac retry across
 the integration checkpoints. A full run on the combined revision, the four
 enabled Brief history cases on that revision, and hosted CI allowance remain
 unverified. R01 remains Partial.
+
+The user reported all four enabled Brief history cases passed after the
+desktop Calendar retry. Full default browser acceptance on the combined
+revision and hosted CI allowance remain open.
