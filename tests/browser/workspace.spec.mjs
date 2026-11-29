@@ -1655,3 +1655,23 @@ test('saved Routines widget opens its original Home occurrence after reload',asy
  await item.getByRole('button',{name:'Open task',exact:true}).click();
  await expect(page.locator('#private-task-details-title')).toHaveText(title);
 });
+
+test('Quick Add settings follow the signed-in profile between workspaces',async({page})=>{
+ await page.goto('/dev-notes.html');
+ const menu=page.locator('#private-quick-add');
+ await menu.locator('summary').click();
+ await menu.getByRole('button',{name:'Quick Add settings',exact:true}).click();
+ const settings=page.getByRole('region',{name:'Quick Add settings',exact:true});
+ await settings.getByLabel('Task destination',{exact:true}).selectOption('School');
+ await settings.getByLabel('Open task details by default',{exact:true}).check();
+ await settings.getByRole('button',{name:'Review Quick Add settings',exact:true}).click();
+ await settings.getByRole('button',{name:'Approve Quick Add settings',exact:true}).click();
+ await expect(settings).toHaveCount(0);
+ await page.goto('/dev-work.html');
+ await menu.locator('summary').click();
+ await menu.getByRole('button',{name:'Task',exact:true}).click();
+ await expect(page.locator('[name="create-section"]')).toHaveValue('School');
+ await expect(page.locator('#private-quick-fields')).toHaveJSProperty('open',true);
+ await page.getByRole('button',{name:'Discard draft and fetch latest',exact:true}).click();
+ await expect(page.locator('#private-task-create-form')).toHaveCount(0);
+});
