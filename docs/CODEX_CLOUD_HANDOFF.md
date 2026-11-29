@@ -1612,3 +1612,15 @@ stopped at Chromium startup with macOS permission error 1100 before
 assertions. The three hosted workflow jobs remain configured. The
 available GitHub Actions allowance was not accessible, so no hosted
 run or publication was triggered. R01 remains Partial.
+
+### R01 Mac Chromium follow-up
+
+The run on `f8d801a` recorded 27 failed browser cases. The existing offline
+acceptance still applies to that revision. Two Work widget tests now create
+projects in Work explicitly. The project editor test permits the initial
+overview request and still rejects other project requests at page entry.
+The local assistant runner again failed before launching Chromium with macOS
+Mach port permission error 1100. The fixture corrections need a Mac rerun.
+Remaining reports cover Calendar, project task detail, Curation, widget email,
+priority, keyboard focus, appearance and budget. Hosted allowance remains
+unverified. R01 remains Partial.
