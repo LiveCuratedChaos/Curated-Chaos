@@ -70,10 +70,18 @@ test('reauthorization starts only for an explicitly approved, unchanged owner gr
  ]);
  await assert.rejects(f.flow.completeReauthorization(completeArgs));
 
+ const interrupted=await f.flow.beginReauthorization(args);
+ f.client.linkTokenGet=async()=>{
+  row.status='disconnected';
+  return {link_token:'link-sandbox-update',link_sessions:[]};
+ };
+ await assert.rejects(f.flow.completeReauthorization({...args,attemptId:interrupted.attemptId}),/authorization is unavailable/);
+ row.status='authorized';
+
  const update=f.client.linkTokenUpdate;
  f.client.linkTokenUpdate=async options=>{const result=await update(options);row.status='disconnected';return result;};
  await assert.rejects(f.flow.beginReauthorization(args));
- assert.equal(requests,2);
+ assert.equal(requests,3);
  assert.equal(f.state.exchanges,0);
  assert.equal(f.connections.length,0);
 });

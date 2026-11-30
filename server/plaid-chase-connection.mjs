@@ -89,9 +89,9 @@ function createInstitutionFlow({environment='sandbox',productionApproved=false,c
     throw Error('Bank session result could not be verified.');
    const successful=link.link_sessions.filter(entry=>Number.isFinite(Date.parse(entry?.finished_at))&&
     entry.on_success&&typeof entry.on_success==='object'&&!Array.isArray(entry.on_success));
+   await matchingGrant();
    if(!successful.length)return {status:'pending',attemptId};
    if(successful.length!==1)throw Error('Bank session result was ambiguous.');
-   await matchingGrant();
    const {item}=await client.itemGet({access_token:grant.accessToken});
    const products=investments?(item?.consented_products??item?.products):item?.products;
    if(item?.item_id!==grant.itemId||item.institution_id!==institution.id||item.error||

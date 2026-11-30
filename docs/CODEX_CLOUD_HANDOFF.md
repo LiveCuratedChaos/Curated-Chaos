@@ -1824,3 +1824,10 @@ the attempt, the old account choice is retired, and holdings require a
 fresh selection. No provider requests were sent. All 35 focused tests
 passed. Prior fictional Sandbox revocation and cleanup evidence still applies.
 End-to-end Plaid Sandbox Hosted Link completion and Chase UI remain open.
+
+R25 Hosted Link completion now rechecks the owner session and original
+grant after an unfinished provider response as well. A mocked Chase
+response that arrives after disconnect is rejected instead of leaving the
+UI waiting for authorization. All 59 focused fictional brokerage, Chase,
+privacy and Sandbox verifier tests passed. Chase reconnect UI and real
+Sandbox Hosted Link completion remain open.
