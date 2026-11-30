@@ -1908,3 +1908,9 @@ workflow batches. Coverage included reviewed task, Home delivery, Calendar
 appointment, bill, receipt expense and job application drafts, plus bill
 cancellation and interrupted saves before and after commit. The focused
 budget and bill workflow suites passed 21 checks on the same revision.
+
+The same R24 candidate passed 55 focused Gmail and saved-mail checks,
+covering the adapter, one-message preview, reviewed import guards, saved
+metadata, and fictional refresh and revocation. R24 remains Partial for
+remaining opted-in workflows, supported import and forwarding, and
+acceptance beyond the fictional lifecycle tests.
