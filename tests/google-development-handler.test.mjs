@@ -285,7 +285,7 @@ for(const [provider,scope,source] of [
  assert.deepEqual(rows,[original]);
 });
 test('failed provider preview returns a sanitized lifecycle outcome and leaves no review snapshot',async t=>{
- const s=await configured(t,{refreshAccessToken:async()=>{throw {response:{status:400,data:{error:'invalid_grant',error_description:'provider-private-secret'}}};}}),connectionId='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+ const s=await configured(t,{refreshAccessToken:async()=>{throw {code:'400',response:{status:400,data:{error:'invalid_grant',error_description:'provider-private-secret'}}};}}),connectionId='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
  await s.stores.connectionStore.insert({ownerId,connectionId,provider:'gmail',scope:GMAIL_READ_SCOPE,encrypted:s.stores.sealer.seal({refreshToken:'fixture-refresh',email:'fixture@example.test'},'provider:'+ownerId+':'+connectionId)});
  const selection=await s.stores.connectionStore.saveSelection(ownerId,connectionId,{source:'INBOX',startDate:'2026-11-01',endDate:'2026-11-08'});
  const failed=await call(s.handler,'/auth/google/preview',{method:'POST',headers:s.headers,body:{connectionId,selectionId:selection.selectionId,confirmed:true}});
@@ -524,7 +524,7 @@ test('revocation retires an earlier preview and reconnect requires a fresh sourc
  const entered=Promise.withResolvers(),release=Promise.withResolvers();
  const s=await configured(t,{
   refreshAccessToken:async token=>{
-   if(revoked&&token==='fixture-refresh')throw {response:{status:400,data:{error:'invalid_grant',error_description:'fixture-private'}}};
+   if(revoked&&token==='fixture-refresh')throw {code:'400',response:{status:400,data:{error:'invalid_grant',error_description:'fixture-private'}}};
    return 'fixture-provider-access';
   },
   previewFetcher:async url=>{

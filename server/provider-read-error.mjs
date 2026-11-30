@@ -17,7 +17,7 @@ export function providerReadFailure(error){
 }
 
 export function providerRefreshFailure(error){
- const code=error?.code||error?.response?.data?.error||error?.response?.data?.error_description;
+ const code=error?.response?.data?.error??error?.code??error?.response?.data?.error_description;
  if(['invalid_grant','invalid_token','unauthorized_client'].includes(code)||error?.response?.status===401)return new ProviderReadError('reconnect-required');
  if(error?.response?.status===403)return new ProviderReadError('access-denied');
  return new ProviderReadError('source-unavailable');

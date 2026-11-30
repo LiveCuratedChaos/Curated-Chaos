@@ -75,3 +75,5 @@ preserved it across grant loss and replacement authorization, and denied
 saved records after app sign-out. The original signed-in isolated-project
 acceptance remains recorded on the earlier source revision. Live Google
 grant acceptance and hosted credential binding remain open.
+
+Live Calendar evidence at `a317431` confirms the specific reconnect prompt on the revoked connection after the error classifier correction (`9f9ceec`). The retry returned no preview. Fresh consent and a new selected-source preview passed in the earlier isolated run. Live Gmail reconnect, pending-review invalidation, and hosted OAuth remain open.

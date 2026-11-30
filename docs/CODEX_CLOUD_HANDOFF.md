@@ -1997,3 +1997,11 @@ Weighted estimates are **42.03% built** and **29.67% release-ready** across the 
 ### Disposable Gmail reconnect follow-up
 
 R24 checkpoints `2e63719` and `d4dc3a9` record reconnect-required on the old grant and two successful explicit read-only Inbox previews after fresh consent on the isolated local gateway. The gateway checkout was at `4841996` at the follow-up. No import or deliberate Gmail revocation ran. This verifies the local provider environment. Hosted OAuth and deliberate Gmail revocation remain open.
+
+### Google reconnect classification on the combined candidate
+
+Integrated `ca0f066`. A structured Google OAuth rejection now takes
+precedence over the outer transport error code. All 69 focused Google
+handler, source preview and UI lifecycle tests passed. The combined
+Calendar and local email excerpt Chromium run stopped before launch
+because its fictional fixture could not start.
