@@ -2096,3 +2096,60 @@ R03 needs the full release restore drill. R04 needs the permission
 matrix on the release target. R14 has local acceptance and an approved
 isolated target. The School prerequisite repair and hosted rehearsal
 still require a verified backup and recovery path on that target.
+
+### R24 acceptance on development checkpoint 8924b37
+
+On `8924b37`, 387 focused dashboard, saved-mail, Gmail preview/adapter,
+source refresh and reviewed import checks passed. Eleven fictional
+workflow batches passed on both desktop and mobile Chromium (22 cases).
+They cover reviewed task, delivery, appointment, bill, receipt and
+application drafts, bill cancellation and interruption before and after
+commit, local email-file validation and approval, selected-date saved
+email, and the explicit saved-copy widget read. Chromium used temporary
+single-process launch settings and output paths. These are Mac Chromium
+results and provide no physical-device or hosted evidence.
+
+R24 remains Partial. Exact-candidate live acceptance requires an isolated
+Gmail Inbox window with only fictional test messages and the approved
+one-message launcher selection. Deliberate revocation still needs a
+Gmail-only disposable grant so it does not affect Calendar. Inbound
+forwarding needs a zero-cost approved service and destination before
+implementation can be validated. Hosted OAuth is independently deferred.
+
+The R24 private one-message preview also passed two browser checks on
+application candidate `8924b37`. The real preview server listened on
+loopback port 5306 with fictional authorization and one fictional
+message. Desktop and mobile Chromium rejected a reused launch URL,
+kept the body hidden until explicit reveal, hid it on request, and
+cleared the preview when access was refused at the next reveal. Both
+temporary listeners shut down. This verifies the local preview server
+and UI. Provider selection, credential-backed launcher startup, and
+same-grant revocation still require the approved fictional Gmail setup.
+
+R24 launcher preflight on `8924b37` found a second prerequisite for
+fictional-only credential-backed acceptance. The existing launcher
+accepts exactly nine original Google Inbox snapshots and fixes the
+Google OAuth client project to the original development project.
+The original approval covers one message from that set. A newly
+authorized account with one fictional message cannot satisfy the
+current launcher's selection rule. To proceed, specify the isolated
+test account and approve a separate one-message launch scope tied to
+its exact fictional saved snapshot and approved OAuth client project.
+The local real-listener browser evidence remains valid for the
+preview server and UI. Keep the original launcher scope intact.
+
+The full offline gate passed on `d40672c`: 3,755 of 3,755 tests,
+zero failures or skips, with repository privacy, whitespace and
+launcher validation passing. The change from application candidate
+`8924b37` to that run is documentation only.
+
+### R14 isolated recovery evidence
+
+Worker `d2e50da` verified a fictional full-database snapshot restore
+on `f5818ef` in a fresh embedded engine, preserving data, RLS, grants,
+triggers, functions and uniqueness protections. The native rerun
+stopped at shared-memory initialization. Earlier native results remain
+recorded. A read-only hosted preflight still found the School prerequisite
+unready. The hosted rehearsal requires secure export access or a restorable
+archive for the approved isolated target and a compatible clean restore
+destination, or verified managed restore evidence. No hosted mutation ran.
