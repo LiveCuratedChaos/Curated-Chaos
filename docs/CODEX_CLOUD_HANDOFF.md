@@ -1850,3 +1850,16 @@ content scan also passed. The initial run exposed duplicate imports and
 a missing Calendar source-filter import in the dashboard module. The fix
 restored direct module loading and all nine Calendar Pause focus tests.
 No provider requests were needed for this verification.
+
+### R19–R24 worker reconciliation
+
+Integrated Quick Add settings forwarding over private HTTPS (`302dc13`)
+and recorded its physical iPhone Safari pass. Integrated Routine color
+projection and browser coverage (`95af037` through `9889c1c`). Integrated
+R22 saved-source isolation and Google revocation/reconnect controls from
+the unified worker through `fdb467e`. Recorded R23 isolated original-event
+and native Swift transfer passes (`b195c15`), and integrated the encrypted
+local Gmail lifecycle test (`3e4812e`). The combined checkout passed 492
+focused tests in two runs. Browser execution on the combined revision and
+live provider lifecycle acceptance remain open. No new R25 worker commit
+surfaced in the checked checkout.

@@ -18,9 +18,7 @@ function savedCheckMessage(outcome){
 }
 function connectionControls(c){
  const paused=c.status==='paused';
- const reconnect=c.lastManualCheckOutcome==='reconnect-required'
-  ? '<button class="btn" data-provider="'+e(c.provider)+'">Authorize a new connection</button><p>After authorization, choose the source and dates on the new connection. Existing saved copies are retained.</p>'
-  : '';
+ const reconnect='<div data-source-reconnect="'+e(c.connectionId)+'"'+(c.lastManualCheckOutcome==='reconnect-required'?'':' hidden')+'><button class="btn" data-provider="'+e(c.provider)+'">Authorize a new connection</button><p>After authorization, choose the source and dates on the new connection. Existing saved copies are retained.</p></div>';
  return '<section class="panel"><h2>'+e(c.provider==='gmail'?'Gmail':'Google Calendar')+'</h2><p>'+e(c.accountLabel)+' · '+(paused?'Paused on this Mac':c.selectionRequired?'Saved authorization · source selection required':'Saved authorization · source selection saved')+'</p><p><strong>Permission:</strong> '+e(c.permission||'Unknown permission; reconnect review required.')+'</p><p class="tiny muted"><span data-source-check="'+e(c.connectionId)+'">'+e(checkLabel(c.lastSuccessfulCheckAt))+'</span> <span data-source-outcome="'+e(c.connectionId)+'">'+e(savedCheckMessage(c.lastManualCheckOutcome))+'</span> No automatic refresh runs. '+(c.provider==='gmail'?'Gmail read-only authorization can cover the mailbox; this app preview is limited to the selected Inbox dates and subject/sender metadata.':'Calendar access is read only and limited to the selected calendar and dates.')+'</p><button class="btn" data-pause="'+e(c.connectionId)+'" data-paused="'+String(paused)+'">'+(paused?'Resume connection':'Pause connection')+'</button><p class="tiny muted">Pausing blocks new previews on this Mac and retains your encrypted credentials and source choices. It does not revoke Google permission or delete data. Resume only if you want this Mac to use the connection again.</p>'+reconnect+'</section>'+(paused?'':selectionForm(c));
 }
 function selectionForm(c){
@@ -79,7 +77,8 @@ async function request(path,options={}){
   const previewMessage=path==='/auth/google/preview'&&typeof data?.outcome==='string'&&Object.hasOwn(previewFailureMessages,data.outcome)
    ?previewFailureMessages[data.outcome]:null;
   const failure=Error(data?.error||'Connection unavailable.');
-  if(previewMessage)failure.previewMessage=previewMessage;
+  if(previewMessage){failure.previewMessage=previewMessage;failure.reconnectRequired=data.outcome==='reconnect-required';}
+  if(data?.outcome==='reconnect-required'||data?.outcome==='access-denied')failure.authorizationEnded=true;
   throw failure;
  }
  return data;
@@ -105,7 +104,7 @@ controls.addEventListener('submit',async event=>{
   event.preventDefault();if(busy)return;busy=true;
   const form=event.target,result=form.querySelector('.review-result'),button=form.querySelector('button');button.disabled=true;
   try{const values=new FormData(form),data=await request(supportsSaveReview?'/auth/google/save-review':'/auth/google/review',{method:'POST',headers:{'Content-Type':'application/json','X-CC-CSRF':csrf},body:JSON.stringify({previewId:form.dataset.previewId,selectedKeys:values.getAll('item')})});if(data.reviewOnly){result.textContent=data.selectedCount+' selected items reviewed. Nothing saved. Saving requires an approved source selection.';}else result.innerHTML=e('New: '+data.insertCount+' · Already saved: '+data.unchangedCount+' · Conflicts: '+data.conflictCount+'. Nothing saved by this review.')+(data.saveEnabled?'<button class="btn btn-primary" type="button" data-save-review="'+e(data.reviewId)+'">Save reviewed items</button>':'<p>Saving is disabled until this exact source selection is approved. Changed records are not overwritten.</p>');}
-  catch{result.textContent='Review unavailable. The preview may have expired or the connection changed. Read a fresh preview before reviewing.';}
+  catch(error){if(error.authorizationEnded)form.closest('.source-preview').textContent='Provider authorization ended. Reconnect Google and read a fresh preview. No items were saved.';else result.textContent='Review unavailable. The preview may have expired or the connection changed. Read a fresh preview before reviewing.';}
   finally{busy=false;button.disabled=false;}return;
  }
  if(event.target.classList.contains('mac-import-review')){
@@ -160,7 +159,7 @@ controls.addEventListener('click',async event=>{
   if(button.dataset.saveReview){
    const target=button.closest('form').querySelector('.review-result');
    try{const data=await request('/auth/google/save',{method:'POST',headers:{'Content-Type':'application/json','X-CC-CSRF':csrf},body:JSON.stringify({reviewId:button.dataset.saveReview,approved:true})});target.textContent=data.inserted+' items saved and verified, '+data.unchanged+' already saved. Use View saved source items to see snapshots.';}
-   catch{target.textContent='Save not confirmed or not approved. Read the saved source items and prepare a fresh review before retrying. No automatic retry was attempted.';}return;
+   catch(error){if(error.authorizationEnded)button.closest('.source-preview').textContent='Provider authorization ended. Reconnect Google and read a fresh preview. No automatic retry was attempted.';else target.textContent='Save not confirmed or not approved. Read the saved source items and prepare a fresh review before retrying. No automatic retry was attempted.';}return;
   }
   if(button.dataset.savedBrief||button.dataset.briefDay){
    const target=button.parentElement.querySelector('.saved-source-brief');target.textContent='Reading saved snapshots…';
@@ -171,7 +170,7 @@ controls.addEventListener('click',async event=>{
   if(button.dataset.saved){
    const target=button.parentElement.querySelector('.saved-source-items');savedSourceItems=[];target.textContent='Loading saved items…';
    try{const data=await request('/auth/google/records');savedSourceItems=data.records;
-    target.innerHTML='<label class="field-label">Search saved titles, senders and calendars<input id="saved-source-search" aria-label="Search saved titles, senders and calendars" type="search" maxlength="300" autocomplete="off"></label><label class="field-label">Saved source<select id="saved-source-provider" aria-label="Saved source"><option value="all">All sources</option><option value="gmail">Gmail</option><option value="google_calendar">Google Calendar</option><option value="mac_calendar">Mac Calendar</option></select></label><div id="saved-source-results"></div>';renderSavedRows();}
+    target.innerHTML=(data.macCalendarUnavailable===true?'<p>Saved Mac calendar snapshots could not be decrypted. Showing saved Google items only.</p>':'')+'<label class="field-label">Search saved titles, senders and calendars<input id="saved-source-search" aria-label="Search saved titles, senders and calendars" type="search" maxlength="300" autocomplete="off"></label><label class="field-label">Saved source<select id="saved-source-provider" aria-label="Saved source"><option value="all">All sources</option><option value="gmail">Gmail</option><option value="google_calendar">Google Calendar</option>'+(data.macCalendarUnavailable===true?'':'<option value="mac_calendar">Mac Calendar</option>')+'</select></label><div id="saved-source-results"></div>';renderSavedRows();}
    catch{savedSourceItems=[];target.textContent='Saved source items are unavailable. Sign in again and retry. No partial list is shown.';}return;
   }
   if(button.dataset.pause){
@@ -183,6 +182,8 @@ controls.addEventListener('click',async event=>{
     const check=controls.querySelector('[data-source-check="'+CSS.escape(button.dataset.preview)+'"]');
     const outcome=controls.querySelector('[data-source-outcome="'+CSS.escape(button.dataset.preview)+'"]');
     if(outcome)outcome.textContent='';
+    const reconnect=controls.querySelector('[data-source-reconnect="'+CSS.escape(button.dataset.preview)+'"]');
+    if(reconnect)reconnect.hidden=true;
     if(check)check.textContent=checkLabel(data.readAt);
     const rows=data.result.messages||data.result.events||[];
     target.innerHTML='<p>Read at '+e(data.readAt)+'. This is a snapshot, not a live feed.</p><p>'+rows.length+' '+(rows.length===1?'item':'items')+' in this preview. Nothing saved to the app database.</p>'+(rows.length?'<form class="import-review" data-preview-id="'+e(data.previewId)+'"><p>Select up to 250 items to review. Nothing is selected automatically. Review expires after five minutes and does not save items.</p><ul>'+rows.map(r=>'<li><label><input type="checkbox" name="item" value="'+e(r.key)+'"> '+e(r.subject||r.title)+' · '+e(r.sender||r.start||r.startDate||'')+'</label></li>').join('')+'</ul><button class="btn" type="submit">Review selected items</button><p role="status" class="review-result"></p></form>':'<p>No items to review in this window.</p>');
@@ -191,6 +192,10 @@ controls.addEventListener('click',async event=>{
     if(error.previewMessage){
      const outcome=controls.querySelector?.('[data-source-outcome="'+CSS.escape(button.dataset.preview)+'"]');
      if(outcome)outcome.textContent=error.previewMessage;
+     if(error.reconnectRequired){
+      const reconnect=controls.querySelector?.('[data-source-reconnect="'+CSS.escape(button.dataset.preview)+'"]');
+      if(reconnect)reconnect.hidden=false;
+     }
     }
    }return;
   }

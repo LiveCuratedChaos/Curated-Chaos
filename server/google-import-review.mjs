@@ -1,7 +1,7 @@
 // Short-lived server-side preview review; no persistence executor exists here.
 import {randomUUID} from 'node:crypto';
 import {planGoogleSourceImport} from './google-import-plan.mjs';
-export function createGoogleImportReview({sealer,connectionStore,confirmSession,importExecutor,canWriteSelection=()=>false,now=()=>Date.now()}){
+export function createGoogleImportReview({sealer,connectionStore,confirmSession,checkAuthorization=async()=>{},importExecutor,canWriteSelection=()=>false,now=()=>Date.now()}){
  const previews=new Map();
  const clean=()=>{for(const [id,row] of previews)if(row.expiresAt<=now())previews.delete(id);};
  return {
@@ -9,8 +9,9 @@ export function createGoogleImportReview({sealer,connectionStore,confirmSession,
    clean();if(previews.size>=20)throw Error('Preview capacity reached. Wait for older previews to expire.');
    const previewId=randomUUID(),expiresAt=now()+5*60000;
    const encrypted=sealer.seal({ownerId,binding,connectionId,preview},'preview:'+previewId);
-   previews.set(previewId,{binding,expiresAt,encrypted});return {previewId,expiresAt};
+   previews.set(previewId,{ownerId,binding,connectionId,expiresAt,encrypted});return {previewId,expiresAt};
   },
+  forgetConnection(ownerId,connectionId){for(const [id,row] of previews)if(row.ownerId===ownerId&&row.connectionId===connectionId)previews.delete(id);},
   forgetSession(binding){for(const [id,row] of previews)if(row.binding===binding)previews.delete(id);},
   async prepareSave({ownerId,binding,previewId,selectedKeys,actor}){
    clean();const stored=previews.get(previewId);
@@ -31,6 +32,7 @@ export function createGoogleImportReview({sealer,connectionStore,confirmSession,
    if(data.ownerId!==ownerId||data.binding!==binding)throw Error('Preview unavailable.');
    const current=await connectionStore.loadSelected(ownerId,data.connectionId,data.preview.selectionId);
    if(current?.pauseHistory!==data.preview.pauseHistory)throw Error('Connection paused after preview. Read it again before reviewing.');
+   await checkAuthorization(ownerId,data.connectionId,current);
    const plan=planGoogleSourceImport({ownerId,connectionId:data.connectionId,selectionId:data.preview.selectionId,preview:data.preview,selectedKeys});
    if(!await confirmSession(ownerId,binding)||!previews.has(previewId)||stored.expiresAt<=now())throw Error('App session or preview ended.');
    return {reviewOnly:true,executed:false,requiresApproval:true,selectedCount:plan.actions.length,

@@ -91,6 +91,25 @@ test('saved-source search includes Mac calendar labels and filters and escapes t
  assert.deepEqual(Array.from(vm.runInContext("filteredSavedItems(macFixtures,'family calendar','all').map(row=>row.id)",h.context)),['mac']);assert.deepEqual(Array.from(vm.runInContext("filteredSavedItems(macFixtures,'family','mac_calendar').map(row=>row.id)",h.context)),['mac']);
  h.nodes['saved-source-results']={innerHTML:''};h.nodes['saved-source-search']={value:'family'};h.nodes['saved-source-provider']={value:'mac_calendar'};vm.runInContext('savedSourceItems=macFixtures;renderSavedRows()',h.context);const html=h.nodes['saved-source-results'].innerHTML;assert.match(html,/Mac Calendar/);assert.match(html,/Family Calendar/);assert.match(html,/&lt;img/);assert.doesNotMatch(html,/<img|Google Calendar/);assert.match(html,/no source has been refreshed/);
 });
+test('signed-in saved-source view renders the original Google event when Mac snapshots cannot be decrypted',async()=>{
+ const paths=[],h=harness(async path=>{
+  paths.push(path);
+  return response(path==='/auth/google/status'?state:{macCalendarUnavailable:true,records:[
+   {id:'fixture',provider:'google_calendar',title:'Fictional original title',start:'2026-11-03T12:00:00Z'}
+  ]});
+ });
+ await vm.runInContext('boot',h.context);
+ h.nodes['saved-source-results']={innerHTML:''};
+ const target={innerHTML:'',textContent:''};
+ const button={dataset:{saved:'true'},closest:()=>null,parentElement:{querySelector:()=>target}};
+ await h.events.click({target:{closest:()=>button}});
+ assert.deepEqual(paths,['/auth/google/status','/auth/google/records']);
+ assert.match(target.innerHTML,/could not be decrypted. Showing saved Google items only/);
+ assert.doesNotMatch(target.innerHTML,/value="mac_calendar"/);
+ assert.match(h.nodes['saved-source-results'].innerHTML,/Fictional original title/);
+ assert.doesNotMatch(h.nodes['saved-source-results'].innerHTML,/Fictional revised title/);
+});
+
 test('failed saved-source reload clears the previous in-memory inventory',async()=>{
  const h=harness(async path=>path==='/auth/google/status'?response(state):{ok:false,json:async()=>({error:'Fictional failed read'})});await vm.runInContext('boot',h.context);vm.runInContext("savedSourceItems=[{title:'PRIVATE OLD FIXTURE'}]",h.context);const target={innerHTML:'',textContent:''},button={dataset:{saved:'true'},disabled:false,closest:()=>null,parentElement:{querySelector:()=>target}};await h.events.click({target:{closest:()=>button}});assert.equal(vm.runInContext('savedSourceItems.length',h.context),0);assert.match(target.textContent,/unavailable/);
 });
@@ -107,9 +126,12 @@ test('Google preview failures use allowed recovery messages and never display pr
   const h=harness(async path=>path==='/auth/google/status'?response(state)
    :{ok:false,json:async()=>({outcome,error:'PRIVATE_PROVIDER_ERROR'})});
   await vm.runInContext('boot',h.context);
-  const target={innerHTML:'',textContent:''};
+  const target={innerHTML:'',textContent:''},reconnect={hidden:true};
+  h.context.CSS={escape:value=>value};
+  h.controls.querySelector=selector=>selector.startsWith('[data-source-reconnect=')?reconnect:null;
   const button={dataset:{preview:'fixture-connection',selection:'fixture-selection'},closest:()=>null,parentElement:{querySelector:()=>target}};
   await h.events.click({target:{closest:()=>button}});
+  assert.equal(reconnect.hidden,outcome!=='reconnect-required');
   assert.match(target.textContent,expected);
   assert.doesNotMatch(target.textContent,/PRIVATE_PROVIDER_ERROR/);
   assert.equal(target.innerHTML,'');
@@ -144,4 +166,30 @@ test('the connection card displays a saved reconnect outcome using app copy',asy
  assert.doesNotMatch(h.controls.innerHTML,/reconnect-required/);
  assert.match(h.controls.innerHTML,/data-provider="gmail">Authorize a new connection/);
  assert.match(h.controls.innerHTML,/choose the source and dates on the new connection/);
+});
+
+test('authorization loss during review or approval removes the previous preview and controls',async()=>{
+ for(const [action,path] of [['submit','/auth/google/review'],['click','/auth/google/save']]){
+  const calls=[];
+  const h=harness(async requestPath=>{
+   if(requestPath==='/auth/google/status')return response(state);
+   calls.push(requestPath);
+   return {ok:false,json:async()=>({outcome:'reconnect-required',error:'FICTIONAL_PRIVATE_PROVIDER_TEXT'})};
+  });
+  await vm.runInContext('boot',h.context);
+  vm.runInContext('globalThis.FormData=class {getAll(){return ["fixture-item"];}}',h.context);
+  const preview={innerHTML:'<p>Fictional old preview</p><button>Save reviewed items</button>',
+   set textContent(value){this.innerHTML=value;}};
+  const result={textContent:''};
+  const form={dataset:{previewId:'fixture-preview'},classList:{contains:name=>name==='import-review'},
+   querySelector:selector=>selector==='.review-result'?result:button,
+   closest:selector=>selector==='.source-preview'?preview:null};
+  const button={dataset:{saveReview:'fixture-review'},
+   closest:selector=>selector==='form'?form:selector==='.source-preview'?preview:null};
+  if(action==='submit')await h.events.submit({target:form,preventDefault(){}});
+  else await h.events.click({target:{closest:()=>button}});
+  assert.deepEqual(calls,[path]);
+  assert.match(preview.innerHTML,/Reconnect Google and read a fresh preview/);
+  assert.doesNotMatch(preview.innerHTML,/Fictional old preview|Save reviewed items|PRIVATE_PROVIDER_TEXT/);
+ }
 });

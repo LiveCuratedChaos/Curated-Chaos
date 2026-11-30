@@ -1296,12 +1296,18 @@ test('Daily Brief Routines opens the original and follows its next saved occurre
  await expect(original).toContainText('Due');
  await original.getByRole('button',{name:'Open task',exact:true}).click();
  await expect(page.locator('#private-task-details-title')).toHaveText(title);
- await page.getByRole('button',{name:'Close task',exact:true}).click();
+ await page.getByRole('button',{name:'Change task color',exact:true}).click();
+ await page.getByRole('combobox',{name:'Task color',exact:true}).selectOption({label:'Warning'});
+ await page.getByRole('button',{name:'Review task color',exact:true}).click();
+ await page.getByRole('button',{name:'Approve appearance save',exact:true}).click();
+ await expect(page.getByText('Appearance saved and checked.',{exact:true})).toBeVisible();
+ await expect(original).toHaveAttribute('data-category-color','warning');
 
  const due=page.locator('[data-private-brief-section="dueTasks"]').getByRole('listitem').filter({hasText:title});
  await due.getByRole('button',{name:'Review completion',exact:true}).click();
  await page.getByRole('button',{name:'Approve completion and next chore',exact:true}).click();
  await expect(original).toContainText('Complete');
+ await expect(original).toHaveAttribute('data-category-color','warning');
  const week=page.locator('[data-private-brief-summary-day="'+tomorrow+'"]');
  await expect(page.locator('[data-private-brief-summary-day="'+day+'"]')).toContainText('0 due · 1 complete');
  await expect(week).toContainText('1 due · 0 complete');
@@ -1671,6 +1677,8 @@ test('saved Routines widget opens its original Home occurrence after reload',asy
 });
 
 test('Quick Add settings follow the signed-in profile between workspaces',async({page})=>{
+ let saves=0;
+ page.on('request',request=>{if(request.url().endsWith('/quick-add-layout/save'))saves++;});
  await page.goto('/dev-notes.html');
  const menu=page.locator('#private-quick-add');
  await menu.locator('summary').click();
@@ -1679,8 +1687,11 @@ test('Quick Add settings follow the signed-in profile between workspaces',async(
  await settings.locator('select[name="quick-destination-task"]').selectOption('School',{timeout:7000});
  await settings.getByLabel('Open task details by default',{exact:true}).check();
  await settings.getByRole('button',{name:'Review Quick Add settings',exact:true}).click();
+ await expect(settings.getByRole('group',{name:'Task',exact:true})).toContainText('School · Details expanded');
+ expect(saves).toBe(0);
  await settings.getByRole('button',{name:'Approve Quick Add settings',exact:true}).click();
  await expect(settings).toHaveCount(0);
+ expect(saves).toBe(1);
  await page.goto('/dev-work.html');
  await menu.locator('summary').click();
  await menu.getByRole('button',{name:'Task',exact:true}).click();

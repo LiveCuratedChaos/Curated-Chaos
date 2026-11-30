@@ -1,5 +1,6 @@
 import {readBoundedJsonBody} from './bounded-json-body.mjs';
 import {savedMacCalendarRecords} from './saved-mac-calendar-records.mjs';
+import {MacCalendarSnapshotDecryptionError} from './sealed-mac-calendar-repository.mjs';
 import {planMacCalendarImport} from './mac-calendar-import-plan.mjs';
 import {createMacCalendarBridge} from './mac-calendar-bridge.mjs';
 import {savedSourceBrief,briefDayBounds,briefDateInZone} from './saved-source-brief.mjs';
@@ -11,7 +12,7 @@ import {randomBytes,createHash} from 'node:crypto';
 import {createGoogleImportReview} from './google-import-review.mjs';
 import {createGoogleSourcePreview} from './google-source-preview.mjs';
 import {createGoogleConnectionFlow} from './google-connection-flow.mjs';
-import {providerReadFailure} from './provider-read-error.mjs';
+import {ProviderReadError,providerReadFailure,providerRefreshFailure} from './provider-read-error.mjs';
 import {readFile} from 'node:fs/promises';
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const html=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Curated Chaos · Development connections</title><link rel="stylesheet" href="/src/styles.css"></head><body data-theme="neutral"><main class="content cc-connections-page"><p class="eyebrow">CURATED CHAOS · ON THIS MAC</p><h1>Google connections</h1><p>Connect your Google account, choose sources and dates, and review a read-only preview. Nothing is automatically added to your workspace.</p><p id="connection-status" role="status">Checking setup…</p><section id="connection-controls"></section><p><a class="btn" href="/dev-account.html">My Account</a> <a class="btn" href="/dev-integration.html">Integration checks</a></p></main><script type="module" src="/auth/google/ui.mjs"></script></body></html>`;
@@ -34,9 +35,28 @@ export function makeGoogleDevelopmentHandler({origin,devApi,oauthClient,clientId
  const forget=s=>{macReviewExecutor?.forgetSession(hash(s.id));importExecutor?.forgetSession(hash(s.id));importReview?.forgetSession(hash(s.id));macBridge?.forgetSession(s.ownerId,hash(s.id));};
  const preview=configured&&refreshAccessToken?createGoogleSourcePreview({connectionStore:stores.connectionStore,refreshAccessToken,confirmSession,fetcher:previewFetcher}):null;
  const canWriteSelection=args=>!args.fixtureRunId&&approvedImportSelections.includes(args.selectionId)&&Array.isArray(args.selectedKeys)&&args.selectedKeys.length>0&&args.selectedKeys.length<=maxReviewedImportItems;
- const importExecutor=configured&&providerRepository?createProviderImportExecutor({repository:providerRepository,now,authorizeWrite:async(_actor,args)=>canWriteSelection(args),resolveActor:async actor=>await confirmSession(actor.ownerId,actor.sessionBinding)?{ownerId:actor.ownerId,sessionBinding:actor.sessionBinding}:null,validateSourceSelection:async(_actor,session,args)=>{const current=await stores.connectionStore.loadSelected(session.ownerId,args.connectionId,args.selectionId);if(current.pauseHistory!==args.preview.pauseHistory)throw Error('Connection paused after preview. Read it again before saving.');}}):null;
+ const activeAuthorizationReads=new Set();
+ function retireAuthorization(ownerId,connectionId,outcome){
+  importReview?.forgetConnection(ownerId,connectionId);
+  importExecutor?.forgetConnection(ownerId,connectionId);
+  for(const pending of activeAuthorizationReads)if(pending.ownerId===ownerId&&pending.connectionId===connectionId)pending.authorizationOutcome=outcome;
+ }
+ async function checkAuthorization(ownerId,connectionId,current){
+  const pending={ownerId,connectionId};
+  activeAuthorizationReads.add(pending);
+  try{
+   try{await refreshAccessToken(current.credentials.refreshToken);}
+   catch(error){
+    const failure=providerRefreshFailure(error);
+    if(failure.outcome==='reconnect-required'||failure.outcome==='access-denied')retireAuthorization(ownerId,connectionId,failure.outcome);
+    throw failure;
+   }
+   if(pending.authorizationOutcome)throw new ProviderReadError(pending.authorizationOutcome);
+  }finally{activeAuthorizationReads.delete(pending);}
+ }
+ const importExecutor=configured&&providerRepository?createProviderImportExecutor({repository:providerRepository,now,authorizeWrite:async(_actor,args)=>canWriteSelection(args),resolveActor:async actor=>await confirmSession(actor.ownerId,actor.sessionBinding)?{ownerId:actor.ownerId,sessionBinding:actor.sessionBinding}:null,validateSourceSelection:async(_actor,session,args)=>{const current=await stores.connectionStore.loadSelected(session.ownerId,args.connectionId,args.selectionId);if(current.pauseHistory!==args.preview.pauseHistory)throw Error('Connection paused after preview. Read it again before saving.');await checkAuthorization(session.ownerId,args.connectionId,current);}}):null;
  const macReviewExecutor=configured&&macBridge&&allowMacCalendarIdentityReview&&macCalendarRepository?createProviderImportExecutor({repository:macCalendarRepository,planImport:planMacCalendarImport,now,authorizeWrite:async(_actor,args)=>allowMacCalendarSave&&!macSaveCompleted&&!args.fixtureRunId&&args.selectedKeys.length<=approvedMacCalendarScope.maxEvents,resolveActor:async actor=>await confirmSession(actor.ownerId,actor.sessionBinding)?actor:null,validateSourceSelection:async(_actor,s,args)=>{const snapshot=await macBridge.importPreview({ownerId:s.ownerId,binding:s.sessionBinding});if(snapshot.selectionId!==args.selectionId)throw Error('Mac selection changed.');}}):null;
- const importReview=configured?createGoogleImportReview({sealer:stores.sealer,connectionStore:stores.connectionStore,confirmSession,importExecutor,canWriteSelection,now}):null;
+ const importReview=configured?createGoogleImportReview({sealer:stores.sealer,connectionStore:stores.connectionStore,confirmSession,checkAuthorization,importExecutor,canWriteSelection,now}):null;
  const flow=configured?createGoogleConnectionFlow({clientId,oauthClient,...stores,confirmSession,now}):null;
  function send(res,status,data,headers={}){res.writeHead(status,{'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Content-Security-Policy':`default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,'Content-Type':'application/json',...headers});res.end(typeof data==='string'?data:JSON.stringify(data));}
  function issueSession(res,previous,ownerId,accessToken,tokenExpiresAt=now()+30*60000){
@@ -108,10 +128,20 @@ export function makeGoogleDevelopmentHandler({origin,devApi,oauthClient,clientId
    }
    if(req.method==='GET'&&url.pathname==='/auth/google/records'){
     if(!s||!providerRepository||!await confirmSession(s.ownerId,hash(s.id))){send(res,401,{error:'Sign in to view saved source items.'});return true;}
-    const [googleRows,macRows]=await Promise.all([providerRepository.listSaved({accessToken:s.accessToken},s.ownerId),macCalendarRepository?macCalendarRepository.listSavedMacCalendar({accessToken:s.accessToken},s.ownerId):[]]);
-    const rows=[...savedProviderRecords(googleRows,s.ownerId),...savedMacCalendarRecords(macRows,s.ownerId)];
+    const actor={accessToken:s.accessToken};
+    const [googleRows,macResult]=await Promise.all([
+     providerRepository.listSaved(actor,s.ownerId),
+     macCalendarRepository?macCalendarRepository.listSavedMacCalendar(actor,s.ownerId).then(
+      rows=>({rows}),
+      error=>{
+       if(!(error instanceof MacCalendarSnapshotDecryptionError))throw error;
+       return {rows:[],unavailable:true};
+      }
+     ):{rows:[]}
+    ]);
+    const rows=[...savedProviderRecords(googleRows,s.ownerId),...savedMacCalendarRecords(macResult.rows,s.ownerId)];
     if(!await confirmSession(s.ownerId,hash(s.id))){send(res,401,{error:'App session ended.'});return true;}
-    send(res,200,{records:rows,snapshot:true,googleRead:false,providerRead:false});return true;
+    send(res,200,{records:rows,snapshot:true,googleRead:false,providerRead:false,...(macResult.unavailable?{macCalendarUnavailable:true}:{})});return true;
    }
    if(req.method==='POST'){
     if(!configured){send(res,503,{error:'Development Google client is not configured yet.'});return true;}
@@ -159,7 +189,7 @@ export function makeGoogleDevelopmentHandler({origin,devApi,oauthClient,clientId
     }
     if(url.pathname==='/auth/google/preview'){
      if(!preview){send(res,503,{error:'Preview is unavailable.'});return true;}
-     let selectionId,check;
+     let selectionId,check,pending;
      try{
       const values=await body(req);
       const {connectionId,confirmed}=values;
@@ -171,7 +201,10 @@ export function makeGoogleDevelopmentHandler({origin,devApi,oauthClient,clientId
        s.sourceChecks.set(selectionId,check);
        if(s.sourceChecks.size>32)s.sourceChecks.delete(s.sourceChecks.keys().next().value);
       }
+      pending={ownerId:s.ownerId,connectionId};
+      activeAuthorizationReads.add(pending);
       const data=await preview({ownerId:s.ownerId,binding:hash(s.id),connectionId:values.connectionId,selectionId:values.selectionId,confirmed:values.confirmed});
+      if(pending.authorizationOutcome)throw new ProviderReadError(pending.authorizationOutcome);
       const review=importReview.remember({ownerId:s.ownerId,binding:hash(s.id),connectionId:values.connectionId,preview:data});
       if(s.sourceChecks.get(selectionId)===check){
        check.readAt=data.readAt;
@@ -181,9 +214,10 @@ export function makeGoogleDevelopmentHandler({origin,devApi,oauthClient,clientId
       send(res,200,{...publicPreview,...review});
      }catch(error){
       const failure=providerReadFailure(error);
+      if(pending&&(failure.outcome==='reconnect-required'||failure.outcome==='access-denied'))retireAuthorization(s.ownerId,pending.connectionId,failure.outcome);
       if(check&&s.sourceChecks.get(selectionId)===check&&['reconnect-required','access-denied','source-unavailable','incomplete-read'].includes(failure.outcome))check.outcome=failure.outcome;
       send(res,failure.status,{outcome:failure.outcome,error:failure.error});
-     }
+     }finally{if(pending)activeAuthorizationReads.delete(pending);}
      return true;
     }
     if(url.pathname==='/auth/google/pause'){
@@ -214,6 +248,8 @@ export function makeGoogleDevelopmentHandler({origin,devApi,oauthClient,clientId
     send(res,303,'',{'Location':'/auth/google/?result=authorized'});return true;
    }
    send(res,404,{error:'Not found.'});return true;
-  }catch{send(res,400,{error:'Development connection could not be completed. Sign in and retry; no credentials are shown.'});return true;}
+  }catch(error){
+   if(error instanceof ProviderReadError){const failure=providerReadFailure(error);send(res,failure.status,{outcome:failure.outcome,error:failure.error});return true;}
+   send(res,400,{error:'Development connection could not be completed. Sign in and retry; no credentials are shown.'});return true;}
  };
 }

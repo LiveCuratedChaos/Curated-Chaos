@@ -1,3 +1,5 @@
+import {validBriefRoutines} from '../src/dev-brief-model.mjs';
+import {withRecordColors} from '../server/private-record-color.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import {privateWorkspaceBrief} from '../server/private-workspace-brief.mjs';import {createDevApi} from '../src/dev-api.mjs';
 import {privateWorkspaceSearch} from '../server/private-workspace-search.mjs';
 const owner='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',other='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',now=Date.parse('2026-11-09T17:00:00Z'),row=(type,i=1)=>({id:'00000000-0000-4000-8000-'+String(i).padStart(12,'0'),owner_id:owner,household_id:null,visibility:'private',section:type==='note'?'Personal Life':type==='event'?'Calendar':'Home',item_type:type,deleted_at:null,created_at:'2026-11-09T12:00:00Z',payload:{fictional:true,title:'Fictional '+type,day:'2026-11-09',done:false,time:'10:30',body:'PRIVATE_BODY_NOT_FOR_BROWSER',accessToken:'PRIVATE_SECRET_NOT_FOR_BROWSER'}});
@@ -61,6 +63,15 @@ test('the selected date lists only saved scheduled occurrences with their origin
   {title:complete.payload.title,section:'Home',done:true,taskReadToken:'b'.repeat(43)}
  ]});
  assert.equal(privateWorkspaceBrief({...args,includeRoutines:true,selectedDay:'2026-11-11'}).routines.count,0);
+ const colorAction=withRecordColors(null,{sections:{Home:'positive'},items:{[incomplete.id]:'inherit',[complete.id]:'warning'}});
+ const {routines:colored}=privateWorkspaceBrief({...args,includeRoutines:true,colorAction,recordAction:()=>({recordToken:'x'.repeat(43)})});
+ assert.deepEqual(colored.rows,[
+  {title:incomplete.payload.title,section:'Home',done:false,displayColor:'inherit'},
+  {title:complete.payload.title,section:'Home',done:true,displayColor:'warning'}
+ ]);
+ assert.equal(validBriefRoutines(colored,rows.length),true);
+ const [first,second]=colored.rows;
+ assert.equal(validBriefRoutines({...colored,rows:[{...first,displayColor:'invalid-color'},second]},rows.length),false);
 });
 
 test('live Brief transport requests recurrence metadata only with recurring chores enabled',async()=>{

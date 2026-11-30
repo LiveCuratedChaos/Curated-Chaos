@@ -1,4 +1,4 @@
-import {TASK_SECTIONS} from './dev-brief-model.mjs';
+import {TASK_SECTIONS} from './core.mjs';
 
 // R20 display-only color preferences. No category value grants record access.
 export const CATEGORY_COLOR_SECTIONS=Object.freeze([...TASK_SECTIONS,'Calendar','Finances']);

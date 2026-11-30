@@ -1,6 +1,7 @@
 /** Curated Chaos Milestone 0 — pure, dependency-free demo domain logic.
  * This module intentionally contains no network or provider functionality.
  */
+export const TASK_SECTIONS = ['Home', 'Personal Life', 'Work', 'School'];
 export const AREAS = ['Home', 'Calendar', 'Personal Life', 'Work', 'School', 'Finances'];
 export const SOURCE_KEYS = ['calendar', 'email', 'finance', 'tasks', 'school', 'household'];
 export const AUTOMATION_OPTIONS = ['automatic', 'ask', 'disabled'];

@@ -15,6 +15,7 @@ export function createProviderImportExecutor({repository,resolveActor,planImport
   return planImport({...args,ownerId:s.ownerId,existing});
  }
  return {
+  forgetConnection(ownerId,connectionId){for(const [id,row] of reviews)if(row.ownerId===ownerId&&row.args.connectionId===connectionId)forgetReview(id);},
   forgetSession(binding){for(const [id,row] of reviews)if(row.binding===binding)forgetReview(id);},
   async prepare(actor,args){
    for(const [id,row] of reviews)if(row.expiresAt<=now())forgetReview(id);

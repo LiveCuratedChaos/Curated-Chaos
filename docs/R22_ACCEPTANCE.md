@@ -37,3 +37,41 @@ The fictional Gmail and Google Calendar route regressions verify the initial sav
 The saved-source Daily Brief uses separately approved saved copies. Use it to confirm retention after pause or revoked authorization. The development intelligence model does not read provider data, so a Google preview cannot demonstrate a live suggestion workflow.
 
 R22 remains partial until every applicable gate has evidence on the same candidate revision. A pass on fictional adapter responses or the local gateway cannot certify live authorization or hosted credential behavior.
+
+## November 29 saved-source inventory checkpoint
+
+Starting from `484199696bcf25466ba58604ed427932feee121e`, the signed-in route handler returned HTTP 400 when the isolated development account had Mac snapshots the R22 checkout's key could not decrypt. The saved Google Calendar event passed validation at version 1. Replaying the route with the isolated database records and a simulated development session returned HTTP 200 after the fix, with the original event and an explicit Mac snapshot availability notice. The probe made no snapshot writes or Google requests.
+
+Fictional Gmail and Calendar lifecycle regressions confirm that provider edits produce a conflict, the inventory still shows the original, and pausing the connection leaves that original available. The signed-in UI regression checks the saved-items click and rendering. All 243 targeted tests and the repository privacy check passed. The combined inventory still rejects malformed rows and invalid app sessions.
+
+The existing isolated development account passed signed-in Chromium display on port 5302. Live disposable-grant revocation and reconnect, and hosted credential acceptance, remain open.
+
+### Saved-items integration handoff
+
+The saved-items fix applies cleanly to integration base `d4637ce` as
+`6af7b4d`. All 64 focused handler, UI, Google projection and sealed Mac
+repository checks passed on this candidate.
+
+On the source branch, isolated Chromium acceptance recorded in `819de52`
+verified that the signed-in saved list returned HTTP 200 and displayed the
+original “R22 Test Event Updated” once, with no “R22 Conflict Check” copy.
+The run showed the Mac decryption notice and made no provider refresh or
+save request. This candidate's local regression reused that isolated
+browser evidence. Hosted OAuth and live grant acceptance remain separate
+open R22 gates.
+
+### Combined development candidate
+
+On `689d3a6`, the saved-items fix, affected-connection authorization
+rechecks, review invalidation and immediate reconnect control passed
+together. All 226 focused Google, provider import, saved-source,
+database restore and Brief layout checks passed. The integration base
+already contained the corrected version-1 restore fixture and its
+normalization assertion, which passed in the database-backed run.
+
+Desktop and mobile Chromium passed with fictional provider responses.
+Both displayed the original saved event after a renamed preview,
+preserved it across grant loss and replacement authorization, and denied
+saved records after app sign-out. The original signed-in isolated-project
+acceptance remains recorded on the earlier source revision. Live Google
+grant acceptance and hosted credential binding remain open.

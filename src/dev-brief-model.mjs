@@ -3,9 +3,10 @@ import {readHomeCleaning} from './private-home-cleaning.mjs';
 import {readHomeDelivery} from './private-home-delivery.mjs';
 // Milestone 0D: PLAIN fictional private records, separated from the local fixture.
 // No provider tokens, financial details, or real personal information are supported.
-import { AREAS, dayString } from './core.mjs';
+import {CATEGORY_COLOR_TOKENS} from './private-category-colors.mjs';
+import { AREAS, TASK_SECTIONS, dayString } from './core.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-export const TASK_SECTIONS=['Home','Personal Life','Work','School'];
+export {TASK_SECTIONS};
 const YMD=/^\d{4}-\d{2}-\d{2}$/;
 export function validDay(value){
   if(!YMD.test(String(value||'')))return false;
@@ -22,7 +23,8 @@ export function validBriefRoutines(value,supportedRecords){
   let shownComplete=0;
   const tokens=new Set();
   for(const row of rows){
-    if(!row||Object.keys(row).sort().join(',')!==(Object.hasOwn(row,'taskReadToken')?'done,section,taskReadToken,title':'done,section,title')||
+    if(!row||Object.keys(row).some(key=>!['displayColor','done','section','taskReadToken','title'].includes(key))||
+       Object.hasOwn(row,'displayColor')&&!CATEGORY_COLOR_TOKENS.includes(row.displayColor)||
        typeof row.title!=='string'||!row.title.trim()||row.title.length>200||/[\u0000-\u001f\u007f]/.test(row.title)||
        !TASK_SECTIONS.includes(row.section)||typeof row.done!=='boolean')return false;
     if(Object.hasOwn(row,'taskReadToken')){

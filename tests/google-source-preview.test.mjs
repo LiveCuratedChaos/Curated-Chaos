@@ -1,5 +1,9 @@
 import {GOOGLE_CALENDAR_READ_SCOPE} from '../server/google-calendar.mjs';
 
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createLocalProviderStore} from '../server/local-provider-store.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGoogleSourcePreview} from '../server/google-source-preview.mjs';
@@ -51,4 +55,45 @@ test('Calendar preview rechecks session after each delayed selection reload',asy
    error=>error instanceof ProviderReadError&&error.outcome==='session-ended');
   assert.equal(reads,revokedAt===2?0:1);
  }
+});
+
+test('fictional Gmail refresh and revocation preserve the encrypted selection',async t=>{
+ const directory=await mkdtemp(join(tmpdir(),'cc-r24-gmail-'));
+ t.after(()=>rm(directory,{recursive:true,force:true}));
+ const {sealer,connectionStore}=await createLocalProviderStore(directory);
+ const scope={source:'INBOX',startDate:'2026-11-01',endDate:'2026-11-08'};
+ const refreshToken='fictional-refresh';
+ await connectionStore.insert({ownerId,connectionId,provider:'gmail',scope:GMAIL_READ_SCOPE,
+  encrypted:sealer.seal({email:'gmail-fixture@example.test',refreshToken},'provider:'+ownerId+':'+connectionId)});
+ const saved=await connectionStore.saveSelection(ownerId,connectionId,scope);
+ const args={ownerId,connectionId,selectionId:saved.selectionId,binding:'fictional-session',confirmed:true};
+ let revoked=false,refreshes=0,reads=0;
+ const preview=createGoogleSourcePreview({connectionStore,confirmSession:async()=>true,
+  refreshAccessToken:async token=>{
+   assert.equal(token,refreshToken);
+   refreshes++;
+   if(revoked)throw {response:{status:400,data:{error:'invalid_grant'}}};
+   return 'fictional-access-'+refreshes;
+  },
+  fetcher:async(url,options)=>{
+   assert.equal(new URL(url).hostname,'gmail.googleapis.com');
+   assert.equal(options.headers.Authorization,'Bearer fictional-access-'+refreshes);
+   reads++;
+   return new Response(JSON.stringify({messages:[]}));
+  },
+ });
+ for(let index=0;index<2;index++){
+  const result=await preview(args);
+  assert.equal(result.persisted,false);
+  assert.equal(result.result.complete,true);
+ }
+ revoked=true;
+ await assert.rejects(preview(args),{outcome:'reconnect-required',status:409});
+ assert.equal(refreshes,3);
+ assert.equal(reads,2);
+ assert.deepEqual((await connectionStore.loadSelected(ownerId,connectionId,saved.selectionId)).selection,saved.selection);
+ await connectionStore.setPaused(ownerId,connectionId,true);
+ await assert.rejects(preview(args),{outcome:'source-unavailable',status:503});
+ assert.equal(refreshes,3);
+ assert.equal(reads,2);
 });

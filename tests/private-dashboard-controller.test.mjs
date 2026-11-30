@@ -1278,12 +1278,12 @@ test('the optional Routines section renders saved completion status and opens th
  const token='r'.repeat(43),title='Fictional morning stretch';
  const s=await setup(t,{allowBriefLayout:true,allowRecurringChores:true,allowTaskCompletion:true,allowTaskRead:true,
   initialBriefLayout:layout,briefReader:async()=>({...data,counts:{...data.counts,supportedRecords:2},routines:{count:2,completed:1,rows:[
-   {title,section:'Personal Life',done:false,taskReadToken:token},
+   {title,section:'Personal Life',done:false,taskReadToken:token,displayColor:'warning'},
    {title:'Fictional evening stretch',section:'Personal Life',done:true}
   ]}})});
  assert.match(s.root.innerHTML,/data-private-brief-section="routines"/);
  assert.match(s.root.innerHTML,/1 due · 1 complete/);
- assert.match(s.root.innerHTML,/Fictional morning stretch.*Personal Life · Due/);
+ assert.match(s.root.innerHTML,/data-category-color="warning"><div class="item-main"><strong>Fictional morning stretch.*Personal Life · Due/);
  assert.match(s.root.innerHTML,/Fictional evening stretch.*Personal Life · Complete/);
  let requested;
  s.client.readTask=async value=>{requested=value;return{title,section:'Personal Life',day:data.day,done:false,readOnly:true,expiresAt:1000000};};
