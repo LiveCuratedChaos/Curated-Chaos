@@ -2070,3 +2070,29 @@ an explicit source selection and a four-item read-only preview with
 zero saves. Hosted OAuth is deferred by the owner. Fictional-only
 Gmail acceptance and the combined R24 launcher check remain open.
 See [R22 acceptance](R22_ACCEPTANCE.md).
+
+### November 30 R01–R15 acceptance reconciliation
+
+All 306 focused handler and local checks passed on the development
+baseline. These cover household policies and session guards, common
+projects, hierarchy and templates, database recovery and retention,
+workspace search and saved searches.
+
+R05–R11 have recorded feature completion. R12 is complete on confirmed
+revision `fb076b5`, including both hosted drift rejections. R15 is
+complete on approved revision `8f15e65`. Both revisions are ancestors
+of this branch. R13 is complete on approved candidate `729466f`; the
+closure is preserved locally on `codex/r13-approved-reference` at
+`854f85f`. A trial merge identified 19 conflicting files across
+controllers, read routes, HTTPS transport, tests and documentation.
+Combined acceptance requires reconciling those changes and rerunning
+the affected workflows.
+
+R01 has a complete Mac offline and default browser record on earlier
+verified revisions. Hosted verification remains pending the recorded
+free Actions allowance reset. R02 needs final release-candidate HTTPS
+and durable session/recovery acceptance, including physical iPad.
+R03 needs the full release restore drill. R04 needs the permission
+matrix on the release target. R14 has local acceptance and an approved
+isolated target. The School prerequisite repair and hosted rehearsal
+still require a verified backup and recovery path on that target.

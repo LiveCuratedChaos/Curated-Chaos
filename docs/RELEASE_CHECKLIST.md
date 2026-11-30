@@ -516,8 +516,8 @@ The following is the reproducible scoring ledger, not a second release checklist
 | R09 | 3 | 100 | 80 | Protected private project editor/browser; broader reuse assigned to R14/R15. |
 | R10 | 3 | 100 | 75 | Manual task/project links, duplicate/recovery/recurrence protections verified locally. |
 | R11 | 2 | 100 | 80 | Saved recurring-progress choice and complete counters verified for bounded private workflow. |
-| R12 | 8 | 45 | 30 | Core/academic recovery exists; versions, audit Undo, general retention/deletion unfinished. |
-| R13 | 6 | 55 | 35 | Protected core/project/School title search; documents, histories, full filters/actions missing. |
+| R12 | 8 | 100 | 100 | Complete on confirmed revision `fb076b5`. Hosted drift rejections, rollback, retention and deletion acceptance are recorded in `R12_PARALLEL_VERIFICATION.md`. |
+| R13 | 6 | 100 | 100 | Complete on owner-approved candidate `729466f`. Combined-branch integration remains open. |
 | R14 | 10 | 45 | 30 | Canonical source editing and offline membership storage exist; link interface/shared/cross-area/templates missing. |
 | R15 | 5 | 100 | 100 | Single-master stack and isolated schema exist. Native contention and signed-in iPhone Safari passed on their recorded revisions. Fictional fixture cleanup passed. Sam approved the tested R15 revision `8f15e65`. Owner gate off. Fresh hierarchies now restore atomically with exact relationship identities and revisions in embedded PostgreSQL. The restored hierarchy reopened for a normal reviewed unlink. |
 | R16 | 8 | 45 | 30 | Protected core/School/project facts; complete cross-domain intelligence and sources absent. |
