@@ -94,3 +94,18 @@ or an approved Gmail-only test client in a separate Google Cloud
 project. Keep the existing Calendar test grants available for their
 remaining checks. The R24-specific Gmail launcher and hosted OAuth
 acceptance remain open.
+
+### Fresh Gmail consent and hosted deferral
+
+Worker checkpoint `7bdb71c` records that a newly authorized Gmail
+test account returned without a saved source selection. After the
+approved Inbox window was selected, a manual preview returned four
+items and saved none. The older Gmail connection had separately
+shown the reconnect prompt. This confirms fresh consent and read-only
+preview. The worker record does not establish that the returned
+items were all fictional.
+
+The owner deferred hosted OAuth at worker checkpoint `40c2778`.
+Resume after an isolated HTTPS origin and exact registered callback
+are approved. Fictional-only Gmail acceptance and the combined R24
+launcher check remain open.

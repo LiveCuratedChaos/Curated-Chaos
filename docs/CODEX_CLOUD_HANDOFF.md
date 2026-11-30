@@ -2062,3 +2062,11 @@ tests and desktop and mobile Chromium passes for local file approval
 and exactly one save on `efa343d`. A recursive Git tree comparison
 verified that `18e726c` differs from that tested candidate only in
 three documentation files. This closes the local export browser gate.
+
+### R22 Gmail consent and hosted deferral
+
+Worker checkpoints `7bdb71c` and `40c2778` record fresh Gmail consent,
+an explicit source selection and a four-item read-only preview with
+zero saves. Hosted OAuth is deferred by the owner. Fictional-only
+Gmail acceptance and the combined R24 launcher check remain open.
+See [R22 acceptance](R22_ACCEPTANCE.md).
