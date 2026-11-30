@@ -2056,3 +2056,9 @@ email export change. The Gmail run in `d890939` verified transport
 recovery but included non-fictional mailbox metadata. The preview was
 cleared without reviewing or saving an item. Fictional-only acceptance
 still needs an isolated mailbox or source window containing only test data.
+
+Worker checkpoint `29650ba` records a complete offline pass of 3,755
+tests and desktop and mobile Chromium passes for local file approval
+and exactly one save on `efa343d`. A recursive Git tree comparison
+verified that `18e726c` differs from that tested candidate only in
+three documentation files. This closes the local export browser gate.
