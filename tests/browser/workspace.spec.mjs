@@ -1952,6 +1952,15 @@ test('R24 loads a local email excerpt and saves only after approval without read
  await picker.setInputFiles({name:'unsupported.html',mimeType:'text/html',buffer:Buffer.from('<p>Unsupported</p>')});
  await expect(mail.getByText(/Choose a UTF-8/)).toBeVisible();
  await expect(excerpt).toHaveValue('Keep this until a supported file loads.');
+ for(const rejected of [
+  {name:'invalid-utf8.txt',buffer:Buffer.from([0xc3,0x28])},
+  {name:'oversized-excerpt.txt',buffer:Buffer.from('x'.repeat(751))}
+ ]){
+  await picker.setInputFiles({...rejected,mimeType:'text/plain'});
+  await expect(picker).toHaveValue('');
+  await expect(mail.getByText(/Choose a UTF-8/)).toBeVisible();
+  await expect(excerpt).toHaveValue('Keep this until a supported file loads.');
+ }
  await page.evaluate(()=>{
   const read=File.prototype.arrayBuffer;
   File.prototype.arrayBuffer=function(){
