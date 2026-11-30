@@ -1879,3 +1879,9 @@ from `74ba424` and `5df96db`. All 39 focused bill, budget and saved-email
 tests passed. Playwright discovered eight bill and receipt cases across
 desktop and mobile Chromium. The combined run stopped at Chromium startup
 with macOS Mach port permission error 1100, before any assertions.
+
+R24 worker evidence commit `2a17974` records desktop and mobile Chromium
+passes on `5df96db`: canceling a reviewed receipt left zero expenses,
+and a fresh approval saved exactly one. All 16 budget workflow tests
+passed on the integration checkout. Combined browser verification
+remains separate.
