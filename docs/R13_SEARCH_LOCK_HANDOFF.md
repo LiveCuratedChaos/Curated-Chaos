@@ -176,3 +176,11 @@ cross-tab relock with an open original, a pending edit, and interpreted
 filters on the combined revision. The prior physical iPad and isolated HTTPS
 runs apply to the approved reference; rerun the affected controller and
 transport scenarios before carrying their sign-off forward.
+
+The combined application revision `26ab75a83fddf30bc57b50b0ccb5cc44745bcf86`
+passed the Linux offline gate with 3,788 of 3,788 tests. Repository privacy,
+whitespace, and launcher syntax passed. The gate excluded the Mac-only
+Calendar native transfer suite. Playwright discovered 308 total cases across
+the two Chromium profiles. A Chromium installation retry received HTTP 403
+from the download server. Browser execution remains pending on a runner with
+the required executable.
