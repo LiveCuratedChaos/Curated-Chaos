@@ -1931,3 +1931,69 @@ The R24 file picker now waits for a pending local read before preparing a
 draft and keeps edits typed during the read. The delayed-read case passed
 in desktop and mobile Chromium. The dashboard and saved-mail suites
 passed 349 checks.
+
+### November 29 reconciled scorecard
+
+Weighted estimates are **42.03% built** and **29.67% release-ready** across the original 399 weight points. Eight rows were rescored from local checkpoint evidence. The remaining 47 carry forward from November 27. Candidate acceptance applies to the tested revisions.
+
+| ID | Built | Release-ready | New evidence |
+| --- | ---: | ---: | --- |
+| R01 | 100% | 100% |  |
+| R02 | 85% | 65% |  |
+| R03 | 85% | 85% |  |
+| R04 | 75% | 55% |  |
+| R05 | 100% | 80% |  |
+| R06 | 100% | 75% |  |
+| R07 | 100% | 80% |  |
+| R08 | 100% | 80% |  |
+| R09 | 100% | 80% |  |
+| R10 | 100% | 75% |  |
+| R11 | 100% | 80% |  |
+| R12 | 85% | 75% |  |
+| R13 | 100% | 100% | Owner-approved candidate 729466f completed acceptance. |
+| R14 | 45% | 30% |  |
+| R15 | 90% | 45% |  |
+| R16 | 45% | 30% |  |
+| R17 | 60% | 40% |  |
+| R18 | 30% | 20% |  |
+| R19 | 100% | 80% | Development acceptance complete at b20a19e. Release-target acceptance remains open. |
+| R20 | 25% | 10% |  |
+| R21 | 70% | 50% | Focus regressions passed at e190161. Chromium on that revision was blocked before execution. |
+| R22 | 55% | 35% | Combined saved-item and grant lifecycle passed locally at fdb467e. Live revocation and hosted OAuth remain open. |
+| R23 | 40% | 25% | Native transfer passed at b195c15. Provider-dependent verification remains open. |
+| R24 | 50% | 35% | Bill and receipt Chromium passes and encrypted-store Gmail lifecycle checks are recorded. Combined browser rerun, live Gmail and forwarding remain open. |
+| R25 | 45% | 25% | Sandbox revocation and reconnect detection passed. Finance reauthorization is wired at ad12a56. End-to-end Hosted Link and Chase UI remain open. |
+| R26 | 15% | 10% |  |
+| R27 | 60% | 40% |  |
+| R28 | 10% | 5% |  |
+| R29 | 20% | 10% |  |
+| R30 | 25% | 10% |  |
+| R31 | 20% | 10% |  |
+| R32 | 20% | 10% |  |
+| R33 | 20% | 10% |  |
+| R34 | 5% | 0% |  |
+| R35 | 60% | 50% | Physical iPhone two-column width passed. Release-backed acceptance remains open. |
+| R36 | 25% | 10% |  |
+| R37 | 5% | 0% |  |
+| R38 | 25% | 10% |  |
+| R39 | 5% | 0% |  |
+| R40 | 50% | 40% |  |
+| R41 | 35% | 20% |  |
+| R42 | 5% | 0% |  |
+| R43 | 0% | 0% |  |
+| R44 | 45% | 30% |  |
+| R45 | 35% | 20% |  |
+| R46 | 0% | 0% |  |
+| R47 | 20% | 10% |  |
+| R48 | 15% | 10% |  |
+| R49 | 30% | 20% |  |
+| R50 | 50% | 30% |  |
+| R51 | 35% | 20% |  |
+| R52 | 10% | 0% |  |
+| R53 | 100% | 80% |  |
+| R54 | 5% | 0% |  |
+| R55 | 5% | 0% |  |
+
+### Disposable Gmail reconnect follow-up
+
+R24 checkpoints `2e63719` and `d4dc3a9` record reconnect-required on the old grant and two successful explicit read-only Inbox previews after fresh consent on the isolated local gateway. The gateway checkout was at `4841996` at the follow-up. No import or deliberate Gmail revocation ran. This verifies the local provider environment. Hosted OAuth and deliberate Gmail revocation remain open.
