@@ -77,3 +77,20 @@ acceptance remains recorded on the earlier source revision. Live Google
 grant acceptance and hosted credential binding remain open.
 
 Live Calendar evidence at `a317431` confirms the specific reconnect prompt on the revoked connection after the error classifier correction (`9f9ceec`). The retry returned no preview. Fresh consent and a new selected-source preview passed in the earlier isolated run. Live Gmail reconnect, pending-review invalidation, and hosted OAuth remain open.
+
+### Isolated live Calendar revocation and reconnect
+
+Worker checkpoint `cbe7d24` records that the isolated Calendar gateway
+cleared an open review and preview after Google removed access. The
+updated classifier showed the reconnect prompt. Fresh consent and a
+fresh Calendar source selection restored the fictional event. Import
+writes were disabled throughout. The worker carried this evidence
+into its review candidate at `6749850`.
+
+Google's revocation screen showed both Calendar and Gmail access for
+the disposable connection. Before deliberate Gmail revocation, use a
+separate disposable account without a Calendar grant for this app,
+or an approved Gmail-only test client in a separate Google Cloud
+project. Keep the existing Calendar test grants available for their
+remaining checks. The R24-specific Gmail launcher and hosted OAuth
+acceptance remain open.
