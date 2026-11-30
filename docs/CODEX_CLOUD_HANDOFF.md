@@ -1838,3 +1838,8 @@ while keeping amounts hidden until explicitly revealed again. The mocked
 brokerage regression covers this transition and subsequent disconnect.
 All 380 focused tests passed on rerun. The first run reproduced the
 previously recorded intermittent Daily Brief refresh assertion.
+
+The intermittent Daily Brief refresh assertion came from a test fixture
+that used a static expiry preceding its simulated clock. The response now
+sets expiry relative to that clock. The combined controller and R25
+regression run passed all 380 tests on the first run after the correction.

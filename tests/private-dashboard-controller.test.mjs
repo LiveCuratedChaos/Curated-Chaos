@@ -1540,7 +1540,7 @@ test('scheduled refresh leaves a browsed date alone and a record notice refreshe
  const day='2026-11-08',reads=[];
  s.client.brief=async selected=>{
   reads.push(selected);
-  return {...structuredClone(data),day:selected,selectedDate:true,currentRecords:true,checkedAt:new Date(now).toISOString()};
+  return {...structuredClone(data),day:selected,selectedDate:true,currentRecords:true,checkedAt:new Date(now).toISOString(),expiresAt:now+300000};
  };
  s.events.input({target:{name:'brief-date',value:day}});
  await s.events.submit({target:{id:'private-brief-date-form'},preventDefault(){}});
