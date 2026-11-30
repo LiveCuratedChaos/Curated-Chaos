@@ -1885,3 +1885,9 @@ passes on `5df96db`: canceling a reviewed receipt left zero expenses,
 and a fresh approval saved exactly one. All 16 budget workflow tests
 passed on the integration checkout. Combined browser verification
 remains separate.
+
+Integrated the R21 worker's selected-event provenance follow-up (`323d5da`).
+The original event reader displays the verified source and category,
+while the new-event copy draft remains independent. Kept the existing
+Calendar import correction when resolving the overlapping patch.
+All 367 focused Calendar and controller tests passed.
