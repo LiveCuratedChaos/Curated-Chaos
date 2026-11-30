@@ -1914,3 +1914,8 @@ covering the adapter, one-message preview, reviewed import guards, saved
 metadata, and fictional refresh and revocation. R24 remains Partial for
 remaining opted-in workflows, supported import and forwarding, and
 acceptance beyond the fictional lifecycle tests.
+
+Four adjacent saved-email browser checks also passed on `aaa42e4` in
+desktop and mobile Chromium. The selected-date Daily Brief link opened
+saved mail and cleared it when hidden. The email widget waited for an
+explicit saved-copy read and reused the original task draft workflow.
