@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {privateWorkspaceFixture} from './support/private-workspace-fixture.mjs';
 import {manualBudgetMonth,calculateManualBudget,nextManualBudget,normalizeManualBudget,includedManualBalance} from '../src/private-finance-manual.mjs';
+import {newYorkTaskDay} from '../src/private-smart-task.mjs';
 import {createManualBudgetPanel} from '../src/private-manual-budget-panel.mjs';
 import {validatePrivatePreviewArguments} from '../tools/private-session-preview-server.mjs';
 import {manualBudgetId} from '../server/private-budget-period.mjs';
@@ -345,4 +346,47 @@ test('an expired saved-period view does not block choosing a new budget in a sus
  await turn();
  assert.equal(calls.length,2);
  assert.deepEqual(calls[1],calls[0]);
+});
+
+test('canceling a pasted receipt leaves the saved budget unchanged and permits a fresh draft',async t=>{
+ const tab=privateWorkspaceFixture(t,enabled).tab();
+ await tab.login();
+ const month=manualBudgetMonth(newYorkTaskDay(Date.now()));
+ const before=await tab.client.manualBudgetOpen(month);
+ let saves=0,reviewId;
+ const panel=createManualBudgetPanel({
+  client:{...tab.client,
+   manualBudgetReview:async input=>{
+    const result=await tab.client.manualBudgetReview(input);
+    reviewId=result.reviewId;
+    return result;
+   },
+   manualBudgetSave:async()=>{saves++;throw Error('Unexpected save');},
+  },
+ });
+ t.after(()=>panel.reset());
+ const settle=()=>new Promise(resolve=>setImmediate(resolve));
+ assert.equal(panel.startReceiptDraft('Fictional bookstore receipt'),true);
+ await settle();
+ assert.match(panel.render(),/Fictional bookstore receipt/);
+ assert.equal(panel.blocked(),true);
+ for(const [name,value] of [['day',month.periodStart],['amount','12.50'],['category','Books']])
+  panel.input({target:{form:{id:'budget-edit'},name:'expense-0-'+name,value,type:'text'}});
+ panel.submit({target:{id:'budget-edit'},preventDefault(){}});
+ await settle();
+ assert.match(panel.render(),/Approve transaction save/);
+ panel.click({target:{closest:()=>({dataset:{budgetAction:'back'}})}});
+ panel.click({target:{closest:()=>({dataset:{budgetAction:'discard'}})}});
+ await settle();
+ assert.equal(typeof reviewId,'string');
+ await assert.rejects(tab.client.manualBudgetSave(reviewId));
+ assert.equal(panel.blocked(),false);
+ assert.doesNotMatch(panel.render(),/Fictional bookstore receipt/);
+ const after=await tab.client.manualBudgetOpen(month);
+ assert.deepEqual(after.budget,before.budget);
+ assert.equal(after.version,before.version);
+ assert.equal(saves,0);
+ assert.equal(panel.startReceiptDraft('Fictional grocery receipt'),true);
+ await settle();
+ assert.match(panel.render(),/Fictional grocery receipt/);
 });

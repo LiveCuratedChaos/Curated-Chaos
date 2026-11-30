@@ -165,6 +165,7 @@ export function mountPrivateBrief(root,{client=createPrivateWorkspaceClient(),cl
   ? createManualBillPanel({client,clock,onSaveSettled:()=>{invalidateBillSummaries();announce('bills-updated');},allowMatching:allowSavedTransactionsRead,canOpen:()=>Boolean(user&&!dateBlocked()),onChange:()=>{
    const region=!financePrivacy?.hidden&&root.querySelector?.('#private-manual-bills');
    if(region)region.innerHTML=billPanel.render();
+   restorePastedMailForm();
   }}) : null;
  const incomePanel=allowManualIncome&&allowManualFinance&&!recordWorkspace&&(!curationWorkspace||canvasPage==='finances')
   ? createManualIncomePanel({client,clock,canOpen:()=>Boolean(user&&!dateBlocked()),onChange:()=>{
@@ -175,6 +176,7 @@ export function mountPrivateBrief(root,{client=createPrivateWorkspaceClient(),cl
   ? createManualBudgetPanel({client,clock,allowIncome:allowManualIncome,allowPlanner:allowBudgetPlanner,allowDocuments,canDownload:()=>Boolean(user&&!financePrivacy?.hidden),canOpen:()=>Boolean(user&&!dateBlocked()),onChange:()=>{
    const region=!financePrivacy?.hidden&&root.querySelector?.('#private-manual-budget');
    if(region)region.innerHTML=budgetPanel.render();
+   restorePastedMailForm();
   }}) : null;
  const manualFinancePanel=allowManualFinance&&!recordWorkspace&&(!curationWorkspace||canvasPage==='finances')
   ? createManualFinancePanel({client,clock,canOpen:()=>Boolean(user&&!dateBlocked()),onChange:()=>{
@@ -420,6 +422,11 @@ export function mountPrivateBrief(root,{client=createPrivateWorkspaceClient(),cl
    if(delivery)details.push('Delivery: '+delivery.status.replaceAll('_',' '));
   }
   return details.join(' · ');
+ }
+ function restorePastedMailForm(){
+   const mail=root.querySelector?.('#private-saved-mail-panel');
+   if(mail&&mailPanel&&canMailTask&&!dateBlocked()&&!mail.querySelector?.('#private-pasted-mail-form'))
+    mail.innerHTML=mailPanel.render(mailPanelOptions());
  }
  function mailPanelOptions(){
   return {blocked:dateBlocked(),allowBillDraft:Boolean(billPanel&&!financePrivacy?.hidden),allowReceiptDraft:Boolean(budgetPanel&&!financePrivacy?.hidden),allowApplicationDraft:Boolean(projectsPanel&&canvasActive&&canvasPage==='work')};

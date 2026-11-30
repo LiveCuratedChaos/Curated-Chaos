@@ -390,6 +390,7 @@ export function createManualBudgetPanel({client,allowIncome=false,allowPlanner=f
    onChange();return true;
   }
   if(draft){
+   if(action==='discard'&&transactionsOnly){void open(period,true);return true;}
    if(action==='discard')draft=null;
    else if(action==='add-category'&&draft.categories.length<100)draft.categories.push({category:'',allocation:'0.00',opening:'0.00',carrySurplus:false,carryDeficit:false});
    else if(action==='add-expense'&&draft.expenses.length<1000)draft.expenses.push({category:'',day:period.periodStart,amount:'',label:'',receiptReference:'',splits:[]});

@@ -105,11 +105,11 @@ export function createManualBillPanel({client,clock=Date.now,canOpen=()=>true,on
   },'The bill or transaction changed. Reopen it before reviewing again.');
  }
  async function save(){
-  const run=sequence;busy=true;notice='';onChange();
+  const run=sequence,subject=review.bill?'bill':'payment';busy=true;notice='';onChange();
   try{const result=await client.manualBillSave(review.reviewId).finally(onSaveSettled);if(run!==sequence)return;
    if(result?.saved!==true||!Number.isInteger(result.version)||result.version<1)throw Error();
    await load();
-  }catch{if(run===sequence){reset();notice='Save could not be confirmed. Reopen bills to check the payment.';onChange();}}
+  }catch{if(run===sequence){reset();notice='Save could not be confirmed. Reopen bills to check the '+subject+'.';onChange();}}
  }
  function render(){
   const heading='<h2>Bills</h2><p role="status">'+esc(busy?'Checking bills…':notice)+'</p>';
@@ -171,7 +171,12 @@ export function createManualBillPanel({client,clock=Date.now,canOpen=()=>true,on
   if(!fresh())return true;
   if(review){if(action==='approve')void save();if(action==='back'){review=null;onChange();}return true;}
   if(draft){
-   if(action==='discard'){draft=null;notice='';onChange();}
+   if(action==='discard'){
+    const creatingBill=draft.kind==='bill'&&!selected;
+    draft=null;notice='';
+    if(creatingBill)void load();
+    else onChange();
+   }
    else if(draft.kind==='match'){
     if(action==='previous'&&draft.offset>=20)void matchPage(draft.offset-20);
     else if(action==='next'&&draft.page?.more)void matchPage(draft.offset+20);

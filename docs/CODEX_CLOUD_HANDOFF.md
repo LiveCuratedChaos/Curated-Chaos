@@ -1863,3 +1863,13 @@ local Gmail lifecycle test (`3e4812e`). The combined checkout passed 492
 focused tests in two runs. Browser execution on the combined revision and
 live provider lifecycle acceptance remain open. No new R25 worker commit
 surfaced in the checked checkout.
+
+Integrated R24 bill and receipt cancellation, interrupted approval and
+Gmail text-preview session lifecycle changes through `d98255d`. Kept the
+unified R22 server-side authorization-loss and session checks where
+patches overlapped. The R24 worker recorded six passing Chromium bill
+cases at `c21087f`. The integration checkout passed all 402 focused
+tests. Combined browser execution is pending. The R22 worker reported
+98 local Google and development authentication passes at `8829b69`;
+hosted OAuth verification still needs the approved HTTPS target and
+registered callback.

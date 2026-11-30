@@ -67,7 +67,7 @@ test('fictional Gmail refresh and revocation preserve the encrypted selection',a
   encrypted:sealer.seal({email:'gmail-fixture@example.test',refreshToken},'provider:'+ownerId+':'+connectionId)});
  const saved=await connectionStore.saveSelection(ownerId,connectionId,scope);
  const args={ownerId,connectionId,selectionId:saved.selectionId,binding:'fictional-session',confirmed:true};
- let revoked=false,refreshes=0,reads=0;
+ let revoked=false,pauseDuringRead=false,resumeDuringRead=false,refreshes=0,reads=0;
  const preview=createGoogleSourcePreview({connectionStore,confirmSession:async()=>true,
   refreshAccessToken:async token=>{
    assert.equal(token,refreshToken);
@@ -79,6 +79,8 @@ test('fictional Gmail refresh and revocation preserve the encrypted selection',a
    assert.equal(new URL(url).hostname,'gmail.googleapis.com');
    assert.equal(options.headers.Authorization,'Bearer fictional-access-'+refreshes);
    reads++;
+   if(pauseDuringRead)await connectionStore.setPaused(ownerId,connectionId,true);
+   if(resumeDuringRead)await connectionStore.setPaused(ownerId,connectionId,false);
    return new Response(JSON.stringify({messages:[]}));
   },
  });
@@ -92,8 +94,28 @@ test('fictional Gmail refresh and revocation preserve the encrypted selection',a
  assert.equal(refreshes,3);
  assert.equal(reads,2);
  assert.deepEqual((await connectionStore.loadSelected(ownerId,connectionId,saved.selectionId)).selection,saved.selection);
- await connectionStore.setPaused(ownerId,connectionId,true);
+ revoked=false;
+ pauseDuringRead=true;
  await assert.rejects(preview(args),{outcome:'source-unavailable',status:503});
- assert.equal(refreshes,3);
- assert.equal(reads,2);
+ assert.equal(refreshes,4);
+ assert.equal(reads,3);
+ await assert.rejects(preview(args),{outcome:'source-unavailable',status:503});
+ assert.equal(refreshes,4);
+ assert.equal(reads,3);
+ pauseDuringRead=false;
+ await connectionStore.setPaused(ownerId,connectionId,false);
+ const resumed=await preview(args);
+ assert.equal(resumed.persisted,false);
+ assert.equal(resumed.result.complete,true);
+ assert.equal(refreshes,5);
+ assert.equal(reads,4);
+ pauseDuringRead=true;
+ resumeDuringRead=true;
+ await assert.rejects(preview(args),{outcome:'selection-changed',status:409});
+ pauseDuringRead=false;
+ resumeDuringRead=false;
+ assert.equal((await preview(args)).result.complete,true);
+ assert.equal(refreshes,7);
+ assert.equal(reads,6);
+
 });

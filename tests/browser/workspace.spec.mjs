@@ -1824,6 +1824,47 @@ test('R24 pasted email can become a reviewed bill',async({page})=>{
  await expect(panel.getByRole('button',{name:label,exact:true})).toHaveCount(1);
 });
 
+for(const failure of ['before write','after commit']){
+ test('R24 reviewed bill cancel and interrupted save '+failure,async({page})=>{
+  const label='Fictional interrupted invoice',mail=page.locator('#private-saved-mail-panel');
+  const panel=page.locator('#private-manual-bills'),bill=panel.getByRole('button',{name:label,exact:true});
+  const button=name=>panel.getByRole('button',{name,exact:true});
+  let saves=0;
+  async function review(){
+   const subject=mail.getByLabel('Subject',{exact:true});
+   if(!await subject.isVisible())await mail.getByText('Paste email excerpt',{exact:true}).click();
+   await subject.fill(label);
+   await mail.getByLabel('Plain-text excerpt',{exact:true}).fill('Fictional statement. Payment due.');
+   await mail.getByRole('button',{name:'Prepare bill draft',exact:true}).click();
+   await panel.getByLabel('First due date',{exact:true}).fill('2026-01-31');
+   await panel.getByLabel('Expected amount',{exact:true}).fill('42.50');
+   await button('Review bill').click();
+   await expect(button('Approve and save')).toBeVisible();
+  }
+  await page.route('**/auth/workspace/manual-bills/save',async route=>{
+   saves++;
+   if(failure==='after commit')expect((await route.fetch({maxRedirects:0})).ok()).toBe(true);
+   await route.abort('failed');
+  });
+  await review();
+  expect(saves).toBe(0);
+  await button('Back to edit').click();
+  await button('Cancel edit').click();
+  await expect(button('Add bill')).toBeVisible();
+  await expect(bill).toHaveCount(0);
+  expect(saves).toBe(0);
+  await review();
+  await button('Approve and save').click();
+  await expect(panel.getByRole('status')).toContainText('Save could not be confirmed');
+  await expect(button('Approve and save')).toHaveCount(0);
+  await page.goto('/dev-finances.html');
+  await button('Open bills').click();
+  await expect(button('Add bill')).toBeVisible();
+  await expect(bill).toHaveCount(failure==='after commit'?1:0);
+  expect(saves).toBe(1);
+ });
+}
+
 test('R24 pasted email can become a reviewed receipt expense',async({page})=>{
  const subject='Fictional bookstore receipt';
  const date=page.getByLabel('Brief date',{exact:true});
@@ -1841,6 +1882,13 @@ test('R24 pasted email can become a reviewed receipt expense',async({page})=>{
  for(const name of ['Date','Total amount','Category']){
   await expect(panel.getByLabel(name,{exact:true})).toHaveValue('');
  }
+ await panel.getByRole('button',{name:'Cancel edit',exact:true}).click();
+ expect(saves).toBe(0);
+ await mail.getByText('Paste email excerpt',{exact:true}).click();
+ await mail.getByLabel('Subject',{exact:true}).fill(subject);
+ await mail.getByLabel('Plain-text excerpt',{exact:true}).fill('Thank you for your order.');
+ await mail.getByRole('button',{name:'Prepare receipt expense draft',exact:true}).click();
+ await expect(panel.getByLabel('Description (optional)',{exact:true})).toHaveValue(subject);
  await panel.getByLabel('Date',{exact:true}).fill(day);
  await panel.getByLabel('Total amount',{exact:true}).fill('12.50');
  await panel.getByLabel('Category',{exact:true}).fill('Books');

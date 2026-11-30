@@ -118,3 +118,44 @@ test('an expired bill draft stops blocking reopened bills before the timer fires
  assert.equal(reads,2);
  assert.match(panel.render(),/Add bill/);
 });
+
+test('an email bill draft retires discarded approval and reconciles interrupted saves without duplicates',async t=>{
+ const app=privateWorkspaceFixture(t,options),tab=app.tab();await tab.login();
+ const client=tab.client,savedReview=client.manualBillReview,save=client.manualBillSave;
+ let reviewId,attempts=0,commit=false;
+ const panel=createManualBillPanel({client:{...client,
+  manualBillReview:async input=>{const result=await savedReview(input);reviewId=result.reviewId;return result;},
+  manualBillSave:async id=>{attempts++;if(commit)await save(id);throw Error('Fictional interrupted response');},
+ }});
+ t.after(()=>panel.reset());
+ const settle=()=>new Promise(resolve=>setImmediate(resolve));
+ const click=async billAction=>{panel.click({target:{closest:()=>({dataset:{billAction}})}});await settle();};
+ async function review(){
+  assert.equal(panel.startEmailDraft(bill.label),true);await settle();
+  for(const [name,value] of [['dueDay',bill.dueDay],['amount','42.50']])
+   panel.input({target:{form:{id:'bill-edit'},name,value,type:'text'}});
+  panel.submit({target:{id:'bill-edit'},preventDefault(){}});await settle();
+  assert.match(panel.render(),/Approve and save/);
+ }
+ await review();
+ const discarded=reviewId;
+ await click('back');await click('discard');
+ await assert.rejects(save(discarded));
+ assert.doesNotMatch(panel.render(),new RegExp(bill.label));
+ assert.equal(attempts,0);
+ for(commit of [false,true]){
+  await review();await click('approve');
+  assert.match(panel.render(),/Reopen bills to check the bill/);
+  assert.doesNotMatch(panel.render(),/Approve and save/);
+  await click('load');
+  assert.equal((panel.render().match(new RegExp(bill.label,'g'))??[]).length,commit?1:0);
+  await assert.rejects(save(reviewId),/Open bills/);
+  if(commit){
+   const saved=await open(tab);
+   assert.equal(saved.bill.label,bill.label);
+   assert.equal(saved.bill.dueDay,bill.dueDay);
+   assert.equal(saved.bill.amountMinor,4250);
+  }
+ }
+ assert.equal(attempts,2);
+});
