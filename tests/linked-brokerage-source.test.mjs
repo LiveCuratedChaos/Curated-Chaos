@@ -12,7 +12,7 @@ import {privateWorkspaceFixture} from './support/private-workspace-fixture.mjs';
 import {createBrokeragePanel} from '../src/private-brokerage-panel.mjs';
 const institution={name:'Fictional broker',id:'fictional-broker-id'};
 function simulated(){
- const data={rows:[],attempts:new Map(),requests:[],pending:true,wrong:false,session:true};
+ const data={rows:[],attempts:new Map(),requests:[],pending:true,wrong:false,session:true,reauthorizing:false,reconnect:false};
  const account={account_id:'fictional-investment',type:'investment',name:'Fictional taxable account'};
  const item={item_id:'fixture-item',institution_id:institution.id,consented_products:['investments']};
  const config={institution,clientId:'fixture',secret:'fixture',confirmSession:async()=>data.session,sealer:createTokenSealer(randomBytes(32)),
@@ -20,9 +20,11 @@ function simulated(){
   connectionStore:{listOwner:async owner=>data.rows.filter(r=>r.ownerId===owner),insert:async row=>{if(data.rows.length)throw Error();data.rows.push(row);}},
   fetcher:async(url,o)=>{
    const path=new URL(url).pathname,body=JSON.parse(o.body);data.requests.push({path,body});
+   if(path==='/link/token/create')data.reauthorizing=Boolean(body.access_token);
+   if(path==='/investments/holdings/get'&&data.reconnect)return {ok:false,status:400,json:async()=>({error_code:'ITEM_LOGIN_REQUIRED'})};
    const response={
     '/link/token/create':{link_token:'link-sandbox-flow',hosted_link_url:'https://secure.plaid.com/hl/fixture',expiration:new Date(Date.now()+900000).toISOString()},
-    '/link/token/get':{link_token:'link-sandbox-flow',metadata:{initial_products:['investments']},link_sessions:data.pending?[]:[{finished_at:'2026-11-22T12:00:00Z',results:{item_add_results:[{institution:{institution_id:institution.id},public_token:'public-sandbox-flow',accounts:[{id:account.account_id}]}]}}]},
+    '/link/token/get':{link_token:'link-sandbox-flow',metadata:{initial_products:['investments']},link_sessions:data.pending?[]:data.reauthorizing?[{finished_at:'2026-11-22T12:00:00Z',on_success:{}}]:[{finished_at:'2026-11-22T12:00:00Z',results:{item_add_results:[{institution:{institution_id:institution.id},public_token:'public-sandbox-flow',accounts:[{id:account.account_id}]}]}}]},
     '/item/public_token/exchange':{access_token:'access-sandbox-private',item_id:item.item_id},
     '/item/get':{item:data.wrong?{...item,consented_products:['transactions']}:item},
     '/accounts/get':{item,accounts:[account]},
@@ -82,4 +84,49 @@ test('reopening the local service restores the sealed grant and refuses a concur
  source.dispose();const restored=await createLocalBrokerageSource(root,f.config);t.after(()=>restored.dispose());
  const v=await restored.open(a,actor,expiry);assert.equal(v.connected,true);assert.equal(v.accounts[0].name,'Fictional taxable account');
  assert.equal((await restored.read(a,actor,[v.accounts[0].choice])).positions.length,0);
+});
+
+
+test('signed-in Finance reauthorizes the existing fictional Item and requires a fresh holdings choice',async t=>{
+ const f=simulated(),app=privateWorkspaceFixture(t,{brokerageSource:f.source}),a=app.tab(),b=app.tab();
+ await a.login();await b.login();
+ await a.client.brokerageBegin();
+ f.pending=false;assert.deepEqual(await a.client.brokerageFinish(),{authorized:true});
+
+ const panel=createBrokeragePanel({client:a.client});t.after(()=>panel.reset());
+ async function click(action){
+  panel.click({target:{closest:()=>({dataset:{brokerageAction:action}})}});
+  await new Promise(resolve=>setImmediate(resolve));
+ }
+ const selectAccount=()=>{
+  const choice=/data-brokerage-account="([^"]+)"/.exec(panel.render())[1];
+  panel.input({type:'change',target:{dataset:{brokerageAccount:choice},checked:true}});
+  return choice;
+ };
+ await click('open');
+ const staleChoice=selectAccount();
+ f.reconnect=true;await click('read');
+ assert.match(panel.render(),/Reconnect read-only brokerage access/);
+ assert.doesNotMatch(panel.render(),/data-brokerage-account|Brokerage-reported holdings/);
+
+ f.pending=true;await click('begin');
+ assert.match(panel.render(),/Reconnect your existing brokerage/);
+ const request=f.requests.at(-1).body;
+ assert.equal(request.access_token,'access-sandbox-private');
+ assert.equal(request.products,undefined);
+ await assert.rejects(b.client.brokerageFinish());
+ await click('finish');
+ assert.match(panel.render(),/has not completed authorization/);
+
+ f.pending=false;f.reconnect=false;await click('finish');
+ assert.match(panel.render(),/Choose accounts for a read-only holdings check/);
+ assert.doesNotMatch(panel.render(),/Brokerage-reported holdings/);
+ const freshChoice=selectAccount();
+ assert.notEqual(freshChoice,staleChoice);
+ await assert.rejects(a.client.brokerageRead([staleChoice]),err=>err.code==='selection-changed');
+ await click('read');
+ assert.match(panel.render(),/No holdings were reported/);
+ assert.equal(f.rows.length,1);
+ assert.equal(f.requests.filter(r=>r.path==='/item/public_token/exchange').length,1);
+ assert.equal(f.requests.filter(r=>r.path==='/item/remove').length,0);
 });

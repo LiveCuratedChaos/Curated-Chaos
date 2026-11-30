@@ -1816,3 +1816,11 @@ disconnected account response while amounts are visible. Reopening clears
 account choices and holdings, and a stale read action sends no request.
 All 34 focused local tests passed with mocked or in-process fixtures.
 Live Hosted Link reauthorization remains unverified.
+
+R25 now has a signed-in Finance regression through the browser panel, app
+routes, and linked brokerage service with mocked Plaid responses. It verifies
+that reconnect uses the existing Item, an unrelated session cannot finish
+the attempt, the old account choice is retired, and holdings require a
+fresh selection. No provider requests were sent. All 35 focused tests
+passed. Prior fictional Sandbox revocation and cleanup evidence still applies.
+End-to-end Plaid Sandbox Hosted Link completion and Chase UI remain open.
