@@ -67,6 +67,48 @@ function createInstitutionFlow({environment='sandbox',productionApproved=false,c
    },attemptContext+'update:'+attemptId)});
    return {attemptId,authorizationUrl:url.href,expiresAt,provider:'plaid',institution:institution.name,products:[product]};
   },
+  async completeReauthorization({ownerId,sessionBinding,attemptId}){
+   const binding=await session(ownerId,sessionBinding);
+   if(!UUID.test(attemptId||''))throw Error('Invalid bank reauthorization attempt.');
+   const stored=await attemptStore.get(attemptId);
+   if(!stored)throw Error('Bank reauthorization expired or was already used.');
+   const attempt=sealer.unseal(stored.encrypted,attemptContext+'update:'+attemptId);
+   if(attempt.ownerId!==ownerId||attempt.binding!==binding||attempt.environment!==environment||attempt.expiresAt<=now())
+    throw Error('Bank reauthorization does not match this session.');
+   async function matchingGrant(){
+    const {row,grant}=await existingGrant(ownerId,attempt.connectionId);
+    if((row.revision??null)!==attempt.revision||hash(row.encrypted)!==attempt.grantTag)
+     throw Error('Bank authorization changed during reauthorization.');
+    await session(ownerId,sessionBinding);
+    if(attempt.expiresAt<=now())throw Error('Bank reauthorization expired.');
+    return grant;
+   }
+   const grant=await matchingGrant();
+   const link=await client.linkTokenGet({link_token:attempt.linkToken});
+   if(link.link_token!==attempt.linkToken||!Array.isArray(link.link_sessions))
+    throw Error('Bank session result could not be verified.');
+   const successful=link.link_sessions.filter(entry=>Number.isFinite(Date.parse(entry?.finished_at))&&
+    entry.on_success&&typeof entry.on_success==='object'&&!Array.isArray(entry.on_success));
+   if(!successful.length)return {status:'pending',attemptId};
+   if(successful.length!==1)throw Error('Bank session result was ambiguous.');
+   await matchingGrant();
+   const {item}=await client.itemGet({access_token:grant.accessToken});
+   const products=investments?(item?.consented_products??item?.products):item?.products;
+   if(item?.item_id!==grant.itemId||item.institution_id!==institution.id||item.error||
+      JSON.stringify(products)!==JSON.stringify([product]))throw Error('Existing Item authorization could not be verified.');
+   await matchingGrant();
+   const selected=await client.accountsGet({access_token:grant.accessToken,options:{account_ids:grant.accountIds}});
+   const ids=Array.isArray(selected.accounts)?selected.accounts.map(account=>account.account_id):[];
+   if(selected.item?.item_id!==grant.itemId||selected.item.institution_id!==institution.id||selected.item.error||
+      ids.length!==grant.accountIds.length||new Set(ids).size!==ids.length||
+      !ids.every(accountId=>grant.accountIds.includes(accountId)))
+    throw Error('The original bank account selection could not be verified.');
+   await matchingGrant();
+   const claimed=await attemptStore.consume(attemptId);
+   if(!claimed||claimed.encrypted!==stored.encrypted)throw Error('Bank reauthorization already verified.');
+   await matchingGrant();
+   return {status:'authorized',connectionId:attempt.connectionId,accountCount:ids.length};
+  },
   async complete({ownerId,sessionBinding,attemptId}){
    const binding=await session(ownerId,sessionBinding);if(!UUID.test(attemptId||''))throw Error('Invalid bank authorization attempt.');
    const stored=await attemptStore.get(attemptId);if(!stored)throw Error('Bank authorization expired or was already used.');

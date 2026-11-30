@@ -53,6 +53,23 @@ test('reauthorization starts only for an explicitly approved, unchanged owner gr
  const attempt=await f.flow.beginReauthorization(args);
  assert.doesNotMatch(JSON.stringify(attempt),/access-sandbox|link-sandbox|fixture-account/);
  await assert.rejects(f.flow.complete({...args,attemptId:attempt.attemptId}));
+ const completeArgs={...args,attemptId:attempt.attemptId};
+ await assert.rejects(f.flow.completeReauthorization({...completeArgs,sessionBinding:'other-session-binding-strong'}));
+ f.client.linkTokenGet=async()=>({link_token:'link-sandbox-update',link_sessions:[]});
+ assert.equal((await f.flow.completeReauthorization(completeArgs)).status,'pending');
+ f.client.linkTokenGet=async()=>({link_token:'link-sandbox-update',link_sessions:[
+  {finished_at:'2026-11-08T12:00:00Z',on_success:{metadata:{}}},
+ ]});
+ const fetchAccounts=f.client.accountsGet;
+ f.client.accountsGet=async()=>({...await fetchAccounts(),accounts:[{account_id:'other'}]});
+ await assert.rejects(f.flow.completeReauthorization(completeArgs),/original bank account selection/);
+ f.client.accountsGet=fetchAccounts;
+ const completions=await Promise.allSettled([f.flow.completeReauthorization(completeArgs),f.flow.completeReauthorization(completeArgs)]);
+ assert.deepEqual(completions.filter(x=>x.status==='fulfilled').map(x=>x.value),[
+  {status:'authorized',connectionId,accountCount:1},
+ ]);
+ await assert.rejects(f.flow.completeReauthorization(completeArgs));
+
  const update=f.client.linkTokenUpdate;
  f.client.linkTokenUpdate=async options=>{const result=await update(options);row.status='disconnected';return result;};
  await assert.rejects(f.flow.beginReauthorization(args));

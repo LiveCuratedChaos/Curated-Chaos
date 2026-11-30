@@ -498,11 +498,12 @@ export function createPrivateSessionHttp({origin,api,briefHistory=null,briefMorn
    if(!c.sessionId){send(res,401,{error:'Sign in to view brokerage accounts.'});return true;}
    const n=c.sequence,action=path.split('/').at(-1);
    try{
-    const values=await body(req,action==='read'?['choices','confirmed']:action==='begin'?['confirmed']:[]);
+    const values=await body(req,action==='read'?['choices','confirmed']:action==='begin'?['confirmed','reauthorize']:[]);
     const result=await sessions.readWithAccess(c.sessionId,actor=>{
      if(!live(c)||c.sequence!==n)throw Error();
      if(action==='open')return brokerageSource.open(c.id,actor,c.expiresAt);
-     if(action==='begin'&&values.confirmed===true)return brokerageSource.begin(c.id,actor,c.expiresAt);
+     if(action==='begin'&&values.confirmed===true&&(values.reauthorize===undefined||typeof values.reauthorize==='boolean'))
+      return brokerageSource.begin(c.id,actor,c.expiresAt,values.reauthorize===true);
      if(action==='finish')return brokerageSource.finish(c.id,actor);
      if(action==='close'){brokerageSource.clear(c.id);return {closed:true};}
      if(action!=='read'||values.confirmed!==true)throw Error();

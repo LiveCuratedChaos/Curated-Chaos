@@ -62,7 +62,7 @@ export function createPrivateWorkspaceClient(fetcher=fetch){let csrf='',generati
   documentText:(choice,page,query)=>request('documents/text','POST',{choice,page,query}),
   documentDownload:choice=>request('documents/download','POST',{choice}),
   documentClose:()=>request('documents/close','POST',{}),
-  brokerageBegin:()=>request('brokerage/begin','POST',{confirmed:true}),
+  brokerageBegin:(reauthorize=false)=>request('brokerage/begin','POST',{confirmed:true,...(reauthorize?{reauthorize:true}:{})}),
   brokerageFinish:()=>request('brokerage/finish','POST',{}),
   brokerageOpen:()=>request('brokerage/open','POST',{}),
   brokerageRead:choices=>request('brokerage/read','POST',{confirmed:true,choices}),

@@ -39,7 +39,7 @@ async function run(approved){
  const selectedKeys=preview.result.messages.map(m=>m.key),allowedKeys=new Set(selectedKeys);
  const repository=createDevProviderRepository(publicConfig,{expectedProjectRef:approved.project});
  const executor=createProviderImportExecutor({repository,resolveActor:async candidate=>await confirmSession(candidate.ownerId)?{ownerId:candidate.ownerId,sessionBinding:candidate.sessionBinding}:null,
-  validateSourceSelection:async(_actor,session,args)=>{if(session.ownerId!==actor.ownerId||args.connectionId!==connectionId||args.selectionId!==selectionId)throw Error('Source identity changed.');await stores.connectionStore.loadSelected(session.ownerId,connectionId,selectionId);},
+  validateSourceSelection:async(_actor,session,args)=>{if(session.ownerId!==actor.ownerId||args.connectionId!==connectionId||args.selectionId!==selectionId)throw Error('Source identity changed.');const latest=await stores.connectionStore.loadSelected(session.ownerId,connectionId,selectionId);if(latest.pauseHistory!==args.preview.pauseHistory)throw Error('Connection paused after preview.');},
   authorizeWrite:async(_actor,args)=>!args.fixtureRunId&&args.selectionId===selectionId&&args.selectedKeys.length<=approved.maxItems&&args.selectedKeys.every(key=>allowedKeys.has(key))});
  const args={connectionId,selectionId,preview,selectedKeys,previewExpiresAt:Date.now()+300000};
  const review=await executor.prepare(actor,args);

@@ -34,7 +34,7 @@ export function makeGoogleDevelopmentHandler({origin,devApi,oauthClient,clientId
  const forget=s=>{macReviewExecutor?.forgetSession(hash(s.id));importExecutor?.forgetSession(hash(s.id));importReview?.forgetSession(hash(s.id));macBridge?.forgetSession(s.ownerId,hash(s.id));};
  const preview=configured&&refreshAccessToken?createGoogleSourcePreview({connectionStore:stores.connectionStore,refreshAccessToken,confirmSession,fetcher:previewFetcher}):null;
  const canWriteSelection=args=>!args.fixtureRunId&&approvedImportSelections.includes(args.selectionId)&&Array.isArray(args.selectedKeys)&&args.selectedKeys.length>0&&args.selectedKeys.length<=maxReviewedImportItems;
- const importExecutor=configured&&providerRepository?createProviderImportExecutor({repository:providerRepository,now,authorizeWrite:async(_actor,args)=>canWriteSelection(args),resolveActor:async actor=>await confirmSession(actor.ownerId,actor.sessionBinding)?{ownerId:actor.ownerId,sessionBinding:actor.sessionBinding}:null,validateSourceSelection:async(_actor,session,args)=>{await stores.connectionStore.loadSelected(session.ownerId,args.connectionId,args.selectionId);}}):null;
+ const importExecutor=configured&&providerRepository?createProviderImportExecutor({repository:providerRepository,now,authorizeWrite:async(_actor,args)=>canWriteSelection(args),resolveActor:async actor=>await confirmSession(actor.ownerId,actor.sessionBinding)?{ownerId:actor.ownerId,sessionBinding:actor.sessionBinding}:null,validateSourceSelection:async(_actor,session,args)=>{const current=await stores.connectionStore.loadSelected(session.ownerId,args.connectionId,args.selectionId);if(current.pauseHistory!==args.preview.pauseHistory)throw Error('Connection paused after preview. Read it again before saving.');}}):null;
  const macReviewExecutor=configured&&macBridge&&allowMacCalendarIdentityReview&&macCalendarRepository?createProviderImportExecutor({repository:macCalendarRepository,planImport:planMacCalendarImport,now,authorizeWrite:async(_actor,args)=>allowMacCalendarSave&&!macSaveCompleted&&!args.fixtureRunId&&args.selectedKeys.length<=approvedMacCalendarScope.maxEvents,resolveActor:async actor=>await confirmSession(actor.ownerId,actor.sessionBinding)?actor:null,validateSourceSelection:async(_actor,s,args)=>{const snapshot=await macBridge.importPreview({ownerId:s.ownerId,binding:s.sessionBinding});if(snapshot.selectionId!==args.selectionId)throw Error('Mac selection changed.');}}):null;
  const importReview=configured?createGoogleImportReview({sealer:stores.sealer,connectionStore:stores.connectionStore,confirmSession,importExecutor,canWriteSelection,now}):null;
  const flow=configured?createGoogleConnectionFlow({clientId,oauthClient,...stores,confirmSession,now}):null;
@@ -46,7 +46,7 @@ export function makeGoogleDevelopmentHandler({origin,devApi,oauthClient,clientId
   for(const [key,value] of sessions)if(value.expiresAt<=now()){sessions.delete(key);forget({id:key,...value});}
   if(sessions.size>=100)throw Error('Development session limit reached.');
   const id=randomBytes(32).toString('base64url'),csrf=randomBytes(32).toString('base64url'),expiresAt=Math.min(tokenExpiresAt,now()+30*60000);
-  sessions.set(id,{ownerId,accessToken,csrf,expiresAt});
+  sessions.set(id,{ownerId,accessToken,csrf,expiresAt,sourceChecks:new Map()});
   send(res,200,{signedIn:true,csrf},{'Set-Cookie':'cc_google_dev='+id+'; HttpOnly; SameSite=Lax; Path=/auth/google; Max-Age='+Math.max(1,Math.floor((expiresAt-now())/1000))});
  }
  async function body(req,limit=4096){return readBoundedJsonBody(req,{maxBytes:limit,allowEmpty:true});}
@@ -76,7 +76,13 @@ export function makeGoogleDevelopmentHandler({origin,devApi,oauthClient,clientId
 
    if(req.method==='GET'&&url.pathname==='/auth/google/status'){
     let active=s&&await confirmSession(s.ownerId,hash(s.id));
-    const connections=active?await stores.connectionStore.listOwner(s.ownerId):[];
+    const connections=active?(await stores.connectionStore.listOwner(s.ownerId)).map(connection=>{
+     const check=s.sourceChecks.get(connection.sourceSelection?.selectionId);
+     if(connection.status==='authorized'&&check?.connectionId===connection.connectionId){
+      return {...connection,lastSuccessfulCheckAt:check.readAt,lastManualCheckOutcome:check.outcome};
+     }
+     return connection;
+    }):[];
     if(active)active=await confirmSession(s.ownerId,hash(s.id));
     if(s&&!active){sessions.delete(s.id);forget(s);}
     send(res,200,{configured,legacySessionKey,saveReviewAvailable:Boolean(importExecutor),macCalendarTransferAvailable:Boolean(macBridge),macCalendarIdentityReviewAvailable:Boolean(macReviewExecutor),macCalendarSavedAvailable:Boolean(macCalendarRepository),signedIn:Boolean(active),expiresAt:active?s.expiresAt:null,csrf:active?s.csrf:null,connections:active?connections:[]});return true;
@@ -153,22 +159,46 @@ export function makeGoogleDevelopmentHandler({origin,devApi,oauthClient,clientId
     }
     if(url.pathname==='/auth/google/preview'){
      if(!preview){send(res,503,{error:'Preview is unavailable.'});return true;}
+     let selectionId,check;
      try{
       const values=await body(req);
+      const {connectionId,confirmed}=values;
+      selectionId=values.selectionId;
+      const previous=s.sourceChecks.get(selectionId);
+      check={connectionId,readAt:previous?.readAt,outcome:previous?.outcome};
+      if(confirmed===true&&(!previous||previous.connectionId===connectionId)&&typeof connectionId==='string'&&typeof selectionId==='string'&&connectionId.length===36&&selectionId.length===36){
+       s.sourceChecks.delete(selectionId);
+       s.sourceChecks.set(selectionId,check);
+       if(s.sourceChecks.size>32)s.sourceChecks.delete(s.sourceChecks.keys().next().value);
+      }
       const data=await preview({ownerId:s.ownerId,binding:hash(s.id),connectionId:values.connectionId,selectionId:values.selectionId,confirmed:values.confirmed});
       const review=importReview.remember({ownerId:s.ownerId,binding:hash(s.id),connectionId:values.connectionId,preview:data});
-      send(res,200,{...data,...review});
-     }catch(error){const failure=providerReadFailure(error);send(res,failure.status,{outcome:failure.outcome,error:failure.error});}
+      if(s.sourceChecks.get(selectionId)===check){
+       check.readAt=data.readAt;
+       check.outcome=undefined;
+      }
+      const {pauseHistory,...publicPreview}=data;
+      send(res,200,{...publicPreview,...review});
+     }catch(error){
+      const failure=providerReadFailure(error);
+      if(check&&s.sourceChecks.get(selectionId)===check&&['reconnect-required','access-denied','source-unavailable','incomplete-read'].includes(failure.outcome))check.outcome=failure.outcome;
+      send(res,failure.status,{outcome:failure.outcome,error:failure.error});
+     }
      return true;
     }
     if(url.pathname==='/auth/google/pause'){
      if(!await confirmSession(s.ownerId,hash(s.id))){sessions.delete(s.id);send(res,401,{error:'Sign in again before changing connections.'});return true;}
-     const values=await body(req);send(res,200,await stores.connectionStore.setPaused(s.ownerId,values.connectionId,values.paused));return true;
+     const values=await body(req);
+     const result=await stores.connectionStore.setPaused(s.ownerId,values.connectionId,values.paused);
+     for(const [id,check] of s.sourceChecks)if(check.connectionId===values.connectionId)s.sourceChecks.delete(id);
+     send(res,200,result);return true;
     }
     if(url.pathname==='/auth/google/selection'){
      if(!await confirmSession(s.ownerId,hash(s.id))){sessions.delete(s.id);send(res,401,{error:'Sign in again before selecting sources.'});return true;}
      const values=await body(req);
-     send(res,200,await stores.connectionStore.saveSelection(s.ownerId,values.connectionId,values.selection));return true;
+     const result=await stores.connectionStore.saveSelection(s.ownerId,values.connectionId,values.selection);
+     for(const [id,check] of s.sourceChecks)if(check.connectionId===values.connectionId)s.sourceChecks.delete(id);
+     send(res,200,result);return true;
     }
     if(url.pathname==='/auth/google/begin'){
      const values=await body(req);send(res,200,await flow.begin({ownerId:s.ownerId,sessionBinding:s.id,provider:values.provider}));return true;

@@ -29,13 +29,20 @@ export function createLinkedBrokerageSource({institution,connectionStore,attempt
  }
  async function open(context,actor,expiresAt){
   const view=await holdings.open(context,actor,expiresAt);
-  return view.connected?view:{connected:false,linkInstitution:institution.name};
+  return view.connected?{...view,...(environment==='sandbox'?{canReauthorize:true}:{})}:{connected:false,linkInstitution:institution.name};
  }
- async function begin(context,actor,expiresAt){
+ async function begin(context,actor,expiresAt,reauthorize=false){
   if(attempts.has(context)||expiresAt<=now())throw Error('Brokerage authorization is already open or expired.');
-  const a={owner:actor.ownerId};attempts.set(context,a);
+  const a={owner:actor.ownerId,reauthorize};attempts.set(context,a);
   try{
-   const result=await flow.begin({ownerId:actor.ownerId,sessionBinding:context,confirmed:true});
+   const args={ownerId:actor.ownerId,sessionBinding:context,confirmed:true};
+   let result;
+   if(reauthorize){
+    if(environment!=='sandbox')throw Error('Sandbox brokerage reauthorization required.');
+    const grant=await loadGrant(actor);
+    if(!grant||attempts.get(context)!==a||expiresAt<=now())throw Error('Existing brokerage authorization is unavailable.');
+    result=await flow.beginReauthorization({...args,connectionId:grant.connectionId});
+   }else result=await flow.begin(args);
    if(attempts.get(context)!==a||expiresAt<=now())throw Error('Private session changed.');
    a.attemptId=result.attemptId;a.expiresAt=Math.min(result.expiresAt,expiresAt);
    a.timer=setTimeout(()=>{if(attempts.get(context)===a)clear(context);},Math.max(1,a.expiresAt-now()));a.timer.unref?.();
@@ -47,7 +54,8 @@ export function createLinkedBrokerageSource({institution,connectionStore,attempt
   if(!a?.attemptId||a.owner!==actor.ownerId||a.expiresAt<=now()||a.busy)throw Error('Authorization expired. Open a fresh request.');
   a.busy=true;
   try{
-   const result=await flow.complete({ownerId:actor.ownerId,sessionBinding:context,attemptId:a.attemptId});
+   const args={ownerId:actor.ownerId,sessionBinding:context,attemptId:a.attemptId};
+   const result=await (a.reauthorize?flow.completeReauthorization(args):flow.complete(args));
    if(attempts.get(context)!==a||a.expiresAt<=now())throw Error('Private session changed.');
    if(result.status==='pending')return {authorized:false};
    clear(context);return {authorized:true};

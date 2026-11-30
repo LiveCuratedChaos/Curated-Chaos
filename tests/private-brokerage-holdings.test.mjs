@@ -89,3 +89,28 @@ test('signed-in Finance reviews the brokerage selection, hides amounts on reopen
  assert.deepEqual(await disconnected.source.open('tab',actor,now+300000),{connected:false});
  assert.throws(()=>validatePrivatePreviewArguments(['--start-private-session-preview','--fictional-brokerage-holdings']));
 });
+
+test('Finance offers existing brokerage reauthorization only after a reconnect outcome',async t=>{
+ const key='a'.repeat(43),requests=[];
+ const panel=createBrokeragePanel({clock:()=>now,client:{
+  brokerageOpen:async()=>({connected:true,canReauthorize:true,institution:'Fictional Brokerage',
+   accounts:[{name:'Fictional investment account',choice:key}],expiresAt:now+300000}),
+  brokerageRead:async()=>{throw Object.assign(Error('Reconnect'),{code:'reconnect-required'});},
+  brokerageBegin:async mode=>{requests.push(mode);return {institution:'Fictional Brokerage',
+   authorizationUrl:'https://secure.plaid.com/hl/fixture',expiresAt:now+300000};},
+  brokerageFinish:async()=>({authorized:true}),
+ }});
+ t.after(()=>panel.reset());
+ const click=async action=>{panel.click({target:{closest:()=>({dataset:{brokerageAction:action}})}});await new Promise(resolve=>setImmediate(resolve));};
+ await click('open');
+ assert.doesNotMatch(panel.render(),/Reconnect read-only/);
+ panel.input({type:'change',target:{dataset:{brokerageAccount:key},checked:true}});
+ await click('read');
+ assert.match(panel.render(),/Reconnect read-only brokerage access/);
+ assert.deepEqual(requests,[]);
+ await click('begin');
+ assert.deepEqual(requests,[true]);
+ assert.match(panel.render(),/Reconnect your existing brokerage/);
+ await click('finish');
+ assert.match(panel.render(),/Choose accounts for a read-only holdings check/);
+});

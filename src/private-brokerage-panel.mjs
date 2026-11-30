@@ -15,8 +15,8 @@ const messages={
 const button=(action,title,disabled=false)=>'<button type="button" class="btn" data-brokerage-action="'+action+'" '+(disabled?'disabled':'')+'>'+title+'</button>';
 const money=(value,currency,price=false)=>value===null?'Unavailable':new Intl.NumberFormat('en-US',{style:'currency',currency,currencyDisplay:'code',...(price?{maximumFractionDigits:10}:{})}).format(value);
 export function createBrokeragePanel({client,clock=Date.now,canOpen=()=>true,onChange=()=>{}}){
- let seq=0,view,offer,link,selected,result,busy,shown,status,timer;
- function reset(){seq++;clearTimeout(timer);view=offer=link=result=null;selected=new Set();busy=shown=false;status='';}reset();
+ let seq=0,view,offer,link,reauthorize,selected,result,busy,shown,status,timer;
+ function reset(){seq++;clearTimeout(timer);view=offer=link=result=null;selected=new Set();busy=shown=reauthorize=false;status='';}reset();
  function validExpiry(v){return Number.isFinite(v)&&v>clock()&&v<=clock()+300000;}
  async function open(){
   reset();const n=seq;busy=true;onChange();
@@ -24,7 +24,7 @@ export function createBrokeragePanel({client,clock=Date.now,canOpen=()=>true,onC
    const v=await client.brokerageOpen();if(n!==seq)return;
    if(exact(v,'connected,linkInstitution')&&v.connected===false&&label(v.linkInstitution)){offer=v.linkInstitution;return;}
    if(exact(v,'connected')&&v.connected===false){status='No authorized brokerage account is available.';return;}
-   if(!exact(v,'accounts,connected,expiresAt,institution')||v.connected!==true||!label(v.institution)||!validExpiry(v.expiresAt)||
+   if(!exact(v,v.canReauthorize===true?'accounts,canReauthorize,connected,expiresAt,institution':'accounts,connected,expiresAt,institution')||v.connected!==true||!label(v.institution)||!validExpiry(v.expiresAt)||
     !Array.isArray(v.accounts)||!v.accounts.length||v.accounts.length>10||new Set(v.accounts.map(a=>a.choice)).size!==v.accounts.length||
     v.accounts.some(a=>!exact(a,'choice,name')||!label(a.name)||!token(a.choice)))throw Error();
    view=v;timer=setTimeout(()=>{reset();status=messages['session-ended'];onChange();},v.expiresAt-clock());timer.unref?.();
@@ -45,13 +45,13 @@ export function createBrokeragePanel({client,clock=Date.now,canOpen=()=>true,onC
      [p.price,p.value].some(x=>x!==null&&(!numeric(x)||!p.currency||!p.asOf)))throw Error();
    }
    result=v;
-  }catch(err){if(n===seq){reset();status=messages[err.code]??'The brokerage holdings could not be verified.';onChange();}}
+  }catch(err){if(n===seq){const institution=err.code==='reconnect-required'&&view?.canReauthorize===true?view.institution:null;reset();if(institution){offer=institution;reauthorize=true;}status=messages[err.code]??'The brokerage holdings could not be verified.';onChange();}}
   finally{if(n===seq){busy=false;onChange();}}
  }
  async function authorize(finish){
   const n=seq;busy=true;status='';onChange();
   try{
-   const v=await (finish?client.brokerageFinish():client.brokerageBegin());if(n!==seq)return;
+   const v=await (finish?client.brokerageFinish():client.brokerageBegin(reauthorize));if(n!==seq)return;
    if(finish){
     if(!exact(v,'authorized')||typeof v.authorized!=='boolean')throw Error();
     if(v.authorized){await open();return;}
@@ -68,9 +68,10 @@ export function createBrokeragePanel({client,clock=Date.now,canOpen=()=>true,onC
  function render(){
   let html='<h2>Connected investments</h2>'+(status?'<p role="status">'+e(status)+'</p>':'');
   if(busy)html+='<p role="status">Checking the brokerage connection…</p>';
-  if(link)return html+'<p>Choose the investment accounts to share at '+e(offer)+'. Then return here to check authorization.</p>'+
+  if(link)return html+(reauthorize?'<p>Reconnect your existing brokerage at '+e(offer)+'. Then return here to verify access.</p>':'<p>Choose the investment accounts to share at '+e(offer)+'. Then return here to check authorization.</p>')+
    '<a class="btn" target="_blank" rel="noopener noreferrer" href="'+e(link.authorizationUrl)+'">Open brokerage authorization with Plaid</a>'+
    button('finish','Check authorization',busy)+button('close','Close brokerage setup',busy);
+  if(offer&&reauthorize)return html+button('begin','Reconnect read-only brokerage access',busy)+button('close','Close brokerage setup',busy);
   if(offer)return html+'<p>'+e(offer)+' · Choose which investment accounts may share read-only holdings. You can keep using manual investments.</p>'+
    button('begin','Start read-only brokerage authorization',busy)+button('close','Close brokerage setup',busy);
   if(!view)return html+button('open','View linked investment accounts',busy);

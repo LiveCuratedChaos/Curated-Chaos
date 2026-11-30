@@ -73,12 +73,13 @@ export async function createLocalProviderStore(directory){
   async loadSelected(ownerId,connectionId,selectionId){
    if(!UUID.test(ownerId)||!UUID.test(connectionId)||!UUID.test(selectionId))throw Error('Verified connection required.');
    const row=await readConnection(ownerId,connectionId);
+   const pauseHistory=(await readdir(directory)).filter(file=>file.startsWith(connectionId+'.paused-history-')).sort().join(',');
    if(await isPaused(ownerId,connectionId))throw Error('Connection paused on this Mac.');
    const saved=(await latestSelections(ownerId)).get(connectionId);
    if(!saved||saved.selectionId!==selectionId)throw Error('Source selection changed. Reload before previewing.');
    const selection=validateGoogleSourceSelection(row.provider,{source:row.provider==='gmail'?saved.selection.labelIds?.[0]:saved.selection.calendarIds?.[0],startDate:saved.selection.timeMin?.slice(0,10),endDate:saved.selection.timeMax?.slice(0,10)});
    if(JSON.stringify(selection)!==JSON.stringify(saved.selection))throw Error('Selection could not be verified.');
-   return {...row,selection,selectionId,credentials:sealer.unseal(row.encrypted,'provider:'+ownerId+':'+connectionId)};
+   return {...row,selection,selectionId,pauseHistory,credentials:sealer.unseal(row.encrypted,'provider:'+ownerId+':'+connectionId)};
   },
   async setPaused(ownerId,connectionId,paused){
    await readConnection(ownerId,connectionId);if(typeof paused!=='boolean')throw Error('Choose pause or resume.');

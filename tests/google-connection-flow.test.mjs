@@ -61,3 +61,15 @@ test('a revoked app session after token exchange cannot save provider credential
  Object.defineProperty(s.control.payload,'nonce',{get(){s.control.active=false;return s.control.options.nonce;},enumerable:true});
  await assert.rejects(s.complete(start),/App session ended/);assert.equal(s.saved.length,0);
 });
+
+test('repeat authorization saves a new connection that requires a fresh selection',async()=>{
+ const s=setup();
+ const first=await s.complete(await s.begin());
+ s.control.tokens.refresh_token='fictional-replacement-token';
+ const second=await s.complete(await s.begin());
+ assert.notEqual(first.connectionId,second.connectionId);
+ assert.equal(second.selectionRequired,true);
+ assert.equal(s.saved.length,2);
+ assert.equal(s.sealer.unseal(s.saved[0].encrypted,'provider:'+ownerId+':'+first.connectionId).refreshToken,'fixture-refresh-secret');
+ assert.equal(s.sealer.unseal(s.saved[1].encrypted,'provider:'+ownerId+':'+second.connectionId).refreshToken,'fictional-replacement-token');
+});

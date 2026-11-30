@@ -2,9 +2,26 @@
 import {escapeHtml as e} from '/src/core.mjs';
 const status=document.getElementById('connection-status'),controls=document.getElementById('connection-controls');
 let csrf,busy=false,sessionTimer,macPreviewTimer,macReviewTimer,supportsSaveReview=false,closed=false,generation=0,sessionExpiresAt=null,savedSourceItems=[];
+function checkLabel(readAt){
+ return Number.isFinite(Date.parse(readAt))
+  ? 'Last successful manual check in this session: '+readAt+'.'
+  : 'The last successful provider check is unknown.';
+}
+async function reloadConnectionControls(){
+ clearPrivateView();
+ try{await show();}catch{status.textContent='Connection status unavailable. Reload this page before using connection controls.';}
+}
+function savedCheckMessage(outcome){
+ return typeof outcome==='string'&&Object.hasOwn(previewFailureMessages,outcome)
+  ? previewFailureMessages[outcome]
+  : '';
+}
 function connectionControls(c){
  const paused=c.status==='paused';
- return '<section class="panel"><h2>'+e(c.provider==='gmail'?'Gmail':'Google Calendar')+'</h2><p>'+e(c.accountLabel)+' · '+(paused?'Paused on this Mac':c.selectionRequired?'Saved authorization · source selection required':'Saved authorization · source selection saved')+'</p><p><strong>Permission:</strong> '+e(c.permission||'Unknown permission; reconnect review required.')+'</p><p class="tiny muted">The last successful provider check is unknown. No automatic refresh runs. '+(c.provider==='gmail'?'Gmail read-only authorization can cover the mailbox; this app preview is limited to the selected Inbox dates and subject/sender metadata.':'Calendar access is read only and limited to the selected calendar and dates.')+'</p><button class="btn" data-pause="'+e(c.connectionId)+'" data-paused="'+String(paused)+'">'+(paused?'Resume connection':'Pause connection')+'</button><p class="tiny muted">Pausing blocks new previews on this Mac and retains your encrypted credentials and source choices. It does not revoke Google permission or delete data. Resume only if you want this Mac to use the connection again.</p></section>'+(paused?'':selectionForm(c));
+ const reconnect=c.lastManualCheckOutcome==='reconnect-required'
+  ? '<button class="btn" data-provider="'+e(c.provider)+'">Authorize a new connection</button><p>After authorization, choose the source and dates on the new connection. Existing saved copies are retained.</p>'
+  : '';
+ return '<section class="panel"><h2>'+e(c.provider==='gmail'?'Gmail':'Google Calendar')+'</h2><p>'+e(c.accountLabel)+' · '+(paused?'Paused on this Mac':c.selectionRequired?'Saved authorization · source selection required':'Saved authorization · source selection saved')+'</p><p><strong>Permission:</strong> '+e(c.permission||'Unknown permission; reconnect review required.')+'</p><p class="tiny muted"><span data-source-check="'+e(c.connectionId)+'">'+e(checkLabel(c.lastSuccessfulCheckAt))+'</span> <span data-source-outcome="'+e(c.connectionId)+'">'+e(savedCheckMessage(c.lastManualCheckOutcome))+'</span> No automatic refresh runs. '+(c.provider==='gmail'?'Gmail read-only authorization can cover the mailbox; this app preview is limited to the selected Inbox dates and subject/sender metadata.':'Calendar access is read only and limited to the selected calendar and dates.')+'</p><button class="btn" data-pause="'+e(c.connectionId)+'" data-paused="'+String(paused)+'">'+(paused?'Resume connection':'Pause connection')+'</button><p class="tiny muted">Pausing blocks new previews on this Mac and retains your encrypted credentials and source choices. It does not revoke Google permission or delete data. Resume only if you want this Mac to use the connection again.</p>'+reconnect+'</section>'+(paused?'':selectionForm(c));
 }
 function selectionForm(c){
  const saved=c.sourceSelection,selection=saved?.selection;
@@ -47,7 +64,7 @@ function checkCurrent(expected){
  if(sessionExpiresAt!==null&&sessionExpiresAt<=Date.now()){clearPrivateView();throw Error('Page session expired.');}
 }
 const previewFailureMessages=Object.freeze({
- 'reconnect-required':'Google authorization expired. Reconnect Google before previewing again.',
+ 'reconnect-required':'Google authorization needs attention. Reconnect Google before previewing again using the authorization controls.',
  'access-denied':'Google denied access. Check the read-only permission for this connection.',
  'selection-changed':'This selection changed. Reload the current saved selection before previewing.',
  'session-ended':'Your app session ended. Sign in before previewing again.',
@@ -99,7 +116,7 @@ controls.addEventListener('submit',async event=>{
  if(event.target.classList.contains('source-selection')){
   event.preventDefault();if(busy)return;busy=true;
   const form=event.target,values=new FormData(form),result=form.querySelector('.selection-result'),button=form.querySelector('button');button.disabled=true;
-  try{await request('/auth/google/selection',{method:'POST',headers:{'Content-Type':'application/json','X-CC-CSRF':csrf},body:JSON.stringify({connectionId:form.dataset.connection,selection:{source:values.get('source'),startDate:values.get('startDate'),endDate:values.get('endDate')}})});result.textContent='Selection saved privately on this Mac. No data has been read or imported. Refresh to review or preview the saved choice.';}
+  try{await request('/auth/google/selection',{method:'POST',headers:{'Content-Type':'application/json','X-CC-CSRF':csrf},body:JSON.stringify({connectionId:form.dataset.connection,selection:{source:values.get('source'),startDate:values.get('startDate'),endDate:values.get('endDate')}})});await reloadConnectionControls();}
   catch{result.textContent='Selection could not be saved. Check the dates and sign-in, then retry.';}
   finally{busy=false;button.disabled=false;}return;
  }
@@ -158,14 +175,24 @@ controls.addEventListener('click',async event=>{
    catch{savedSourceItems=[];target.textContent='Saved source items are unavailable. Sign in again and retry. No partial list is shown.';}return;
   }
   if(button.dataset.pause){
-   await request('/auth/google/pause',{method:'POST',headers:{'Content-Type':'application/json','X-CC-CSRF':csrf},body:JSON.stringify({connectionId:button.dataset.pause,paused:button.dataset.paused!=='true'})});await show();return;
+   await request('/auth/google/pause',{method:'POST',headers:{'Content-Type':'application/json','X-CC-CSRF':csrf},body:JSON.stringify({connectionId:button.dataset.pause,paused:button.dataset.paused!=='true'})});await reloadConnectionControls();return;
   }
   if(button.dataset.preview){
    const target=button.parentElement.querySelector('.source-preview');target.textContent='Reading the saved selection…';
    try{const data=await request('/auth/google/preview',{method:'POST',headers:{'Content-Type':'application/json','X-CC-CSRF':csrf},body:JSON.stringify({connectionId:button.dataset.preview,selectionId:button.dataset.selection,confirmed:true})});
+    const check=controls.querySelector('[data-source-check="'+CSS.escape(button.dataset.preview)+'"]');
+    const outcome=controls.querySelector('[data-source-outcome="'+CSS.escape(button.dataset.preview)+'"]');
+    if(outcome)outcome.textContent='';
+    if(check)check.textContent=checkLabel(data.readAt);
     const rows=data.result.messages||data.result.events||[];
     target.innerHTML='<p>Read at '+e(data.readAt)+'. This is a snapshot, not a live feed.</p><p>'+rows.length+' '+(rows.length===1?'item':'items')+' in this preview. Nothing saved to the app database.</p>'+(rows.length?'<form class="import-review" data-preview-id="'+e(data.previewId)+'"><p>Select up to 250 items to review. Nothing is selected automatically. Review expires after five minutes and does not save items.</p><ul>'+rows.map(r=>'<li><label><input type="checkbox" name="item" value="'+e(r.key)+'"> '+e(r.subject||r.title)+' · '+e(r.sender||r.start||r.startDate||'')+'</label></li>').join('')+'</ul><button class="btn" type="submit">Review selected items</button><p role="status" class="review-result"></p></form>':'<p>No items to review in this window.</p>');
-   }catch(error){target.textContent=error?.previewMessage??'Preview unavailable. Reload and check your sign-in or reconnect Google. No partial result was accepted.';}return;
+   }catch(error){
+    target.textContent=error?.previewMessage??'Preview unavailable. Reload and check your sign-in or reconnect Google. No partial result was accepted.';
+    if(error.previewMessage){
+     const outcome=controls.querySelector?.('[data-source-outcome="'+CSS.escape(button.dataset.preview)+'"]');
+     if(outcome)outcome.textContent=error.previewMessage;
+    }
+   }return;
   }
   if(button.dataset.provider){const result=await request('/auth/google/begin',{method:'POST',headers:{'Content-Type':'application/json','X-CC-CSRF':csrf},body:JSON.stringify({provider:button.dataset.provider})});location.assign(result.authorizationUrl);}
  }catch{status.textContent='Connection did not complete. Sign in again or retry.';}finally{busy=false;button.disabled=false;}

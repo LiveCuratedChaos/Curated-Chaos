@@ -167,23 +167,81 @@ test('development login attempts are bounded and sessions expire at the earlier 
  const cookie=login.headers['Set-Cookie'].split(';')[0];clock+=1001;assert.equal(JSON.parse((await call(s.handler,'/auth/google/status',{headers:{cookie}})).body).signedIn,false);
  const script=await call(s.handler,'/auth/google/ui.mjs');assert.doesNotMatch(script.body,/sessionStorage\.(?:setItem|getItem)|createDevSessionManager|getAccessToken/);assert.match(script.body,/sessionStorage.removeItem/);
 });
-test('real-source save routes compare cached items but cannot write without exact server approval',async t=>{
+for(const [provider,scope,source] of [
+ ['gmail',GMAIL_READ_SCOPE,'INBOX'],
+ ['google_calendar',GOOGLE_CALENDAR_READ_SCOPE,'primary']
+])test(provider+' save routes require exact approval and preserve saved copies on conflict',async t=>{
  const rows=[];let writes=0;
+ let title='Fictional original title',providerUnavailable=false;
  const providerRepository={readByIds:async(_actor,owner,ids)=>structuredClone(rows.filter(r=>r.owner_id===owner&&ids.includes(r.id))),insertMany:async(_actor,_owner,records)=>{writes++;const inserted=records.map(r=>({...structuredClone(r),version:1,deleted_at:null}));rows.push(...inserted);return inserted;}};
- const previewFetcher=async url=>({ok:true,json:async()=>new URL(url).pathname.endsWith('/messages')?{messages:[{id:'fixture-message'}]}:{id:'fixture-message',threadId:'fixture-thread',internalDate:String(Date.parse('2026-11-03T12:00:00Z')),labelIds:['INBOX'],payload:{headers:[{name:'Subject',value:'Fixture real-source pathway'},{name:'From',value:'fixture@example.test'}]}}});
+ const previewFetcher=async url=>providerUnavailable
+  ? {ok:false,status:503,json:async()=>({error:'fictional-provider-private-details'})}
+  : {ok:true,json:async()=>{
+  if(provider==='google_calendar')return {items:[{id:'fixture-event',status:'confirmed',summary:title,start:{dateTime:'2026-11-03T12:00:00Z'},end:{dateTime:'2026-11-03T13:00:00Z'}}]};
+  return new URL(url).pathname.endsWith('/messages')?{messages:[{id:'fixture-message'}]}:{id:'fixture-message',threadId:'fixture-thread',internalDate:String(Date.parse('2026-11-03T12:00:00Z')),labelIds:['INBOX'],payload:{headers:[{name:'Subject',value:title},{name:'From',value:'fixture@example.test'}]}};
+ }};
  const s=await configured(t,{providerRepository,previewFetcher,refreshAccessToken:async()=> 'fixture-google-access'}),connectionId='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
- await s.stores.connectionStore.insert({ownerId,connectionId,provider:'gmail',scope:GMAIL_READ_SCOPE,encrypted:s.stores.sealer.seal({refreshToken:'fixture-refresh',email:'fixture@example.test'},'provider:'+ownerId+':'+connectionId)});
- const selection=await s.stores.connectionStore.saveSelection(ownerId,connectionId,{source:'INBOX',startDate:'2026-11-01',endDate:'2026-11-08'});
- async function prepareAndSave(handler,headers,enabled){
+ await s.stores.connectionStore.insert({ownerId,connectionId,provider,scope,encrypted:s.stores.sealer.seal({refreshToken:'fixture-refresh',email:'fixture@example.test'},'provider:'+ownerId+':'+connectionId)});
+ const selection=await s.stores.connectionStore.saveSelection(ownerId,connectionId,{source,startDate:'2026-11-01',endDate:'2026-11-08'});
+ async function prepareAndSave(handler,headers,enabled,{pause=false}={}){
   const preview=await call(handler,'/auth/google/preview',{method:'POST',headers,body:{connectionId,selectionId:selection.selectionId,confirmed:true}});assert.equal(preview.status,200);const data=JSON.parse(preview.body);
-  const review=await call(handler,'/auth/google/save-review',{method:'POST',headers,body:{previewId:data.previewId,selectedKeys:[data.result.messages[0].key]}});assert.equal(review.status,200);const prepared=JSON.parse(review.body);assert.equal(prepared.saveEnabled,enabled);assert.equal(writes,0);
+  const review=await call(handler,'/auth/google/save-review',{method:'POST',headers,body:{previewId:data.previewId,selectedKeys:[(data.result.messages||data.result.events)[0].key]}});assert.equal(review.status,200);const prepared=JSON.parse(review.body);assert.equal(prepared.saveEnabled,enabled);assert.equal(writes,0);
+  assert.equal(data.pauseHistory,undefined);
+  if(pause){
+   for(const paused of [true,false])assert.equal((await call(handler,'/auth/google/pause',{method:'POST',headers,body:{connectionId,paused}})).status,200);
+   const stale=await call(handler,'/auth/google/review',{method:'POST',headers,body:{previewId:data.previewId,selectedKeys:[(data.result.messages||data.result.events)[0].key]}});
+   assert.equal(stale.status,400);
+  }
   return call(handler,'/auth/google/save',{method:'POST',headers,body:{reviewId:prepared.reviewId,approved:true}});
  }
  const blocked=await prepareAndSave(s.handler,s.headers,false);assert.equal(blocked.status,400);assert.equal(writes,0);
  const approved=makeGoogleDevelopmentHandler({origin,stores:s.stores,clientId:'fixture.apps.googleusercontent.com',oauthClient:new OAuth2Client({clientId:'fixture.apps.googleusercontent.com'}),supabaseOrigin:'https://devproject123.supabase.co',devApi:{getUser:async token=>token==='fixture-access'?{id:ownerId}:null},providerRepository,previewFetcher,refreshAccessToken:async()=> 'fixture-google-access',approvedImportSelections:[selection.selectionId],maxReviewedImportItems:1});
  const login=await call(approved,'/auth/google/session',{method:'POST',headers:{origin,'content-type':'application/json',authorization:'Bearer fixture-access'}});
  const headers={origin,'content-type':'application/json',cookie:login.headers['Set-Cookie'].split(';')[0],'x-cc-csrf':JSON.parse(login.body).csrf};
+ const stale=await prepareAndSave(approved,headers,true,{pause:true});assert.equal(stale.status,400);assert.equal(writes,0);
  const saved=await prepareAndSave(approved,headers,true);assert.equal(saved.status,200);assert.equal(writes,1);assert.equal(rows.length,1);
+ const original=structuredClone(rows[0]);
+ const prepareAgain=async()=>{
+  const post=(path,body)=>call(approved,'/auth/google/'+path,{method:'POST',headers,body});
+  const preview=await post('preview',{connectionId,selectionId:selection.selectionId,confirmed:true});
+  assert.equal(preview.status,200);
+  const data=JSON.parse(preview.body);
+  const review=await post('save-review',{previewId:data.previewId,selectedKeys:[(data.result.messages||data.result.events)[0].key]});
+  assert.equal(review.status,200);
+  return JSON.parse(review.body);
+ };
+ const unchanged=await prepareAgain();
+ assert.equal(unchanged.unchangedCount,1);
+ assert.equal(unchanged.saveEnabled,false);
+ title='Fictional revised title';
+ const conflict=await prepareAgain();
+ assert.equal(conflict.conflictCount,1);
+ assert.equal(conflict.saveEnabled,false);
+ assert.equal(writes,1);
+ assert.deepEqual(rows,[original]);
+
+ const status=async()=>{
+  const response=await call(approved,'/auth/google/status',{headers:{cookie:headers.cookie}});
+  assert.equal(response.status,200);
+  return JSON.parse(response.body).connections.find(card=>card.connectionId===connectionId);
+ };
+ const lastGood=await status();
+ assert.ok(Number.isFinite(Date.parse(lastGood.lastSuccessfulCheckAt)));
+ providerUnavailable=true;
+ const failure=await call(approved,'/auth/google/preview',{method:'POST',headers,body:{connectionId,selectionId:selection.selectionId,confirmed:true}});
+ assert.equal(failure.status,503);
+ assert.equal(JSON.parse(failure.body).previewId,undefined);
+ assert.doesNotMatch(failure.body,/fictional-provider-private-details/);
+ const unavailable=await status();
+ assert.equal(unavailable.lastManualCheckOutcome,'source-unavailable');
+ assert.equal(unavailable.lastSuccessfulCheckAt,lastGood.lastSuccessfulCheckAt);
+ assert.equal(writes,1);
+ assert.deepEqual(rows,[original]);
+
+ providerUnavailable=false;
+ const recovered=await prepareAgain();
+ assert.equal(recovered.conflictCount,1);
+ assert.equal((await status()).lastManualCheckOutcome,undefined);
 });
 test('failed provider preview returns a sanitized lifecycle outcome and leaves no review snapshot',async t=>{
  const s=await configured(t,{refreshAccessToken:async()=>{throw {response:{status:400,data:{error:'invalid_grant',error_description:'provider-private-secret'}}};}}),connectionId='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -339,4 +397,83 @@ test('Calendar reconnect requires fresh selection and suppresses reads after gra
  assert.deepEqual(Object.keys(JSON.parse(refused.body)).sort(),['error','outcome']);
  assert.equal(JSON.parse(refused.body).outcome,'reconnect-required');
  assert.equal(providerReads,1);
+});
+
+test('manual check status is scoped to the session and current selection',async t=>{
+ let fail=false,reads=0;
+ const s=await configured(t,{
+  refreshAccessToken:async()=>{
+   reads++;
+   if(fail)throw {response:{status:400,data:{error:'invalid_grant'}}};
+   return 'fixture-google-access';
+  },
+  previewFetcher:async()=>({ok:true,json:async()=>({messages:[]})})
+ });
+ const connectionId='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+ await s.stores.connectionStore.insert({ownerId,connectionId,provider:'gmail',scope:GMAIL_READ_SCOPE,encrypted:s.stores.sealer.seal({refreshToken:'fixture-refresh',email:'fixture@example.test'},'provider:'+ownerId+':'+connectionId)});
+ const input={source:'INBOX',startDate:'2026-11-01',endDate:'2026-11-08'};
+ const post=(path,body)=>call(s.handler,'/auth/google/'+path,{method:'POST',headers:s.headers,body});
+ const card=async (cookie=s.cookie)=>JSON.parse((await call(s.handler,'/auth/google/status',{headers:{cookie}})).body).connections[0];
+ const checkStatus=async cookie=>(await card(cookie))?.lastSuccessfulCheckAt;
+ const selection=await s.stores.connectionStore.saveSelection(ownerId,connectionId,input);
+ const args={connectionId,selectionId:selection.selectionId,confirmed:true};
+ assert.equal(await checkStatus(),undefined);
+ assert.equal(reads,0);
+ const preview=JSON.parse((await post('preview',args)).body);
+ assert.equal(await checkStatus(),preview.readAt);
+ assert.ok(Number.isFinite(Date.parse(preview.readAt)));
+
+ const login=await call(s.handler,'/auth/google/session',{method:'POST',headers:{origin,'content-type':'application/json',authorization:'Bearer fixture-access'}});
+ assert.equal(await checkStatus(login.headers['Set-Cookie'].split(';')[0]),undefined);
+ fail=true;
+ assert.equal((await post('preview',args)).status,409);
+ assert.equal((await card()).lastManualCheckOutcome,'reconnect-required');
+ assert.equal((await card(login.headers['Set-Cookie'].split(';')[0])).lastManualCheckOutcome,undefined);
+ assert.equal(await checkStatus(),preview.readAt);
+ fail=false;
+ assert.equal((await post('preview',args)).status,200);
+ assert.equal((await card()).lastManualCheckOutcome,undefined);
+ fail=true;
+ assert.equal((await post('preview',args)).status,409);
+ assert.equal((await post('pause',{connectionId,paused:true})).status,200);
+ assert.equal(await checkStatus(),undefined);
+ assert.equal((await post('pause',{connectionId,paused:false})).status,200);
+ assert.equal(await checkStatus(),undefined);
+ assert.equal((await card()).lastManualCheckOutcome,undefined);
+ fail=false;
+ assert.equal((await post('preview',args)).status,200);
+ await s.stores.connectionStore.saveSelection(ownerId,connectionId,{...input,endDate:'2026-11-09'});
+ assert.equal(await checkStatus(),undefined);
+ assert.equal((await post('preview',args)).status,409);
+ assert.equal(reads,5);
+});
+
+test('pause and resume discard an in-flight preview while permitting a fresh read',async t=>{
+ let enterRead,releaseRead;
+ const started=new Promise(resolve=>enterRead=resolve);
+ const blocked=new Promise(resolve=>releaseRead=resolve);
+ let reads=0;
+ const s=await configured(t,{
+  refreshAccessToken:async()=> 'fixture-google-access',
+  previewFetcher:async()=>{
+   if(++reads===1){enterRead();await blocked;}
+   return {ok:true,json:async()=>({messages:[]})};
+  }
+ });
+ const connectionId='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+ await s.stores.connectionStore.insert({ownerId,connectionId,provider:'gmail',scope:GMAIL_READ_SCOPE,encrypted:s.stores.sealer.seal({refreshToken:'fixture-refresh',email:'fixture@example.test'},'provider:'+ownerId+':'+connectionId)});
+ const {selectionId}=await s.stores.connectionStore.saveSelection(ownerId,connectionId,{source:'INBOX',startDate:'2026-11-01',endDate:'2026-11-08'});
+ const post=(path,body)=>call(s.handler,'/auth/google/'+path,{method:'POST',headers:s.headers,body});
+ const args={connectionId,selectionId,confirmed:true};
+ const pending=post('preview',args);
+ await started;
+ try{
+  assert.equal((await post('pause',{connectionId,paused:true})).status,200);
+  assert.equal((await post('pause',{connectionId,paused:false})).status,200);
+ }finally{releaseRead();}
+ const stale=await pending;
+ assert.equal(stale.status,409);
+ assert.equal(JSON.parse(stale.body).outcome,'selection-changed');
+ assert.equal(JSON.parse(stale.body).previewId,undefined);
+ assert.equal((await post('preview',args)).status,200);
 });

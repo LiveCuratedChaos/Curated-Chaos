@@ -1842,3 +1842,34 @@ test('R24 pasted email can become a reviewed receipt expense',async({page})=>{
  await expect(panel.getByRole('row').filter({hasText:subject})).toHaveCount(1);
  expect(saves).toBe(1);
 });
+
+test('R24 pasted email can become a reviewed job application',async({page,isMobile})=>{
+ const title='Fictional application acknowledgement';
+ let saves=0;
+ page.on('request',request=>{if(request.url().endsWith('/projects/save'))saves++;});
+ await page.goto('/dev-work.html');
+ await page.getByRole('button',{name:'Customize Work',exact:true}).click();
+ await page.getByLabel('Screen layout',{exact:true}).selectOption(isMobile?'phone':'desktop');
+ await page.getByLabel('Widget type',{exact:true}).selectOption('email');
+ await page.getByRole('button',{name:'Add widget',exact:true}).click();
+ await page.getByRole('button',{name:'Review widget layout',exact:true}).click();
+ await page.getByRole('button',{name:'Approve widget layout save',exact:true}).click();
+ const mail=page.locator('#private-saved-mail-panel');
+ await mail.getByText('Paste email excerpt',{exact:true}).click();
+ await mail.getByLabel('Subject',{exact:true}).fill(title);
+ await mail.getByLabel('Plain-text excerpt',{exact:true}).fill('Your job application was received.');
+ await mail.getByRole('button',{name:'Prepare job application draft',exact:true}).click();
+ const editor=page.locator('#private-project-editor');
+ await expect(editor.getByLabel('Project title',{exact:true})).toHaveValue(title);
+ await expect(editor.getByLabel('Employer',{exact:true})).toHaveValue('');
+ await expect(editor.getByLabel('Role or goal',{exact:true})).toHaveValue('');
+ await editor.getByLabel('Employer',{exact:true}).fill('Fictional employer');
+ await editor.getByLabel('Role or goal',{exact:true}).fill('Fictional analyst');
+ await editor.getByLabel('Your application stage',{exact:true}).fill('Applied');
+ await editor.getByRole('button',{name:'Review project',exact:true}).click();
+ await expect(page.getByRole('region',{name:'Career details being saved'})).toContainText('Fictional employer · Fictional analyst · Applied');
+ expect(saves).toBe(0);
+ await page.getByRole('button',{name:'Approve project save',exact:true}).click();
+ await expect(page.getByText('Project saved. Current filters still apply; tasks were not changed.',{exact:true})).toBeVisible();
+ expect(saves).toBe(1);
+});

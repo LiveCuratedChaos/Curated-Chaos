@@ -30,8 +30,8 @@ export function createPrivateProjectPanel({client,allowFavorites=false,clock=Dat
   return JSON.stringify([title,description,section,status,career,separateRecurring]);
  }
  function enableProjectNotes(){if(notes&&draft.section==='Work'&&draft.projectToken)draft.noteBaseline=noteDraftSignature(draft);}
- function startDraft(expiry,careerKind,section='Personal Life',expanded=null){
-  clearHistoricalComparison();opened=true;draftExpiresAt=expiry;draft={title:'',description:'',section:careerKind?'Work':section,status:'Planned',separateRecurring:true,homeAsset:null};
+ function startDraft(expiry,careerKind,section='Personal Life',expanded=null,title=''){
+  clearHistoricalComparison();opened=true;draftExpiresAt=expiry;draft={title,description:'',section:careerKind?'Work':section,status:'Planned',separateRecurring:true,homeAsset:null};
   if(typeof expanded==='boolean')draft.quickExpanded=expanded;
   if(careerKind)draft.career=careerDraft(careerKind,'');
   review=null;locked=false;error='';notice='';changed('#private-project-title');
@@ -217,7 +217,11 @@ export function createPrivateProjectPanel({client,allowFavorites=false,clock=Dat
   if(disposed||blocked()||!canUse()||!PROJECT_AREAS.includes(section))return;
   if(await load()&&list&&list.expiresAt>clock()&&!blocked()&&canUse())startDraft(list.expiresAt,null,section,expanded);
  }
- return{render,blocked,reset,useHistorical,manageCurrent,quickCreate,voiceTarget(){
+ async function startEmailApplication(title){
+  if(!allowCareerPipeline||disposed||blocked()||!canUse()||typeof title!=='string'||title.length>140)return;
+  if(await load()&&list&&list.expiresAt>clock()&&!blocked()&&canUse())startDraft(list.expiresAt,'application','Work',null,title);
+ }
+ return{render,blocked,reset,useHistorical,manageCurrent,quickCreate,startEmailApplication,voiceTarget(){
   if(!draft||!Object.hasOwn(draft,'quickExpanded')||busy||locked||pendingWrite||review||disposed||!canUse())return null;
   const selected=draft;
   return{identity:selected,limit:140,label:'project title',text:()=>selected.title,apply:text=>{if(draft===selected)draft.title=text;}};

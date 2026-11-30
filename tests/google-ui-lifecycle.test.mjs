@@ -115,3 +115,33 @@ test('Google preview failures use allowed recovery messages and never display pr
   assert.equal(target.innerHTML,'');
  }
 });
+
+test('failed status reload after a pause removes stale connection controls',async()=>{
+ const connection={connectionId:'fixture-connection',provider:'gmail',accountLabel:'Fictional mailbox',status:'authorized',selectionRequired:true,lastSuccessfulCheckAt:'2026-11-08T12:00:00.000Z'};
+ let statusReads=0,pauseWrites=0;
+ const h=harness(async path=>{
+  if(path==='/auth/google/status'){
+   if(++statusReads>1)throw Error('Fictional network error');
+   return response({...state,connections:[connection]});
+  }
+  assert.equal(path,'/auth/google/pause');pauseWrites++;
+  return response({paused:true});
+ });
+ await vm.runInContext('boot',h.context);
+ assert.match(h.controls.innerHTML,/Last successful manual check in this session.*2026-11-08/);
+ const button={dataset:{pause:'fixture-connection',paused:'false'},closest:()=>null};
+ await h.events.click({target:{closest:()=>button}});
+ assert.equal(h.controls.innerHTML,'');
+ assert.match(h.status.textContent,/Connection status unavailable/);
+ assert.equal(pauseWrites,1);
+});
+
+test('the connection card displays a saved reconnect outcome using app copy',async()=>{
+ const connection={connectionId:'fixture-connection',provider:'gmail',accountLabel:'Fictional mailbox',status:'authorized',selectionRequired:true,lastManualCheckOutcome:'reconnect-required'};
+ const h=harness(async()=>response({...state,connections:[connection]}));
+ await vm.runInContext('boot',h.context);
+ assert.match(h.controls.innerHTML,/Reconnect Google before previewing again/);
+ assert.doesNotMatch(h.controls.innerHTML,/reconnect-required/);
+ assert.match(h.controls.innerHTML,/data-provider="gmail">Authorize a new connection/);
+ assert.match(h.controls.innerHTML,/choose the source and dates on the new connection/);
+});

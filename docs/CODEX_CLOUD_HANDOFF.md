@@ -1790,3 +1790,16 @@ reauthorization bundle, including its restricted request and current
 owner-grant checks (`383c9ef`, `a6f3333`). The combined focused run passed
 355 tests, and Playwright discovered 288 cases. Combined browser execution
 and live Hosted Link acceptance remain pending.
+
+### R22, R24 and R25 worker integration
+
+Integrated R22 through `4841996`, including the live acceptance guide.
+Preserved the existing Calendar reconnect regression and session checks
+alongside the worker's pause-history checks. Integrated R24 Job application
+drafts and worker Chromium evidence through `4364ce0`, and R25 Sandbox
+brokerage reauthorization through `ad12a56`.
+
+The combined focused rerun passed all 450 tests after resolving a duplicate
+test import. The first run also hit the intermittent Daily Brief refresh
+test. Playwright discovered 290 cases in the tracked browser specs. The
+combined Chromium run and live provider acceptance remain pending.
