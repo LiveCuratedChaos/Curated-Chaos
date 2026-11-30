@@ -1919,3 +1919,10 @@ Four adjacent saved-email browser checks also passed on `aaa42e4` in
 desktop and mobile Chromium. The selected-date Daily Brief link opened
 saved mail and cleared it when hidden. The email widget waited for an
 explicit saved-copy read and reused the original task draft workflow.
+
+R24 can load a user-selected UTF-8 plain-text excerpt file into the existing
+review form. File contents stay in the current page until the user prepares
+a draft and follows its existing approval flow. Desktop and mobile Chromium
+both verified that an unsupported file preserves the typed excerpt, a valid
+file fills the field, and loading a file or preparing a draft does not read
+Gmail or save a task. Forwarding and broader import remain open.

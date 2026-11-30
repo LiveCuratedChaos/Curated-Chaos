@@ -1940,3 +1940,22 @@ test('R24 pasted email can become a reviewed job application',async({page,isMobi
  await expect(page.getByText('Project saved. Current filters still apply; tasks were not changed.',{exact:true})).toBeVisible();
  expect(saves).toBe(1);
 });
+
+test('R24 loads a local email excerpt for review without reading Gmail or saving',async({page})=>{
+ const requests=[];
+ page.on('request',request=>requests.push(new URL(request.url()).pathname));
+ const mail=page.locator('#private-saved-mail-panel');
+ await mail.getByText('Paste email excerpt',{exact:true}).click();
+ const excerpt=mail.getByLabel('Plain-text excerpt',{exact:true});
+ await excerpt.fill('Keep this until a supported file loads.');
+ const picker=mail.getByLabel('Load a plain-text excerpt file',{exact:true});
+ await picker.setInputFiles({name:'unsupported.html',mimeType:'text/html',buffer:Buffer.from('<p>Unsupported</p>')});
+ await expect(mail.getByText(/Choose a UTF-8/)).toBeVisible();
+ await expect(excerpt).toHaveValue('Keep this until a supported file loads.');
+ await picker.setInputFiles({name:'fictional.txt',mimeType:'text/plain',buffer:Buffer.from('Your fictional order has shipped.')});
+ await expect(excerpt).toHaveValue('Your fictional order has shipped.');
+ await expect(page.locator('#private-task-create-form')).toHaveCount(0);
+ await mail.getByRole('button',{name:'Prepare task draft',exact:true}).click();
+ await expect(page.locator('[name="create-description"]')).toHaveValue(/Your fictional order has shipped/);
+ expect(requests.filter(path=>/saved-mail|\/gmail|create-save/.test(path))).toEqual([]);
+});
