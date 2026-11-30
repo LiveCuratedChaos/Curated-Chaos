@@ -2005,3 +2005,8 @@ precedence over the outer transport error code. All 69 focused Google
 handler, source preview and UI lifecycle tests passed. The combined
 Calendar and local email excerpt Chromium run stopped before launch
 because its fictional fixture could not start.
+
+The full handler-mode suite on application revision `9981edf` passed
+3,751 of 3,754 tests. All three failures stopped at loopback binding
+with EPERM. They cover the shared-host cookie jar and two native HTTPS
+flows. Repository privacy path checks and staged whitespace checks passed.
