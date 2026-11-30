@@ -162,7 +162,21 @@ body[data-density="spacious"] .cc-dashboard-root .metric{padding:19px 23px}
   .cc-m2a-shell .bottom-tabs a span{font-size:1.3125rem}.cc-m2a-shell .bottom-tabs a small{font-size:0.6875rem}
   .cc-m2a-shell .bottom-tabs a.active{color:var(--accent)}
 }
-@media(max-width:770px){.cc-m2a-shell .main-col{padding-bottom:89px}}
+@media (max-width: 940px) {
+  html:has(.cc-m2a-shell .bottom-tabs) {
+    scroll-padding-block-end: calc(6rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (max-width: 770px) {
+  .cc-m2a-shell .main-col { padding-bottom: max(89px, calc(6rem + env(safe-area-inset-bottom, 0px))); }
+  [aria-labelledby="private-project-tasks-title"] .item { flex-wrap: wrap; }
+  [aria-labelledby="private-project-tasks-title"] .item-main { flex-basis: 100%; }
+  [aria-labelledby="private-project-tasks-title"] .item .btn {
+    min-block-size: 44px;
+    max-inline-size: 100%;
+    white-space: normal;
+  }
+}
 @media(max-width:650px){.cc-work-grid{grid-template-columns:1fr}.cc-work-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.cc-work-status{align-items:stretch;flex-direction:column}.cc-work-header{padding-top:6px}.cc-work-card{padding:18px}.cc-m2a-shell .topbar-right>.btn{display:none}}
 
 /* Milestone 2B — private widget studio. Layouts are saved to cloud only on explicit Save. */
@@ -432,6 +446,15 @@ li.item[data-category-color="warning"]{border-left-color:var(--warning)}
 }
 html:has(body[data-text-size="large"]) {font-size:125%;}
 html:has(body[data-text-size="largest"]) {font-size:150%;}
+body:is([data-text-size="large"],[data-text-size="largest"]) .connected-card :is(.btn, .field-label, input, select) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+body:is([data-text-size="large"],[data-text-size="largest"]) .connected-card .btn {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 body[data-motion="full"] :is(.btn,.nav-link) {transition:background .12s ease,filter .12s ease;}
 body[data-motion="subtle"] :is(.btn,.nav-link,.cc-cal-cell,.cc-cal-side-panel) {transition:background-color .08s linear;}
 body[data-motion="minimal"] *,body[data-motion="minimal"] *::before,body[data-motion="minimal"] *::after {animation:none!important;transition:none!important;scroll-behavior:auto!important;}

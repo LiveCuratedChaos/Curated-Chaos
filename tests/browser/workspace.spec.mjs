@@ -3,7 +3,7 @@ import {test,expect} from '@playwright/test';
 const origin='http://127.0.0.1:5316';
 async function expectNoHorizontalOverflow(page){
  const layout=await page.evaluate(()=>{
-  const width=window.innerWidth;
+  const width=document.documentElement.clientWidth;
   const scrollWidth=document.documentElement.scrollWidth;
   const overflowing=scrollWidth<=width+1?[]:Array.from(document.querySelectorAll('body *'))
    .map(element=>({element,right:Math.round(element.getBoundingClientRect().right+window.scrollX)}))
@@ -140,7 +140,10 @@ test('reviewed Calendar dots persist without hiding records from the schedule li
  await page.reload();await expect(grid).not.toContainText('Fictional check-in');await page.getByRole('button',{name:'Customize Calendar display',exact:true}).click();await expect(page.getByLabel('Month event display',{exact:true})).toHaveValue('dots');await page.getByLabel('Month event display',{exact:true}).selectOption('details');await page.getByRole('button',{name:'Review Calendar display',exact:true}).click();await page.getByRole('button',{name:'Approve Calendar display',exact:true}).click();await expect(grid).toContainText('Fictional check-in');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
 test('reviewed narrative preferences persist without exposing hidden sections or changing theme',async({page})=>{
- const beforeTheme=await page.locator('body').getAttribute('data-theme');await expect(page.locator('#private-brief-narrative')).toContainText('saved');
+ const body=page.locator('body');
+ await expect(page.locator('#private-brief-narrative')).toContainText('saved');
+ await expect(body).toHaveAttribute('data-theme','coastal');
+ const beforeTheme=await body.getAttribute('data-theme');
  await page.getByRole('button',{name:'Customize Daily Brief',exact:true}).click();await page.getByLabel('Brief length',{exact:true}).selectOption('detailed');await page.getByLabel('Brief detail',{exact:true}).selectOption('titles');await page.getByLabel('Brief tone',{exact:true}).selectOption('professional');await page.getByLabel('Notes',{exact:true}).selectOption('hidden');await page.getByRole('button',{name:'Review Brief layout',exact:true}).click();await expect(page.locator('[aria-labelledby="private-brief-layout-review-title"]')).toContainText('Professional');await page.getByRole('button',{name:'Approve Brief layout',exact:true}).click();
  const summary=page.locator('#private-brief-narrative');await expect(summary).toContainText('Fictional plan for today');await expect(summary).not.toContainText('Fictional planning note');await expect(summary).toContainText('supporting records');await expect(page.locator('body')).toHaveAttribute('data-theme',beforeTheme);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  await page.reload();await expect(summary).toContainText('Fictional plan for today');
@@ -1070,7 +1073,7 @@ test('enlarged text wraps on phone and desktop, minimal motion persists until si
  await expect(page.locator('body')).toHaveAttribute('data-motion','minimal');
  for(const width of [390,1280]){
   await page.setViewportSize({width,height:844});
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
+  await expectNoHorizontalOverflow(page);
   await expect(page.getByRole('button',{name:'Appearance settings',exact:true})).toHaveCSS('transition-duration','0s');
  }
  await page.getByRole('button',{name:'Sign out',exact:true}).click();
