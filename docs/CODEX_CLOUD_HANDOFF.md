@@ -1843,3 +1843,10 @@ The intermittent Daily Brief refresh assertion came from a test fixture
 that used a static expiry preceding its simulated clock. The response now
 sets expiry relative to that clock. The combined controller and R25
 regression run passed all 380 tests on the first run after the correction.
+
+The clean integration checkout at `ebc288f` passed all 3,743 offline
+tests, repository privacy, whitespace and launcher syntax. An independent
+content scan also passed. The initial run exposed duplicate imports and
+a missing Calendar source-filter import in the dashboard module. The fix
+restored direct module loading and all nine Calendar Pause focus tests.
+No provider requests were needed for this verification.
