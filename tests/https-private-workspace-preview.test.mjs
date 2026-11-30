@@ -31,7 +31,7 @@ test('HTTPS candidate integrates exact project search reads and reviewed single-
  assert.equal((await post('search/project-read',{projectReadToken:search.data.results[0].projectReadToken})).status,409);assert.equal((await s.call('/auth/workspace/search/project-read',{method:'POST',headers:{'x-cc-csrf':'wrong'},body:{projectReadToken:'p'.repeat(43)}})).status,403);assert.equal((await post('projects/structure-cancel',{})).status,200);
 });
 
-async function setup(t,options={}){const application=app(),router=createHttpsPrivateWorkspacePreview({origin,application,...options});t.after(()=>router.dispose());let cookie,csrf;
+async function setup(t,{application=app(),...options}={}){const router=createHttpsPrivateWorkspacePreview({origin,application,...options});t.after(()=>router.dispose());let cookie,csrf;
  async function call(path,{method='GET',headers={},body={},socket={encrypted:true,remoteAddress:'192.0.2.10'}}={}){const req={url:path,method,headers:{host:'workspace.example.test',...(cookie?{cookie}:{}),...(method==='POST'?{origin,'content-type':'application/json','x-cc-request':'workspace-session','x-cc-csrf':csrf}:{}),...headers},socket,async *[Symbol.asyncIterator](){yield JSON.stringify(body);}},res={writeHead(status,headers){this.status=status;this.headers=headers;return this;},end(body){this.body=body;}};await router.handle(req,res);let data;try{data=JSON.parse(res.body);}catch{}return{...res,data};}
  async function login(){const boot=await call('/auth/workspace/status');cookie=boot.headers['Set-Cookie'].split(';')[0];csrf=boot.data.csrf;const signed=await call('/auth/workspace/login',{method:'POST',body:{email:'demo@example.test',password:'fictional-only'}});assert.equal(signed.status,200);csrf=signed.data.csrf;return signed;}
  return{router,application,call,login};}
@@ -119,4 +119,33 @@ test('HTTPS Quick Add settings are forwarded and save only with approval',async 
  assert.equal(review.status,200);
  assert.equal((await post('save',{reviewId:review.data.reviewId,approved:true})).status,200);
  assert.deepEqual((await post('read',{})).data.layout.task,task);
+});
+
+test('HTTPS scoped search requires explicit matching inner and outer configuration',()=>{
+ assert.throws(()=>createHttpsPrivateWorkspacePreview({origin,allowScopedSearch:true}),/Explicit scoped search transport required/);
+ assert.throws(()=>createHttpsPrivateWorkspacePreview({origin,application:{httpsBridge:{scopedSearchEnabled:true}}}),/Explicit scoped search transport required/);
+});
+
+test('HTTPS forwards only the configured scoped search endpoints to the inner workspace',async t=>{
+ const application=app();
+ const seen=[];
+ const server={
+  listening:false,
+  listenerCount:()=>1,
+  listeners:()=>[async(req,res)=>{
+   seen.push(req.url);
+   res.writeHead(401,{'Content-Type':'application/json'});
+   res.end('{"error":"Sign in required."}');
+  }],
+ };
+ const s=await setup(t,{allowScopedSearch:true,application:{
+  ...application,server,httpsBridge:{...application.httpsBridge,scopedSearchEnabled:true},
+ }});
+ for(const suffix of ['', '-households', '-open', '-lock', '-unlock']){
+  const path='/auth/workspace/search/scoped'+suffix;
+  assert.equal((await s.call(path,{method:'POST'})).status,401);
+ }
+ assert.deepEqual(seen,['','-households','-open','-lock','-unlock'].map(suffix=>'/auth/workspace/search/scoped'+suffix));
+ assert.equal((await s.call('/auth/workspace/search/scoped-admin',{method:'POST'})).status,404);
+ assert.equal(seen.length,5);
 });

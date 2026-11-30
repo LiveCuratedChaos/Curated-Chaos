@@ -7,7 +7,7 @@ import {createTokenSealer} from '../server/token-sealer.mjs';
 const project=/^[a-z0-9]{10,32}$/;
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 
-export function configureIsolatedNoteErasureCandidate(env,{root,database,fetchImpl=fetch,allowR12Loopback=false}={}){
+export function configureIsolatedNoteErasureCandidate(env,{root,database,fetchImpl=fetch,allowR12Loopback=false,allowR13Loopback=false,allowScopedSearch=false}={}){
  const ref=env?.CC_CANDIDATE_PROJECT_REF, original=env?.CC_ORIGINAL_PROJECT_REF;
  if(!project.test(ref??'')||!project.test(original??'')||ref===original||
     ref!==env.CC_APPROVED_CANDIDATE_PROJECT_REF||database?.projectRef!==ref||
@@ -33,9 +33,13 @@ export function configureIsolatedNoteErasureCandidate(env,{root,database,fetchIm
   },
  };
  return createIsolatedNoteErasureCandidate({
-  origin,root,allowR12Loopback,approvedProjectRef:ref,authConfig,api,fetchImpl,
+  origin,root,allowR12Loopback,allowR13Loopback,approvedProjectRef:ref,authConfig,api,fetchImpl,
   repository:createDurableSessionRepository(transport),
   sealer:createTokenSealer(Buffer.from(env.CC_CANDIDATE_SESSION_KEY,'hex')),keyVersion:'isolated-r12-v1',
+  ...(allowScopedSearch?{scopedQuery(sql,args){
+   if(args[1]!==owner)throw Error('Candidate account unavailable.');
+   return database.query(sql,args);
+  }}:{}),
   query(sql,args){
    if(args[0]!==owner)throw Error('Candidate account unavailable.');
    return database.query(sql,args);

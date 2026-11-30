@@ -27,7 +27,7 @@ test('typed title searches isolate project and core source failures instead of r
  }
 });
 async function call(router,path,{method='GET',headers={},body={},bodyReader}={}){const req={url:path,method,headers:{host:'127.0.0.1:5312',...headers},[Symbol.asyncIterator]:bodyReader||async function*(){yield JSON.stringify(body);}},res={writeHead(status,headers){this.status=status;this.headers=headers;return this;},end(value){this.body=value;}};assert.equal(await router.handle(req,res),true);return res;}
-async function setup(t,options={}){const state={active:true,closed:[],logins:0,templates:[],templateWrites:0,taskWrites:0},api={...(options.allowConvergencePreview?{listWorkspaceConvergenceRecords:async()=>[]}:{}),...(options.allowWidgetLayouts?{listWidgetLayouts:async()=>[],addWidgetLayout:async()=>{throw Error('Unconfigured fictional layout');},updateWidgetLayout:async()=>{throw Error('Unconfigured fictional layout');}}:{}),...(options.allowWidgetSourceAssociations?{setWidgetSourceAssociation:async()=>({saved:true}),resolveWidgetSourceAssociation:async()=>[]}:{}),...(options.allowWidgetLayoutHistory||options.allowNoteHistory||options.allowTaskHistory||options.allowEventHistory||options.allowProjectHistory?{isPrivateRecordVersionsReady:async()=>false,listPrivateRecordVersions:async()=>{throw Error('Unconfigured fictional history');},getPrivateRecordVersion:async()=>{throw Error('Unconfigured fictional history');}}:{}),signIn:async()=>{state.logins++;return{accessToken:'FICTIONAL_ACCESS_SECRET',refreshToken:'FICTIONAL_REFRESH_SECRET',expiresAt:Date.now()+3600000};},getUser:async()=>({id:owner,email:'fictional@example.test'}),isSessionActive:async()=>state.active,refreshSession:async()=>{throw Error('not expected');},signOutLocal:async token=>state.closed.push(token),listProjectTaskChoices:async()=>[],getProjectTaskChoice:async()=>[],getProjectLinkTarget:async()=>[],listProjectTaskMemberships:async()=>[],getTaskProjectMembership:async()=>[],setTaskProjectLink:async()=>{throw Error('Unexpected membership save');},listPrivateProjects:async()=>[],getPrivateProject:async()=>[],addPrivateProject:async()=>{throw Error('Unexpected project write');},updatePrivateProject:async()=>{throw Error('Unexpected project edit');},listBriefPreferences:async()=>[],listPrivateBriefRecords:async()=>[],listPrivateListTemplates:async(_t,o)=>structuredClone(state.templates.filter(r=>r.owner_id===o&&!r.deleted_at)),getPrivateListTemplate:async(_t,id,o)=>structuredClone(state.templates.filter(r=>r.id===id&&r.owner_id===o&&!r.deleted_at)),addPrivateListTemplate:async(_t,r)=>{const row={...structuredClone(r),version:1,created_at:'2026-11-21T12:00:00.000Z',updated_at:'2026-11-21T12:00:00.000Z',deleted_at:null};state.templates.push(row);state.templateWrites++;return[structuredClone(row)];},updatePrivateListTemplate:async(_t,old,o,next)=>{const i=state.templates.findIndex(r=>r.id===old.id&&r.owner_id===o&&r.version===old.version&&!r.deleted_at);if(i<0)return[];const row={...state.templates[i],payload:structuredClone(next.payload),version:old.version+1,updated_at:'2026-11-21T12:00:01.000Z'};state.templates[i]=row;state.templateWrites++;return[structuredClone(row)];},listSavedMailMetadata:async()=>[],getPrivateRecordState:async()=>[],listPrivateDeletedRecords:async()=>[],setPrivateRecordDeletedAt:async()=>{throw Error('Unexpected recovery write');},listPrivateAppearance:async()=>[],addNote:async()=>{throw Error('Unexpected note insert');},getPrivateEvent:async()=>[],updatePrivateEvent:async()=>{throw Error('Unexpected event edit');},addFictionalEvent:async()=>{throw Error('Unexpected event creation');},addFictionalTask:async()=>{throw Error('Unexpected task insert');},getPrivateTaskDetails:async()=>[],getPrivateTask:async()=>[],updatePrivateTask:async()=>{throw Error('Unexpected task edit');},reopenPrivateTask:async()=>{throw Error('Unexpected reopening');},completePrivateTask:async()=>{throw Error('Unexpected completion');},getPrivateNote:async()=>{throw Error('Unexpected note read');},getPrivateNoteForEdit:async()=>{throw Error('Unexpected edit read');},updatePrivateNote:async()=>{throw Error('Unexpected note write');},updateBriefPreferences:async()=>{throw Error('Unexpected write');},addBriefPreferences:async()=>{throw Error('Unexpected insert');}},router=createPrivateSessionHttp({origin,api,ui:'<h1>Fictional sign-in</h1>',script:'// fictional',css:'body{}',...options});t.after(()=>router.dispose());const bootstrap=await call(router,'/auth/workspace/status'),cookie=bootstrap.headers['Set-Cookie'].split(';')[0],csrf=JSON.parse(bootstrap.body).csrf;return{router,state,api,cookie,csrf,headers:{origin,cookie,'content-type':'application/json','x-cc-request':'workspace-session','x-cc-csrf':csrf}};}
+async function setup(t,options={}){const state={active:true,closed:[],logins:0,templates:[],templateWrites:0,taskWrites:0},api={...(options.allowDocuments?{documentStorage:{list:async()=>{state.documentReads=(state.documentReads??0)+1;return{documents:[],hasMore:false};}}}:{}),...(options.allowConvergencePreview?{listWorkspaceConvergenceRecords:async()=>[]}:{}),...(options.allowWidgetLayouts?{listWidgetLayouts:async()=>[],addWidgetLayout:async()=>{throw Error('Unconfigured fictional layout');},updateWidgetLayout:async()=>{throw Error('Unconfigured fictional layout');}}:{}),...(options.allowWidgetSourceAssociations?{setWidgetSourceAssociation:async()=>({saved:true}),resolveWidgetSourceAssociation:async()=>[]}:{}),...(options.allowWidgetLayoutHistory||options.allowNoteHistory||options.allowTaskHistory||options.allowEventHistory||options.allowProjectHistory?{isPrivateRecordVersionsReady:async()=>false,listPrivateRecordVersions:async()=>{throw Error('Unconfigured fictional history');},getPrivateRecordVersion:async()=>{throw Error('Unconfigured fictional history');}}:{}),signIn:async()=>{state.logins++;return{accessToken:'FICTIONAL_ACCESS_SECRET',refreshToken:'FICTIONAL_REFRESH_SECRET',expiresAt:Date.now()+3600000};},getUser:async()=>({id:owner,email:'fictional@example.test'}),isSessionActive:async()=>state.active,refreshSession:async()=>{throw Error('not expected');},signOutLocal:async token=>state.closed.push(token),listProjectTaskChoices:async()=>[],getProjectTaskChoice:async()=>[],getProjectLinkTarget:async()=>[],listProjectTaskMemberships:async()=>[],getTaskProjectMembership:async()=>[],setTaskProjectLink:async()=>{throw Error('Unexpected membership save');},listPrivateProjects:async()=>[],getPrivateProject:async()=>[],addPrivateProject:async()=>{throw Error('Unexpected project write');},updatePrivateProject:async()=>{throw Error('Unexpected project edit');},listBriefPreferences:async()=>[],listPrivateBriefRecords:async()=>[],listPrivateListTemplates:async(_t,o)=>structuredClone(state.templates.filter(r=>r.owner_id===o&&!r.deleted_at)),getPrivateListTemplate:async(_t,id,o)=>structuredClone(state.templates.filter(r=>r.id===id&&r.owner_id===o&&!r.deleted_at)),addPrivateListTemplate:async(_t,r)=>{const row={...structuredClone(r),version:1,created_at:'2026-11-21T12:00:00.000Z',updated_at:'2026-11-21T12:00:00.000Z',deleted_at:null};state.templates.push(row);state.templateWrites++;return[structuredClone(row)];},updatePrivateListTemplate:async(_t,old,o,next)=>{const i=state.templates.findIndex(r=>r.id===old.id&&r.owner_id===o&&r.version===old.version&&!r.deleted_at);if(i<0)return[];const row={...state.templates[i],payload:structuredClone(next.payload),version:old.version+1,updated_at:'2026-11-21T12:00:01.000Z'};state.templates[i]=row;state.templateWrites++;return[structuredClone(row)];},listSavedMailMetadata:async()=>[],getPrivateRecordState:async()=>[],listPrivateDeletedRecords:async()=>[],setPrivateRecordDeletedAt:async()=>{throw Error('Unexpected recovery write');},listPrivateAppearance:async()=>[],addNote:async()=>{throw Error('Unexpected note insert');},getPrivateEvent:async()=>[],updatePrivateEvent:async()=>{throw Error('Unexpected event edit');},addFictionalEvent:async()=>{throw Error('Unexpected event creation');},addFictionalTask:async()=>{throw Error('Unexpected task insert');},getPrivateTaskDetails:async()=>[],getPrivateTask:async()=>[],updatePrivateTask:async()=>{throw Error('Unexpected task edit');},reopenPrivateTask:async()=>{throw Error('Unexpected reopening');},completePrivateTask:async()=>{throw Error('Unexpected completion');},getPrivateNote:async()=>{throw Error('Unexpected note read');},getPrivateNoteForEdit:async()=>{throw Error('Unexpected edit read');},updatePrivateNote:async()=>{throw Error('Unexpected note write');},updateBriefPreferences:async()=>{throw Error('Unexpected write');},addBriefPreferences:async()=>{throw Error('Unexpected insert');}},router=createPrivateSessionHttp({origin,api,ui:'<h1>Fictional sign-in</h1>',script:'// fictional',css:'body{}',...options});t.after(()=>router.dispose());const bootstrap=await call(router,'/auth/workspace/status'),cookie=bootstrap.headers['Set-Cookie'].split(';')[0],csrf=JSON.parse(bootstrap.body).csrf;return{router,state,api,cookie,csrf,headers:{origin,cookie,'content-type':'application/json','x-cc-request':'workspace-session','x-cc-csrf':csrf}};}
 test('browser bootstrap cookie is HttpOnly, Strict, scoped, bounded and absent from response JSON',async t=>{const s=await setup(t),status=await call(s.router,'/auth/workspace/status',{headers:{cookie:s.cookie}});assert.match(status.headers['Set-Cookie'],/HttpOnly; SameSite=Strict; Path=\/auth\/workspace; Max-Age=\d+/);assert.doesNotMatch(status.headers['Set-Cookie'],/Domain=/);assert.equal(status.headers['Cache-Control'],'no-store');assert.equal(JSON.parse(status.body).signedIn,false);assert.doesNotMatch(status.body,/cc_workspace_preview|sessionId|FICTIONAL_/);assert.equal(status.headers['X-Frame-Options'],'DENY');});
 test('login returns safe metadata and keeps upstream credentials and vault handle out of the browser',async t=>{const s=await setup(t),login=await call(s.router,'/auth/workspace/login',{method:'POST',headers:s.headers,body:{email:'fictional@example.test',password:'FICTIONAL_PASSWORD'}});assert.equal(login.status,200);assert.equal(JSON.parse(login.body).signedIn,true);assert.doesNotMatch(login.body,/FICTIONAL_|sessionId|refreshToken|accessToken/);const status=await call(s.router,'/auth/workspace/status',{headers:{cookie:s.cookie}});assert.equal(JSON.parse(status.body).user.id,owner);});
 test('cross-origin, rebound hosts, cross-site status and missing or wrong CSRF requests are rejected before login',async t=>{const s=await setup(t);for(const headers of [{...s.headers,origin:'https://evil.test'},{...s.headers,host:'evil.test'},{...s.headers,'x-cc-csrf':'invalid'},{...s.headers,'x-cc-request':undefined},{...s.headers,'content-type':'text/plain'}])assert.equal((await call(s.router,'/auth/workspace/login',{method:'POST',headers,body:{email:'fixture',password:'fixture'}})).status,403);assert.equal((await call(s.router,'/auth/workspace/status',{headers:{'sec-fetch-site':'cross-site'}})).status,403);assert.equal(s.state.logins,0);});
@@ -103,13 +103,13 @@ test('private search is opt-in, request protected and title-only with no write r
 test('malformed search fields cannot start reads and signed-out search is denied',async t=>{const s=await searchSetup(t);assert.equal((await call(s.router,'/auth/workspace/search',{method:'POST',headers:s.headers,body:{query:'',type:'all',section:'all'}})).status,409);assert.equal(s.reads,0);await call(s.router,'/auth/workspace/logout',{method:'POST',headers:s.headers});assert.notEqual((await s.search()).status,200);assert.equal(s.reads,0);});
 test('sign-out or foreign rows during search suppress all late private titles',async t=>{for(const mode of ['logout','foreign']){const s=await searchSetup(t);let release;s.api.listPrivateBriefRecords=()=>new Promise(resolve=>release=resolve);const pending=s.search();while(!release)await new Promise(resolve=>setImmediate(resolve));if(mode==='logout')await call(s.router,'/auth/workspace/logout',{method:'POST',headers:s.headers});else s.row.owner_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';release([s.row]);const result=await pending;assert.equal(result.status,409);assert.doesNotMatch(result.body,/Fictional searchable|PRIVATE_BODY/);}});
 
-async function openableSearch(t){const s=await searchSetup(t,{allowNoteRead:true,allowNoteEdit:true});s.api.getPrivateNote=async()=>[structuredClone(s.row)];s.api.getPrivateNoteForEdit=async()=>[structuredClone(s.row)];s.api.updatePrivateNote=async(_token,record,_owner,payload)=>{if(record.version!==s.row.version)return[];s.row={...s.row,payload:structuredClone(payload),version:s.row.version+1};return[structuredClone(s.row)];};s.open=noteToken=>call(s.router,'/auth/workspace/notes/read',{method:'POST',headers:s.headers,body:{noteToken}});return s;}
+async function openableSearch(t,options={}){const s=await searchSetup(t,{allowNoteRead:true,allowNoteEdit:true,...options});s.api.getPrivateNote=async()=>[structuredClone(s.row)];s.api.getPrivateNoteForEdit=async()=>[structuredClone(s.row)];s.api.updatePrivateNote=async(_token,record,_owner,payload)=>{if(record.version!==s.row.version)return[];s.row={...s.row,payload:structuredClone(payload),version:s.row.version+1};return[structuredClone(s.row)];};s.open=noteToken=>call(s.router,'/auth/workspace/notes/read',{method:'POST',headers:s.headers,body:{noteToken}});return s;}
 test('search notes have separate read capabilities without invalidating current Brief note handles',async t=>{const s=await openableSearch(t),brief=JSON.parse((await call(s.router,'/auth/workspace/brief',{headers:{cookie:s.cookie}})).body),original=brief.notes[0].noteToken,result=await s.search(),token=JSON.parse(result.body).results[0].noteToken;assert.match(token,/^[A-Za-z0-9_-]{43}$/);assert.notEqual(token,original);assert.doesNotMatch(result.body,/PRIVATE_BODY|bbbbbbbb/);assert.equal((await s.open(token)).status,200);assert.equal((await s.open(original)).status,200);});
 test('a note opened from search can be reviewed/edited while preserving unrelated fields',async t=>{const s=await openableSearch(t);s.row.payload.extension='preserve';const token=JSON.parse((await s.search()).body).results[0].noteToken;const review=await call(s.router,'/auth/workspace/notes/review',{method:'POST',headers:s.headers,body:{noteToken:token,title:s.row.payload.title,body:'Edited fictional search note'}});assert.equal(review.status,200);assert.equal((await call(s.router,'/auth/workspace/notes/save',{method:'POST',headers:s.headers,body:{reviewId:JSON.parse(review.body).reviewId,approved:true}})).status,200);assert.equal(s.row.payload.extension,'preserve');assert.equal(s.row.payload.body,'Edited fictional search note');assert.equal((await s.open(token)).status,409);});
 test('a later search invalidates earlier search handles and withholds pending note text',async t=>{const s=await openableSearch(t),token=JSON.parse((await s.search()).body).results[0].noteToken;let release;s.api.getPrivateNote=()=>new Promise(resolve=>release=resolve);const pending=s.open(token);while(!release)await new Promise(resolve=>setImmediate(resolve));await s.search();release([s.row]);const result=await pending;assert.equal(result.status,409);assert.doesNotMatch(result.body,/PRIVATE_BODY/);});
 test('search note handles cannot be used by another browser context even for the same account',async t=>{const s=await openableSearch(t),token=JSON.parse((await s.search()).body).results[0].noteToken,bootstrap=await call(s.router,'/auth/workspace/status'),cookie=bootstrap.headers['Set-Cookie'].split(';')[0],headers={...s.headers,cookie,'x-cc-csrf':JSON.parse(bootstrap.body).csrf};await call(s.router,'/auth/workspace/login',{method:'POST',headers,body:{email:'fictional@example.test',password:'fixture'}});assert.equal((await call(s.router,'/auth/workspace/notes/read',{method:'POST',headers,body:{noteToken:token}})).status,409);});
 
-async function actionableTaskSearch(t){const s=await taskEditSetup(t,{allowSearch:true,allowTaskCompletion:true});s.api.completePrivateTask=async(_token,record,_owner,payload)=>{if(record.version!==s.row.version)return[];s.row={...s.row,payload:structuredClone(payload),version:s.row.version+1};return[structuredClone(s.row)];};s.search=()=>call(s.router,'/auth/workspace/search',{method:'POST',headers:s.headers,body:{query:'task',type:'task',section:'all'}});return s;}
+async function actionableTaskSearch(t,options={}){const s=await taskEditSetup(t,{allowSearch:true,allowTaskCompletion:true,...options});s.api.completePrivateTask=async(_token,record,_owner,payload)=>{if(record.version!==s.row.version)return[];s.row={...s.row,payload:structuredClone(payload),version:s.row.version+1};return[structuredClone(s.row)];};s.search=()=>call(s.router,'/auth/workspace/search',{method:'POST',headers:s.headers,body:{query:'task',type:'task',section:'all'}});return s;}
 test('searched tasks support reviewed editing and fresh completion while preserving subtasks',async t=>{const s=await actionableTaskSearch(t),row=JSON.parse((await s.search()).body).results[0];assert.ok(row.editToken&&row.completionToken);s.token=row.editToken;const edit=JSON.parse((await s.prepare()).body);assert.equal(s.writes,0);assert.equal((await s.save(edit.reviewId)).status,200);assert.equal((await call(s.router,'/auth/workspace/tasks/review',{method:'POST',headers:s.headers,body:{completionToken:row.completionToken}})).status,409);const fresh=JSON.parse((await s.search()).body).results[0],review=await call(s.router,'/auth/workspace/tasks/review',{method:'POST',headers:s.headers,body:{completionToken:fresh.completionToken}});assert.equal(review.status,200);assert.equal((await call(s.router,'/auth/workspace/tasks/complete',{method:'POST',headers:s.headers,body:{reviewId:JSON.parse(review.body).reviewId,approved:true}})).status,200);assert.equal(s.row.payload.done,true);assert.equal(s.row.payload.subtasks[0].done,true);assert.equal(s.row.section,'Work');assert.equal(s.row.payload.day,'2000-01-02');const completed=JSON.parse((await s.search()).body).results[0];assert.equal(completed.completed,true);assert.equal(completed.editToken,undefined);assert.equal(completed.completionToken,undefined);});
 test('search does not invalidate existing Brief task edit handles',async t=>{const s=await actionableTaskSearch(t),original=s.token;await s.search();s.token=original;assert.equal((await s.prepare()).status,200);});
 test('later searches invalidate older task actions and pending completion reviews',async t=>{const s=await actionableTaskSearch(t),row=JSON.parse((await s.search()).body).results[0];let release;s.api.getPrivateTask=()=>new Promise(resolve=>release=resolve);const pending=call(s.router,'/auth/workspace/tasks/review',{method:'POST',headers:s.headers,body:{completionToken:row.completionToken}});while(!release)await new Promise(resolve=>setImmediate(resolve));await s.search();release([s.row]);assert.equal((await pending).status,409);s.token=row.editToken;assert.equal((await s.prepare()).status,409);assert.equal(s.writes,0);});
@@ -265,7 +265,7 @@ test('selected project history is separately gated and keeps original source CSR
  const again=JSON.parse((await post('projects/history-list',{projectReadToken:token})).body);row.version++;assert.equal((await post('projects/history-read',{historyReadToken:again.versions[0].historyReadToken})).status,409);
 });
 
-async function projectHistoryHandoffFixture(t,{enabled=true}={}){const s=await setup(t,{allowBriefRead:true,allowProjects:true,allowProjectHistory:enabled}),stamp='2026-11-01T12:00:00.000001Z',row={id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',owner_id:owner,household_id:null,visibility:'private',section:'Work',item_type:'project',origin:'PRIVATE_COOKIE_PROJECT',version:2,created_at:stamp,updated_at:stamp,deleted_at:null,payload:{fictional:true,schemaVersion:1,title:'Fictional handoff project',description:'Current project details',status:'Active',separateRecurring:true}};let writes=0;s.api.listPrivateProjects=async()=>[structuredClone(row)];s.api.getPrivateProject=async()=>[structuredClone(row)];s.api.updatePrivateProject=async(_token,record,who,proposed)=>{assert.equal(who,owner);assert.equal(record.id,row.id);assert.equal(record.version,row.version);writes++;Object.assign(row,{section:proposed.section,payload:structuredClone(proposed.payload),version:row.version+1,updated_at:new Date().toISOString()});return[structuredClone(row)];};await call(s.router,'/auth/workspace/login',{method:'POST',headers:s.headers,body:{email:'fictional@example.test',password:'fixture'}});const post=(path,body,headers=s.headers)=>call(s.router,'/auth/workspace/'+path,{method:'POST',headers,body}),overview=JSON.parse((await post('projects/overview',{})).body);return{...s,row,post,source:overview.projects[0].projectReadToken,writes:()=>writes};}
+async function projectHistoryHandoffFixture(t,{enabled=true,...options}={}){const s=await setup(t,{allowBriefRead:true,allowProjects:true,allowProjectHistory:enabled,...options}),stamp='2026-11-01T12:00:00.000001Z',row={id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',owner_id:owner,household_id:null,visibility:'private',section:'Work',item_type:'project',origin:'PRIVATE_COOKIE_PROJECT',version:2,created_at:stamp,updated_at:stamp,deleted_at:null,payload:{fictional:true,schemaVersion:1,title:'Fictional handoff project',description:'Current project details',status:'Active',separateRecurring:true}};let writes=0;s.api.listPrivateProjects=async()=>[structuredClone(row)];s.api.getPrivateProject=async()=>[structuredClone(row)];s.api.updatePrivateProject=async(_token,record,who,proposed)=>{assert.equal(who,owner);assert.equal(record.id,row.id);assert.equal(record.version,row.version);writes++;Object.assign(row,{section:proposed.section,payload:structuredClone(proposed.payload),version:row.version+1,updated_at:new Date().toISOString()});return[structuredClone(row)];};await call(s.router,'/auth/workspace/login',{method:'POST',headers:s.headers,body:{email:'fictional@example.test',password:'fixture'}});const post=(path,body,headers=s.headers)=>call(s.router,'/auth/workspace/'+path,{method:'POST',headers,body}),overview=JSON.parse((await post('projects/overview',{})).body);return{...s,row,post,source:overview.projects[0].projectReadToken,writes:()=>writes};}
 test('project history handoff opens the original owner editor and its one-use approval without an early write',async t=>{const s=await projectHistoryHandoffFixture(t);assert.equal((await s.post('projects/history-manage',{projectReadToken:s.source,id:s.row.id})).status,409);assert.equal((await s.post('projects/history-manage',{projectReadToken:s.source},{...s.headers,origin:'https://outside.example.test'})).status,403);const managed=await s.post('projects/history-manage',{projectReadToken:s.source});assert.equal(managed.status,200);assert.doesNotMatch(managed.body,/cccccccc|owner_id|payload|household/);const value=JSON.parse(managed.body);assert.match(value.projectToken,/^[A-Za-z0-9_-]{43}$/);assert.equal(s.writes(),0);const fields={title:'Earlier reviewed project',description:'Earlier exact\n<literal>',section:'School',status:'Planned',separateRecurring:value.separateRecurring},review=await s.post('projects/review',{action:'edit',projectToken:value.projectToken,fields});assert.equal(review.status,200);assert.equal(s.writes(),0);const reviewId=JSON.parse(review.body).reviewId,saved=await s.post('projects/save',{reviewId,approved:true});assert.equal(saved.status,200);assert.equal(s.writes(),1);assert.equal(s.row.payload.description,fields.description);assert.equal(s.row.payload.separateRecurring,true);assert.equal((await s.post('projects/save',{reviewId,approved:true})).status,409);assert.equal(s.writes(),1);});
 test('project history manage is separately gated and cancellation suppresses a pending source handoff',async t=>{const off=await projectHistoryHandoffFixture(t,{enabled:false});assert.equal((await off.post('projects/history-manage',{projectReadToken:off.source})).status,404);const s=await projectHistoryHandoffFixture(t);let release;s.api.getPrivateProject=()=>new Promise(resolve=>release=resolve);const pending=s.post('projects/history-manage',{projectReadToken:s.source});while(!release)await new Promise(resolve=>setImmediate(resolve));assert.equal((await s.post('projects/cancel',{})).status,200);release([structuredClone(s.row)]);const result=await pending;assert.equal(result.status,409);assert.doesNotMatch(result.body,/projectToken|Current project details|cccccccc/);assert.equal(s.writes(),0);});
 
@@ -349,3 +349,368 @@ test('Home grocery edits use selected review and preserve optional dates',async 
 test('Home grocery list templates are separately gated by the reviewed grocery scope',async t=>{const scopes={allowBriefRead:true,allowTaskCreate:true,allowTaskSubtasks:true,allowTaskRead:true,allowTaskDescriptionEdit:true,allowTaskDescriptions:true,allowTaskEdit:true,allowTaskCompletion:true,allowTaskReopen:true,allowSearch:true,allowUndatedTasks:true,allowHomeGroceries:true,allowListTemplates:true},s=await setup(t,scopes);await call(s.router,'/auth/workspace/login',{method:'POST',headers:s.headers,body:{email:'fictional@example.test',password:'fixture'}});const post=(name,body)=>call(s.router,'/auth/workspace/tasks/templates-'+name,{method:'POST',headers:s.headers,body});assert.equal((await post('list',{})).status,200);const created=await post('review',{action:'create',section:'Home',fields:{name:'Weekly shop',taskTitle:'Buy groceries',checklist:['Oats','Milk']}});assert.equal(created.status,200,created.body);const saved=await post('save',{reviewId:JSON.parse(created.body).reviewId,approved:true});assert.equal(saved.status,200,saved.body);const view=JSON.parse((await post('list',{})).body);assert.equal(view.templates[0].section,'Home');const token=view.templates[0].selectionToken,draft=await post('instantiate',{selectionToken:token});assert.deepEqual(JSON.parse(draft.body).taskDraft,{title:'Buy groceries',day:'',section:'Home',subtasks:['Oats','Milk']});const blocked=await setup(t,{allowBriefRead:true,allowTaskCreate:true,allowTaskSubtasks:true,allowTaskRead:true,allowTaskDescriptionEdit:true,allowTaskEdit:true,allowTaskCompletion:true,allowTaskReopen:true,allowSearch:true,allowUndatedTasks:true,allowListTemplates:true});await call(blocked.router,'/auth/workspace/login',{method:'POST',headers:blocked.headers,body:{email:'fictional@example.test',password:'fixture'}});const blockedReview=await call(blocked.router,'/auth/workspace/tasks/templates-review',{method:'POST',headers:blocked.headers,body:{action:'create',section:'Home',fields:{name:'Nope',taskTitle:'Nope',checklist:[]}}});assert.equal(blockedReview.status,409);});
 
 test('Home delivery tracking is default-off and saves only through the scoped task review route',async t=>{const base={allowTaskCreate:true,allowTaskDescriptions:true,allowTaskRead:true,allowTaskEdit:true,allowTaskDescriptionEdit:true,allowTaskCompletion:true},off=await creationSetup(t,base);const denied=await call(off.router,'/auth/workspace/tasks/create-review',{method:'POST',headers:off.headers,body:{title:'Package',day:'2026-11-24',section:'Home',homeDelivery:{status:'ordered',orderDay:'2026-11-20',expectedDay:'2026-11-24',returnByDay:'',carrier:'UPS',trackingReference:'123',refundNote:''}}});assert.equal(denied.status,409);const s=await creationSetup(t,{...base,allowHomeDeliveries:true});const homeDelivery={status:'ordered',orderDay:'2026-11-20',expectedDay:'2026-11-24',returnByDay:'',carrier:'UPS',trackingReference:'123',refundNote:''},fields={title:'Package arrival',day:'2026-11-24',section:'Home',homeDelivery};const review=await call(s.router,'/auth/workspace/tasks/create-review',{method:'POST',headers:s.headers,body:fields});assert.equal(review.status,200,review.body);assert.equal(s.writes,0);assert.deepEqual(JSON.parse(review.body).homeDelivery,homeDelivery);const saved=await call(s.router,'/auth/workspace/tasks/create-save',{method:'POST',headers:s.headers,body:{reviewId:JSON.parse(review.body).reviewId,approved:true}});assert.equal(saved.status,200,saved.body);assert.deepEqual(s.row.payload.homeDelivery,homeDelivery);});
+
+test('category search uses the signed-in private inventory and rejects caller-selected profile and household scopes',async t=>{
+ const s=await searchSetup(t);
+ const original={...s.row,section:'Home',item_type:'task',payload:{
+  fictional:true,title:'Fictional grocery original',day:'2026-11-10',done:false,
+  homeGrocery:{quantity:'Private quantity',favorite:false}
+ }};
+ s.api.listPrivateBriefRecords=async()=>{s.reads++;return [original];};
+ const search=(patch={},headers=s.headers)=>call(s.router,'/auth/workspace/search',{
+  method:'POST',headers,body:{query:'',type:'home-grocery',section:'Home',...patch}
+ });
+ for(const patch of [{profileId:owner},{householdId:owner},{visibility:'shared'}]){
+  const denied=await search(patch);
+  assert.equal(denied.status,409);
+  assert.doesNotMatch(denied.body,/Fictional grocery original/);
+ }
+ assert.equal((await search({}, {...s.headers,'x-cc-csrf':'invalid'})).status,403);
+ assert.equal(s.reads,0);
+ const result=await search();
+ assert.equal(result.status,200);
+ assert.deepEqual(JSON.parse(result.body).results.map(({type,title})=>({type,title})),[
+  {type:'task',title:'Fictional grocery original'}
+ ]);
+ assert.doesNotMatch(result.body,/Private quantity|householdId|owner_id/);
+ s.api.listPrivateBriefRecords=async()=>[{...original,household_id:owner,visibility:'shared'}];
+ const shared=await search();
+ assert.equal(shared.status,409);
+ assert.doesNotMatch(shared.body,/Fictional grocery original/);
+});
+
+test('search and opening recheck private owner, Household scope and deletion against the current source',async t=>{
+ for(const change of [
+  {owner_id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc'},
+  {visibility:'household',household_id:'dddddddd-dddd-4ddd-8ddd-dddddddddddd'},
+  {deleted_at:'2026-11-10T12:00:00Z'},
+ ]){
+  const s=await openableSearch(t);
+  const initial=await s.search();
+  assert.equal(initial.status,200);
+  const {noteToken}=JSON.parse(initial.body).results[0];
+  assert.match(noteToken,/^[A-Za-z0-9_-]{43}$/);
+  s.row={...s.row,...change};
+  const opened=await s.open(noteToken);
+  assert.notEqual(opened.status,200);
+  assert.doesNotMatch(opened.body,/Fictional searchable|PRIVATE_BODY_NOT_SEARCHABLE/);
+  const refreshed=await s.search();
+  assert.doesNotMatch(refreshed.body,/Fictional searchable|PRIVATE_BODY_NOT_SEARCHABLE|noteToken/);
+  if(refreshed.status===200)assert.equal(JSON.parse(refreshed.body).matchCount,0);
+ }
+});
+
+test('Home maintenance search opens only the original private asset project and rechecks eligibility',async t=>{
+ const s=await setup(t,{allowBriefRead:true,allowSearch:true,allowProjects:true});
+ await call(s.router,'/auth/workspace/login',{method:'POST',headers:s.headers,body:{email:'fictional@example.test',password:'fixture'}});
+ const homeAsset={kind:'vehicle',make:'Fictional',model:'Van',year:'2022',usageUnit:'miles',usageEntries:[],warrantyEndDay:'',receiptNote:'Receipt detail'};
+ const original={id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',owner_id:owner,household_id:null,visibility:'private',item_type:'project',origin:'PRIVATE_COOKIE_PROJECT',section:'Home',version:3,deleted_at:null,created_at:'2026-11-01T12:00:00Z',updated_at:'2026-11-02T12:00:00Z',payload:{fictional:true,schemaVersion:1,title:'Fictional van',description:'Original maintenance detail',status:'Active',homeAsset}};
+ const {homeAsset:asset,description,...summary}=original.payload;
+ const ordinary={...original,id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',payload:summary};
+ let visible={...original,payload:summary,homeAssetSummary:{kind:asset.kind}};
+ let current=original;
+ s.api.listPrivateProjects=async(_token,who,options)=>{
+  assert.equal(who,owner);
+  assert.deepEqual(options,{maintenanceSummary:true});
+  return [ordinary,...(visible?[visible]:[])];
+ };
+ s.api.getPrivateProject=async(_token,id,who)=>{
+  assert.equal(id,original.id);
+  assert.equal(who,owner);
+  return [current];
+ };
+ const request=(path,body)=>call(s.router,'/auth/workspace/'+path,{method:'POST',headers:s.headers,body});
+ const search=()=>request('search',{query:'van',type:'home-maintenance',section:'Home'});
+ const result=await search();
+ assert.equal(result.status,200);
+ assert.doesNotMatch(result.body,/Receipt detail|maintenance detail|bbbbbbbb|homeAssetSummary/);
+ const {results}=JSON.parse(result.body);
+ assert.equal(results.length,1);
+ const open=()=>request('search/project-read',{projectReadToken:results[0].projectReadToken});
+ const selected=await open();
+ assert.equal(selected.status,200);
+ assert.equal(JSON.parse(selected.body).description,description);
+ for(const change of [
+  {id:ordinary.id},
+  {payload:{...summary,description}},
+  {owner_id:ordinary.id},
+  {visibility:'household',household_id:ordinary.id},
+  {deleted_at:'2026-11-11T12:00:00Z'},
+ ]){
+  current={...original,...change};
+  const refused=await open();
+  assert.equal(refused.status,409);
+  assert.doesNotMatch(refused.body,/Original maintenance detail/);
+ }
+ visible=null;
+ assert.deepEqual(JSON.parse((await search()).body).results,[]);
+});
+
+test('career searches open only the eligible original and refuse earlier selections after access changes',async t=>{
+ const s=await setup(t,{allowBriefRead:true,allowSearch:true,allowProjects:true});
+ await call(s.router,'/auth/workspace/login',{method:'POST',headers:s.headers,body:{email:'fictional@example.test',password:'fixture'}});
+ const other='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+ for(const [type,kind] of [['career-goal','goal'],['job-application','application']]){
+  const summary={fictional:true,schemaVersion:1,title:'Fictional career record',status:'Active'};
+  const career={kind,role:'Fictional Analyst',employer:kind==='goal'?'':'Fictional Employer',
+   stage:kind==='goal'?'':'Applied',targetCompensation:'Private compensation',skills:[],certifications:[]};
+  const original={id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',owner_id:owner,household_id:null,
+   visibility:'private',item_type:'project',origin:'PRIVATE_COOKIE_PROJECT',section:'Work',version:3,deleted_at:null,
+   created_at:'2026-11-01T12:00:00Z',updated_at:'2026-11-02T12:00:00Z',
+   payload:{...summary,description:'Original career detail',career}};
+  let listed=true,current=original;
+  s.api.listPrivateProjects=async(_token,who,options)=>{
+   assert.equal(who,owner);
+   assert.deepEqual(options,{searchCareerKind:kind});
+   return [{...original,id:other,payload:summary},...(listed?[{...original,payload:summary,careerSearchKind:kind}]:[])];
+  };
+  s.api.getPrivateProject=async(_token,id,who)=>{
+   assert.equal(id,original.id);
+   assert.equal(who,owner);
+   return current?[current]:[];
+  };
+  const request=(path,body)=>call(s.router,'/auth/workspace/'+path,{method:'POST',headers:s.headers,body});
+  const search=()=>request('search',{query:'career',type,section:'Work'});
+  const response=await search();
+  assert.equal(response.status,200);
+  assert.doesNotMatch(response.body,/Original career detail|Private compensation|Fictional Employer|bbbbbbbb|careerSearchKind/);
+  const {results}=JSON.parse(response.body);
+  assert.equal(results.length,1);
+  const open=()=>request('search/project-read',{projectReadToken:results[0].projectReadToken});
+  const selected=await open();
+  assert.equal(selected.status,200);
+  assert.deepEqual(JSON.parse(selected.body).career,career);
+  for(const changed of [null,{...original,owner_id:other},{...original,visibility:'household',household_id:other},
+   {...original,payload:{...summary,description:'Original career detail'}}]){
+   current=changed;
+   const denied=await open();
+   assert.equal(denied.status,409);
+   assert.doesNotMatch(denied.body,/Original career detail|Private compensation/);
+  }
+  listed=false;
+  assert.deepEqual(JSON.parse((await search()).body).results,[]);
+ }
+});
+
+test('opt-in scoped search binds opaque selections to the verified profile and rechecks the original on open',async t=>{
+ const householdId='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+ const sessionId='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+ const original={record_id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',record_type:'note',
+  section:'Home',title:'Fictional shared note'};
+ const accessToken='header.'+Buffer.from(JSON.stringify({sub:owner,session_id:sessionId})).toString('base64url')+'.fixture';
+ let allowed=true,searches=0,opens=0,holdLock,holdSearch,markLock,markSearch;
+ const lockEntered=new Promise(resolve=>{markLock=resolve;});
+ const searchEntered=new Promise(resolve=>{markSearch=resolve;});
+ const off=await setup(t,{allowSearch:true,allowBriefRead:true});
+ const request=(s,path,body,headers=s.headers)=>call(s.router,'/auth/workspace/search/'+path,{method:'POST',headers,body});
+ assert.equal((await request(off,'scoped',{query:'fictional'})).status,404);
+ const s=await setup(t,{allowSearch:true,allowBriefRead:true,scopedSearch:{
+  async lock(){
+   await new Promise(resolve=>{holdLock=resolve;markLock();});
+   allowed=false;
+  },
+  async searchTitles(actor,scope){
+   assert.deepEqual(actor,{ownerId:owner,sessionId,accessToken});
+   assert.deepEqual(scope,{householdId,query:'fictional'});
+   searches++;
+   if(searches===3)await new Promise(resolve=>{holdSearch=resolve;markSearch();});
+   return allowed?[original]:[];
+  },
+  async openSource(actor,scope){
+   assert.deepEqual(actor,{ownerId:owner,sessionId,accessToken});
+   assert.deepEqual(scope,{householdId,recordId:original.record_id});
+   opens++;
+   return allowed?[{...original,detail_text:'Fictional original detail'}]:[];
+  }
+ }});
+ const search=()=>request(s,'scoped',{householdId,query:'fictional'});
+ assert.equal((await search()).status,401);
+ const signIn=s.api.signIn;
+ s.api.signIn=async(...args)=>({...await signIn(...args),accessToken});
+ await call(s.router,'/auth/workspace/login',{method:'POST',headers:s.headers,body:{email:'fictional@example.test',password:'fixture'}});
+ assert.equal((await request(s,'scoped',{householdId,query:'fictional',ownerId:owner})).status,409);
+ assert.equal((await request(s,'scoped',{householdId,query:'fictional'},{...s.headers,'x-cc-csrf':'incorrect'})).status,403);
+ assert.equal(searches,0);
+ const first=await search();
+ assert.equal(first.status,200);
+ assert.doesNotMatch(first.body,new RegExp(original.record_id));
+ const [{token}]=JSON.parse(first.body).results;
+ const open=()=>request(s,'scoped-open',{token});
+ const selected=await open();
+ assert.equal(selected.status,200);
+ assert.deepEqual(JSON.parse(selected.body).source,{type:'note',section:'Home',title:original.title,detailText:'Fictional original detail'});
+ allowed=false;
+ const denied=await open();
+ assert.equal(denied.status,409);
+ assert.doesNotMatch(denied.body,/Fictional shared note|Fictional original detail/);
+ assert.equal(opens,2);
+ assert.equal((await open()).status,409);
+ assert.equal(opens,2);
+ assert.deepEqual(JSON.parse((await search()).body),{results:[]});
+ allowed=true;
+ const earlier=search();
+ await searchEntered;
+ const locking=request(s,'scoped-lock',{});
+ await lockEntered;
+ assert.equal((await search()).status,409);
+ holdSearch();
+ const stale=await earlier;
+ assert.equal(stale.status,409);
+ assert.doesNotMatch(stale.body,/Fictional shared note/);
+ holdLock();
+ assert.equal((await locking).status,200);
+ assert.deepEqual(JSON.parse((await search()).body),{results:[]});
+});
+
+test('legacy title search and its note selection respect current scoped section locks',async t=>{
+ let sections=['Personal Life'];
+ const s=await openableSearch(t,{scopedSearch:{
+  searchTitles:async()=>[],openSource:async()=>[],unlockedSections:async()=>sections,
+ }});
+ const first=await s.search();
+ assert.equal(first.status,200);
+ const {noteToken}=JSON.parse(first.body).results[0];
+ assert.equal((await s.open(noteToken)).status,200);
+ sections=[];
+ const denied=await s.open(noteToken);
+ assert.equal(denied.status,409);
+ assert.doesNotMatch(denied.body,/PRIVATE_BODY_NOT_SEARCHABLE/);
+ const refreshed=await s.search();
+ assert.equal(refreshed.status,200);
+ assert.deepEqual(JSON.parse(refreshed.body).results,[]);
+});
+
+test('the Documents lock hides Library searches and refuses earlier original selections',async t=>{
+ let sections=['Home','Personal Life','Work','School','Calendar'];
+ const s=await setup(t,{allowBriefRead:true,allowSearch:true,allowDocuments:true,scopedSearch:{
+  searchTitles:async()=>[],openSource:async()=>[],unlockedSections:async()=>sections
+ }});
+ const post=(path,body)=>call(s.router,'/auth/workspace/'+path,{method:'POST',headers:s.headers,body});
+ await post('login',{email:'fictional@example.test',password:'fixture'});
+ for(const [path,body] of [
+  ['list',{offset:0}],['search',{filter:{},direction:'first'}],['search-text',{query:'fictional',direction:'first'}],
+  ['text',{choice:'fictional-selection',page:1}],['download',{choice:'fictional-selection'}],
+  ['suggest',{choice:'fictional-selection'}],['suggestion-review',{choice:'fictional-selection',suggestion:'fictional-proposal'}]
+ ]){
+  assert.equal((await post('documents/'+path,body)).status,409,path);
+ }
+ assert.equal(s.state.documentReads,undefined);
+ const {createDocumentFixture}=await import('../tools/document-library-fixture.mjs');
+ const {schoolGuidePdf}=await import('./fixtures/school-guide-pdf.mjs');
+ const storage=createDocumentFixture();
+ Object.assign(s.api.documentStorage,storage);
+ const bytes=schoolGuidePdf([['Fictional document contents']]);
+ const fields={name:'Fictional Library.pdf',folder:'',tags:[],mime:'application/pdf',bytes:bytes.length};
+ const actor={ownerId:owner};
+ const prepared=await storage.prepare(actor,fields,bytes.toString('base64'));
+ await storage.save(actor,prepared.row);
+
+ sections=['Documents'];
+ const list=await post('documents/list',{offset:0});
+ assert.equal(list.status,200);
+ const search=()=>post('documents/search',{filter:{text:'Fictional Library',collection:'all'},direction:'first'});
+ const found=await search();
+ assert.equal(found.status,200);
+ const [document]=JSON.parse(found.body).documents;
+ assert.equal(document.name,fields.name);
+ const download=()=>post('documents/download',{choice:document.choice});
+ const opened=await download();
+ assert.equal(opened.status,200);
+ assert.equal(JSON.parse(opened.body).data,bytes.toString('base64'));
+ let selectedChoice=document.choice;
+ let openText=()=>post('documents/text',{choice:document.choice,page:1});
+ if(process.platform==='darwin'){
+  const textResult=await post('documents/search-text',{query:'document contents',direction:'first',continuation:null});
+  assert.equal(textResult.status,200);
+  const [match]=JSON.parse(textResult.body).documents;
+  assert.deepEqual(match.pages,[1]);
+  selectedChoice=match.choice;
+  openText=()=>post('documents/text',{choice:match.choice,page:1,query:'document contents'});
+  assert.match(JSON.parse((await openText()).body).text,/Fictional document contents/);
+ }
+ const read=s.api.documentStorage.read;
+ let resume,started;
+ const pendingRead=new Promise(resolve=>{started=resolve;});
+ s.api.documentStorage.read=async(...args)=>{
+  await new Promise(resolve=>{resume=resolve;started();});
+  return read(...args);
+ };
+ const inFlight=post('documents/download',{choice:selectedChoice});
+ await pendingRead;
+ sections=['Home','Personal Life','Work','School','Calendar'];
+ resume();
+ const stale=await inFlight;
+ assert.equal(stale.status,409);
+ assert.doesNotMatch(stale.body,/Fictional Library|data/);
+ for(const denied of [await search(),await download(),await openText(),await post('documents/search-text',{query:'Fictional',direction:'first'})]){
+  assert.equal(denied.status,409);
+  assert.doesNotMatch(denied.body,/Fictional Library|document contents/);
+ }
+ assert.equal((await post('documents/close',{})).status,200);
+});
+
+test('relocking a searched task rejects its pending edit and completion reviews without changing the source',async t=>{
+ let sections=['Home','Work'];
+ const s=await actionableTaskSearch(t,{scopedSearch:{
+  searchTitles:async()=>[],openSource:async()=>[],unlockedSections:async()=>sections
+ }});
+ const post=(path,body)=>call(s.router,'/auth/workspace/'+path,{method:'POST',headers:s.headers,body});
+ const {editToken,completionToken}=JSON.parse((await s.search()).body).results[0];
+ const source=structuredClone(s.row);
+ s.token=editToken;
+ const edit=await s.prepare();
+ const completion=await post('tasks/review',{completionToken});
+ assert.equal(edit.status,200);
+ assert.equal(completion.status,200);
+ sections=[];
+ const editDenied=await s.save(JSON.parse(edit.body).reviewId);
+ const completionDenied=await post('tasks/complete',{reviewId:JSON.parse(completion.body).reviewId,approved:true});
+ assert.notEqual(editDenied.status,200);
+ assert.notEqual(completionDenied.status,200);
+ assert.deepEqual(s.row,source);
+ assert.deepEqual(JSON.parse((await s.search()).body).results,[]);
+});
+
+test('relocking a searched note rejects its pending edit and hides its already-opened original',async t=>{
+ let sections=['Personal Life'];
+ const s=await openableSearch(t,{scopedSearch:{
+  searchTitles:async()=>[],openSource:async()=>[],unlockedSections:async()=>sections
+ }});
+ const post=(path,body)=>call(s.router,'/auth/workspace/'+path,{method:'POST',headers:s.headers,body});
+ const {noteToken}=JSON.parse((await s.search()).body).results[0];
+ const source=structuredClone(s.row);
+ assert.equal((await s.open(noteToken)).status,200);
+ const review=await post('notes/review',{noteToken,title:source.payload.title,body:'Fictional edit'});
+ assert.equal(review.status,200);
+ sections=[];
+ assert.equal((await s.open(noteToken)).status,409);
+ assert.equal((await post('notes/save',{reviewId:JSON.parse(review.body).reviewId,approved:true})).status,409);
+ assert.deepEqual(s.row,source);
+});
+
+test('relocking rejects an open search project editor and pending approval',async t=>{
+ let sections=['Home','Personal Life','Work','School','Calendar'];
+ const s=await projectHistoryHandoffFixture(t,{enabled:false,allowSearch:true,allowDocuments:true,scopedSearch:{
+  searchTitles:async()=>[],openSource:async()=>[],unlockedSections:async()=>sections
+ }});
+ const query={query:'Fictional handoff',type:'project',section:'all'};
+ const search=await s.post('search',query);
+ const {projectReadToken}=JSON.parse(search.body).results[0];
+ const opened=await s.post('search/project-manage',{projectReadToken});
+ assert.equal(opened.status,200);
+ const project=JSON.parse(opened.body);
+ const reference={projectToken:project.projectToken};
+ assert.equal((await s.post('projects/read',reference)).status,200);
+ const fields={title:project.title,description:'Fictional change',section:'Work',status:'On hold',separateRecurring:true};
+ const review=await s.post('projects/review',{...reference,action:'edit',fields});
+ assert.equal(review.status,200);
+ const original=structuredClone(s.row);
+ sections=[];
+ for(const path of ['projects/read','projects/receipts','projects/receipt-download']){
+  assert.equal((await s.post(path,reference)).status,409,path);
+ }
+ assert.equal((await s.post('projects/save',{reviewId:JSON.parse(review.body).reviewId,approved:true})).status,409);
+ assert.equal(s.writes(),0);
+ assert.deepEqual(s.row,original);
+ assert.deepEqual(JSON.parse((await s.post('search',query)).body).results,[]);
+});

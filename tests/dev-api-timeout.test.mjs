@@ -59,3 +59,23 @@ test('Household Brief choices preserve distinct households with the same name an
  response=[];
  assert.deepEqual(await api.listHouseholdBriefChoices('fixture'),[]);
 });
+
+test('scoped search and original lookup use the verified session token on both RPCs',async()=>{
+ const calls=[];
+ const api=createDevApi(config,async(url,options)=>{
+  calls.push({path:new URL(url).pathname,method:options.method,authorization:options.headers.Authorization,body:JSON.parse(options.body)});
+  return {ok:true,text:async()=>'[]'};
+ });
+ const actor={accessToken:'fixture-session'};
+ const householdId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+ const recordId='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+ await api.searchScopedTitles(actor,{householdId,query:'Fictional title'});
+ await api.openScopedSearchSource(actor,{householdId,recordId});
+ assert.deepEqual(calls,[
+  {path:'/rest/v1/rpc/cc_search_scoped_titles',method:'POST',authorization:'Bearer fixture-session',body:{p_household:householdId,p_query:'Fictional title'}},
+  {path:'/rest/v1/rpc/cc_open_scoped_search_source',method:'POST',authorization:'Bearer fixture-session',body:{p_household:householdId,p_record:recordId}},
+ ]);
+ assert.throws(()=>api.searchScopedTitles({},{householdId,query:'Fictional title'}),/Verified search session/);
+ assert.throws(()=>api.openScopedSearchSource({},{householdId,recordId}),/Verified search session/);
+ assert.equal(calls.length,2);
+});

@@ -2153,3 +2153,9 @@ recorded. A read-only hosted preflight still found the School prerequisite
 unready. The hosted rehearsal requires secure export access or a restorable
 archive for the approved isolated target and a compatible clean restore
 destination, or verified managed restore evidence. No hosted mutation ran.
+
+### R13 integration on the November 30 worker base
+
+The R13 integration branch starts at `7bb0de1` and merges the acceptance
+reference `854f85f`. See `docs/R13_SEARCH_LOCK_HANDOFF.md` for focused
+results, Chromium availability, and outstanding native/device scenarios.

@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {createPrivateSavedSearches,privateSavedSearchState,savedSearchFilters,savedSearchName,SAVED_SEARCH_SOURCE,SAVED_SEARCH_ORIGIN} from '../server/private-saved-searches.mjs';
 const owner='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',other='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const filters=()=>savedSearchFilters({query:'',type:'task',section:'Work',status:'open',priority:'High',dateFrom:'2026-11-10',dateTo:'2026-11-12',dateStatus:'dated'});
-function setup(t){const s={clock:Date.parse('2026-11-10T14:00:00Z'),row:null,writes:0},actor={ownerId:owner,accessToken:'fictional-a'},api={getPrivateSavedSearch:async(_t,_id,who)=>s.row&&s.row.owner_id===who?[structuredClone(s.row)]:[],listPrivateSavedSearches:async(_t,who,removed)=>s.row&&s.row.owner_id===who&&(s.row.deleted_at!==null)===removed?[structuredClone(s.row)]:[],addPrivateSavedSearch:async(_t,row)=>{if(s.row)throw Error('Duplicate');s.writes++;s.row={...structuredClone(row),version:1,deleted_at:null,created_at:new Date(s.clock).toISOString()};return[structuredClone(s.row)];},updatePrivateSavedSearch:async(_t,row,_o,payload)=>{if(s.row.version!==row.version)return[];s.writes++;s.row.payload=structuredClone(payload);s.row.version++;return[structuredClone(s.row)];},setPrivateSavedSearchDeletedAt:async(_t,row,_o,deletedAt)=>{if(s.row.version!==row.version)return[];s.writes++;s.row.deleted_at=deletedAt;s.row.version++;return[structuredClone(s.row)];}},service=createPrivateSavedSearches({api,now:()=>s.clock,idFactory:()=>id});t.after(()=>service.dispose());
+function setup(t,{historyApi={},...options}={}){const s={clock:Date.parse('2026-11-10T14:00:00Z'),row:null,writes:0},actor={ownerId:owner,accessToken:'fictional-a'},api={getPrivateSavedSearch:async(_t,_id,who)=>s.row&&s.row.owner_id===who?[structuredClone(s.row)]:[],listPrivateSavedSearches:async(_t,who,removed)=>s.row&&s.row.owner_id===who&&(s.row.deleted_at!==null)===removed?[structuredClone(s.row)]:[],addPrivateSavedSearch:async(_t,row)=>{if(s.row)throw Error('Duplicate');s.writes++;s.row={...structuredClone(row),version:1,deleted_at:null,created_at:new Date(s.clock).toISOString()};return[structuredClone(s.row)];},updatePrivateSavedSearch:async(_t,row,_o,payload)=>{if(s.row.version!==row.version)return[];s.writes++;s.row.payload=structuredClone(payload);s.row.version++;return[structuredClone(s.row)];},setPrivateSavedSearchDeletedAt:async(_t,row,_o,deletedAt)=>{if(s.row.version!==row.version)return[];s.writes++;s.row.deleted_at=deletedAt;s.row.version++;return[structuredClone(s.row)];}},service=createPrivateSavedSearches({api:Object.assign(api,historyApi),now:()=>s.clock,idFactory:()=>id,...options});t.after(()=>service.dispose());
  const offer=()=>service.offer('a',owner,filters(),s.clock+1000000);
  async function reviewCreate(){return service.prepare('a',actor,{action:'create',name:'Work priorities',saveSearchToken:offer().saveSearchToken});}
  async function save(view){const claim=service.claim('a',owner,view.reviewId);assert.equal(await service.authorize(claim,actor),true);return service.save(claim,actor);}
@@ -75,4 +75,52 @@ test('optional School and document shortcuts follow their read scope in active a
    }finally{scoped.dispose();}
   }
  }
+});
+
+test('locked saved searches disappear before counting and stale review and run choices are refused',async t=>{
+ let sections=['Personal Life','Work'];
+ const x=setup(t,{unlockedSections:async()=>sections});
+ await x.create();
+ const {records}=await x.list();
+ assert.equal(records.length,1);
+ const key=records[0].savedSearchToken;
+ const review=await x.service.prepare('a',x.actor,{action:'rename',name:'New name',savedSearchToken:key});
+ const claim=x.service.claim('a',owner,review.reviewId);
+ sections=['Personal Life'];
+ await assert.rejects(x.service.load('a',x.actor,key),/Saved search unavailable/);
+ await assert.rejects(x.service.authorize(claim,x.actor),/Saved search unavailable/);
+ const hidden=await x.list();
+ assert.equal(hidden.matchCount,0);
+ assert.deepEqual(hidden.records,[]);
+ assert.equal(x.s.writes,1);
+ sections=['Personal Life','Work'];
+ assert.equal((await x.list()).matchCount,1);
+});
+
+test('shortcut history rechecks an earlier filter scope before returning its private name',async t=>{
+ let sections=['Personal Life','Home','Work'],entry;
+ const x=setup(t,{allowHistory:true,unlockedSections:async()=>sections,historyApi:{
+  isPrivateSavedSearchVersionsReady:async()=>true,
+  listPrivateRecordVersions:async()=>{
+   const {owner_id,record_id,snapshot,...metadata}=entry;
+   return {offset:0,limit:50,matchCount:1,versions:[metadata]};
+  },
+  getPrivateRecordVersion:async()=>[entry]
+ }});
+ await x.create();
+ x.s.row.updated_at=x.s.row.created_at;
+ const snapshot=structuredClone(x.s.row);
+ snapshot.payload={...snapshot.payload,title:'Earlier Home name',
+  filters:savedSearchFilters({query:'Fictional',type:'task',section:'Home'})};
+ entry={id:other,record_id:id,owner_id:owner,item_type:'saved_search',operation:'UPDATE',
+  source_version:1,captured_at:snapshot.created_at,snapshot};
+ x.s.row.version=2;
+ const {records}=await x.list();
+ const history=()=>x.service.listVersions('a',x.actor,records[0].savedSearchToken,0);
+ const first=await history();
+ assert.equal((await x.service.readVersion('a',x.actor,first.versions[0].historyReadToken)).record.name,'Earlier Home name');
+ const second=await history();
+ sections=['Personal Life','Work'];
+ await assert.rejects(x.service.readVersion('a',x.actor,second.versions[0].historyReadToken),/Saved search unavailable/);
+ assert.equal((await x.service.load('a',x.actor,records[0].savedSearchToken)).name,'Work priorities');
 });

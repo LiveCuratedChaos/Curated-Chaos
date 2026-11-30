@@ -33,7 +33,14 @@ export function createDurableWorkspaceSessions({api, repository, sealer, keyVers
  }
  async function inspect(id,options={}) {const checkedSession=await checked(id,options);return {...view(checkedSession.row),csrf:checkedSession.csrf};}
  async function checkCsrf(id,csrf) {if(!opaque(id)||!opaque(csrf))return false;const row=await storage('read',hash(id));return Boolean(alive(row)&&row.csrfHash===hash(csrf));}
- async function readWithAccess(id,read) {if(typeof read!=='function')throw Error('Read callback required.');const {row,token}=await checked(id);const result=await read({ownerId:row.ownerId,accessToken:token.accessToken});await checked(id,{touch:false});return result;}
+ async function readWithAccess(id,read) {
+  if(typeof read!=='function')throw Error('Read callback required.');
+  const {row,token}=await checked(id);
+  const result=await read({ownerId:row.ownerId,accessToken:token.accessToken});
+  const current=await checked(id,{touch:false});
+  if(current.row.ownerId!==row.ownerId)throw sessionError('SESSION_ENDED');
+  return result;
+ }
  async function writeWithAccess(id,authorize,write) {if(typeof authorize!=='function'||typeof write!=='function')throw Error('Explicit write authorization required.');const first=await checked(id);if(await authorize({ownerId:first.row.ownerId,accessToken:first.token.accessToken})!==true)throw Error('Write not authorized.');const current=await checked(id,{touch:false});const result=await write({ownerId:current.row.ownerId,accessToken:current.token.accessToken});try {await checked(id,{touch:false});}catch(error) {throw Object.assign(Error('Write may have completed. Reload and check before retrying.'),{uncertainWrite:true,...(error?.code==='SESSION_ENDED'?{code:'SESSION_ENDED'}:{})});}return result;}
  async function upgradeWithAccess(id, upgrade) {
   if(typeof upgrade!=='function')throw Error('Explicit session upgrade required.');

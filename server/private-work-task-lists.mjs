@@ -5,12 +5,14 @@ import {stableStringify} from './stable-json.mjs';
 const lifetime=300_000;
 const validChoice=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{43}$/.test(value);
 
-export function createWorkTaskLists({api,now=Date.now}){
+export function createWorkTaskLists({api,now=Date.now,unlockedSections=async()=>null}){
  const secret=randomBytes(32);
  async function inventory(contextId,actor,expiresAt){
   if(!Number.isSafeInteger(expiresAt)||expiresAt<=now()||expiresAt>now()+lifetime)throw Error('Refresh the Work task lists.');
   const rows=await api.listPrivateSavedSearches(actor.accessToken,actor.ownerId,false);
   if(!Array.isArray(rows)||rows.length>2000||new Set(rows.map(row=>row?.id)).size!==rows.length)throw Error('Work list inventory unavailable.');
+  const unlocked=await unlockedSections(actor);
+  if(unlocked!==null&&(!unlocked.includes('Personal Life')||!unlocked.includes('Work')))return [];
   const entries=[];
   for(const candidate of rows){
    const row=privateSavedSearchState(candidate,actor.ownerId);

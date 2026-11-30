@@ -5,7 +5,7 @@ const sessionHash = id => createHash('sha256').update(id).digest('hex');
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 // Called only with tokens verified by the durable session manager.
-function verifiedProviderSession(accessToken, ownerId) {
+export function verifiedProviderSession(accessToken, ownerId) {
   try {
     const claims = JSON.parse(Buffer.from(accessToken.split('.')[1], 'base64url').toString());
     return claims.sub === ownerId && uuid.test(claims.session_id) ? claims.session_id : null;

@@ -21,3 +21,12 @@ test('R12 configuration requires a separate matching project and has no network 
  await candidate.dispose();
  assert.equal(calls,0);
 });
+
+test('R13 launcher composition is explicitly enabled and keeps isolated configuration guards',async()=>{
+ let calls=0;
+ const options={root:resolve('.'),allowScopedSearch:true,database:{projectRef:ref,async query(){calls++;throw Error();}},async fetchImpl(){calls++;throw Error();}};
+ assert.throws(()=>configureIsolatedNoteErasureCandidate({...env,CC_ORIGINAL_PROJECT_REF:ref},options));
+ const candidate=configureIsolatedNoteErasureCandidate(env,options);
+ await candidate.dispose();
+ assert.equal(calls,0);
+});

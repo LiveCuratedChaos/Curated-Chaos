@@ -32,11 +32,25 @@ export function privateSavedSearchState(row,ownerId){
 }
 function sameSelection(a,b){return same({...a,payload:{title:a.payload.title,filters:a.payload.filters}},{...b,payload:{title:b.payload.title,filters:b.payload.filters}});}
 function same(a,b){return a.id===b.id&&a.owner_id===b.owner_id&&a.version===b.version&&sameStamp(a.deleted_at,b.deleted_at)&&stamp(a.created_at)===stamp(b.created_at)&&equal(a.payload,b.payload);}
-export function createPrivateSavedSearches({api,now=Date.now,idFactory=randomUUID,allowSchool=false,allowDocuments=false,allowHistory=false}){
+export function createPrivateSavedSearches({api,now=Date.now,idFactory=randomUUID,allowSchool=false,allowDocuments=false,allowHistory=false,unlockedSections=async()=>null}){
  if(typeof allowDocuments!=='boolean'||typeof allowSchool!=='boolean'||typeof now!=='function'||typeof idFactory!=='function'||['getPrivateSavedSearch','listPrivateSavedSearches','addPrivateSavedSearch','updatePrivateSavedSearch','setPrivateSavedSearchDeletedAt'].some(k=>typeof api?.[k]!=='function'))throw Error('Explicit saved-search API required.');
  if(typeof allowHistory!=='boolean')throw Error('Explicit saved-search history scope required.');
  const contexts=new Map();let disposed=false;
  const inScope=filters=>(allowSchool||!isSchoolSearchType(filters.type))&&(allowDocuments||!isDocumentShortcut(filters));
+ const categories=['Home','Personal Life','Work','School','Calendar'];
+ function matchesUnlocked(unlocked,filters){
+  if(unlocked===null)return true;
+  if(!unlocked.includes('Personal Life'))return false;
+  if(isDocumentShortcut(filters))return unlocked.includes('Documents');
+  const implied=filters.type==='note'?'Personal Life':filters.type==='event'?'Calendar':
+   isSchoolSearchType(filters.type)?'School':filters.type==='home-maintenance'?'Home':
+   ['career-goal','job-application'].includes(filters.type)?'Work':null;
+  const required=filters.section!=='all'?[filters.section]:implied?[implied]:categories;
+  return required.every(section=>unlocked.includes(section));
+ }
+ async function checkUnlocked(actor,filters){
+  if(!matchesUnlocked(await unlockedSections(actor),filters))throw Error('Saved search unavailable.');
+ }
  function historyFields(record,owner){
   const row=privateSavedSearchState(record,owner);
   if(Object.keys(row.payload).sort().join(',')!=='fictional,filters,schemaVersion,source,title'||!inScope(row.payload.filters))throw Error('Shortcut history unavailable.');
@@ -48,6 +62,7 @@ export function createPrivateSavedSearches({api,now=Date.now,idFactory=randomUUI
    const {s,row}=selected(id,actor,key);
    if(row.deleted_at!==null)throw Error('Choose an active saved search.');
    const current=await get(actor,row.id);historyFields(current,actor.ownerId);
+   await checkUnlocked(actor,current.payload.filters);
    if(!alive(s)||!sameSelection(current,row))throw Error('Saved search changed. Fetch again.');
    return {record:current,expiresAt:s.expiresAt};
   },
@@ -66,18 +81,25 @@ export function createPrivateSavedSearches({api,now=Date.now,idFactory=randomUUI
   if(!alive(s)||!Array.isArray(rows)||rows.length>2000||new Set(rows.map(r=>r?.id)).size!==rows.length)throw Error('Saved-search list unverified.');
   const checked=rows.map(r=>privateSavedSearchState(r,actor.ownerId));if(checked.some(r=>(r.deleted_at!==null)!==removed))throw Error('Saved-search list scope changed.');
   const asOf=now();
-  const items=checked.filter(r=>inScope(r.payload.filters)).filter(r=>!removed||withinPrivateRecoveryWindow(r.deleted_at,asOf)).sort((a,b)=>a.payload.title.localeCompare(b.payload.title)||a.id.localeCompare(b.id));
+  const eligibleRows=checked.filter(r=>inScope(r.payload.filters)&&(!removed||withinPrivateRecoveryWindow(r.deleted_at,asOf)));
+  const allowed=await unlockedSections(actor);
+  const visible=eligibleRows.filter(row=>matchesUnlocked(allowed,row.payload.filters));
+  if(!alive(s))throw Error('Saved-search list ended.');
+  const items=visible.sort((a,b)=>a.payload.title.localeCompare(b.payload.title)||a.id.localeCompare(b.id));
   if(removed)s.expiresAt=Math.min(s.expiresAt,...items.map(row=>privateRecoveryDeadline(row.deleted_at)));
   return{viewId:s.viewId,removed,offset,limit:50,matchCount:items.length,retentionDays:PRIVATE_RECOVERY_DAYS,expiresAt:s.expiresAt,records:items.slice(offset,offset+50).map(row=>{const key=token();s.actions.set(key,row);return{name:row.payload.title,filters:structuredClone(row.payload.filters),...(removed?{deletedAt:new Date(stamp(row.deleted_at)).toISOString()}:{}),savedSearchToken:key};})};
  }
- async function load(contextId,actor,key){const{s,row}=selected(contextId,actor,key);if(row.deleted_at!==null)throw Error('Restore this saved search before running it.');const current=await get(actor,row.id);if(!alive(s)||!sameSelection(current,row)||current.deleted_at!==null)throw Error('Saved search changed. Fetch again.');if(isDocumentShortcut(current.payload.filters)&&!allowDocuments)throw Error('Document search scope required.');if(isSchoolSearchType(current.payload.filters.type)&&!allowSchool)throw Error('School search scope required.');return{name:current.payload.title,filters:structuredClone(current.payload.filters)};}
+ async function load(contextId,actor,key){const{s,row}=selected(contextId,actor,key);if(row.deleted_at!==null)throw Error('Restore this saved search before running it.');const current=await get(actor,row.id);if(!alive(s)||!sameSelection(current,row)||current.deleted_at!==null)throw Error('Saved search changed. Fetch again.');if(isDocumentShortcut(current.payload.filters)&&!allowDocuments)throw Error('Document search scope required.');if(isSchoolSearchType(current.payload.filters.type)&&!allowSchool)throw Error('School search scope required.');await checkUnlocked(actor,current.payload.filters);if(!alive(s))throw Error('Saved search ended.');return{name:current.payload.title,filters:structuredClone(current.payload.filters)};}
  async function prepare(contextId,actor,values){
   const s=contexts.get(contextId);if(!s||!alive(s)||s.ownerId!==actor.ownerId||!plain(values)||!['create','rename','remove','restore'].includes(values.action))throw Error('Saved-search review unavailable.');
   const creating=values.action==='create',naming=creating||values.action==='rename',allowed=['action',creating?'saveSearchToken':'savedSearchToken',...(naming?['name']:[])];
   if(Object.keys(values).some(k=>!allowed.includes(k))||Object.keys(values).length!==allowed.length)throw Error('Exact saved-search review fields required.');
   const name=naming?savedSearchName(values.name):null,marker={};s.review=marker;let record,payload;
   if(creating){if(!s.offer||values.saveSearchToken!==s.offer.key)throw Error('Search offer ended.');const id=idFactory();if(!uuid(id))throw Error('New saved-search identity required.');record={id,owner_id:actor.ownerId,household_id:null,visibility:'private',section:'Personal Life',item_type:'saved_search',origin:SAVED_SEARCH_ORIGIN,payload:{fictional:true,source:SAVED_SEARCH_SOURCE,schemaVersion:1,title:name,filters:structuredClone(s.offer.filters)}};payload=record.payload;}
-  else{const selection=selected(contextId,actor,values.savedSearchToken);record=await get(actor,selection.row.id);if(!alive(s)||s.review!==marker||!sameSelection(record,selection.row))throw Error('Saved search changed. Fetch again.');eligible(record);if((values.action==='restore')!==(record.deleted_at!==null))throw Error('Saved-search action no longer available.');payload={...record.payload,...(naming?{title:name}:{})};if(values.action==='rename'&&name===record.payload.title){s.review=null;return{noChanges:true};}}
+  else{const selection=selected(contextId,actor,values.savedSearchToken);record=await get(actor,selection.row.id);if(!alive(s)||s.review!==marker||!sameSelection(record,selection.row))throw Error('Saved search changed. Fetch again.');eligible(record);if((values.action==='restore')!==(record.deleted_at!==null))throw Error('Saved-search action no longer available.');payload={...record.payload,...(naming?{title:name}:{})};}
+  await checkUnlocked(actor,payload.filters);
+  if(!alive(s)||s.review!==marker)throw Error('Saved-search review ended.');
+  if(values.action==='rename'&&name===record.payload.title){s.review=null;return{noChanges:true};}
   const review={action:values.action,record,payload,reviewId:token(),claimed:false,started:false};s.review=review;
   return{reviewId:review.reviewId,action:review.action,name:payload.title,filters:structuredClone(payload.filters),expiresAt:s.expiresAt};
  }
@@ -86,11 +108,14 @@ export function createPrivateSavedSearches({api,now=Date.now,idFactory=randomUUI
   if(r.action!=='create')eligible(r.record);if(!alive(s))return false;
   if(r.action==='create'){const rows=await api.getPrivateSavedSearch(actor.accessToken,r.record.id,actor.ownerId);r.authorized=Array.isArray(rows)&&rows.length===0;}
   else{r.authorized=same(await get(actor,r.record.id),r.record);}
+  await checkUnlocked(actor,r.payload.filters);
   r.authorized=Boolean(r.authorized&&alive(s)&&s.review===r);return r.authorized;
  }
  async function save({state:s,review:r},actor,{offerUndo=false}={}){
   if(typeof offerUndo!=='boolean'||offerUndo&&r.action!=='remove')throw Error('Undo requires a reviewed removal.');
   if(!alive(s)||s.review!==r||!r.claimed||!r.authorized||r.started||actor.ownerId!==s.ownerId)throw Error('Saved-search review ended.');if(r.action!=='create')eligible(r.record);r.started=true;r.authorized=false;
+  await checkUnlocked(actor,r.payload.filters);
+  if(!alive(s)||s.review!==r)throw Error('Saved-search review ended.');
   let rows,deletedAt=r.record.deleted_at??null;
   if(r.action==='create')rows=await api.addPrivateSavedSearch(actor.accessToken,structuredClone(r.record));
   else if(r.action==='rename')rows=await api.updatePrivateSavedSearch(actor.accessToken,r.record,actor.ownerId,structuredClone(r.payload));
@@ -108,6 +133,10 @@ export function createPrivateSavedSearches({api,now=Date.now,idFactory=randomUUI
  }
  return{...(history?{
   listVersions:(id,actor,key,offset)=>history.list(id,actor,key,contexts.get(id)?.expiresAt,{offset}),
-  readVersion:(id,actor,key)=>history.read(id,actor,key)
+  async readVersion(id,actor,key){
+   const view=await history.read(id,actor,key);
+   await checkUnlocked(actor,view.record.filters);
+   return view;
+  }
  }:{}),offer,list,load,prepare,claim,authorize,save,clear,currentView(id,viewId){const s=contexts.get(id);return Boolean(s&&alive(s)&&s.viewId===viewId);},hasAction(id,key){const s=contexts.get(id);return Boolean(s&&alive(s)&&s.actions.has(key));},offerCurrent(id,key){const s=contexts.get(id);return Boolean(s&&alive(s)&&s.offer?.key===key);},current(id,reviewId){const s=contexts.get(id);return Boolean(s&&alive(s)&&typeof reviewId==='string'&&s.review&&s.review.reviewId===reviewId&&!s.review.claimed);},dispose(){disposed=true;history?.dispose();for(const id of contexts.keys())clear(id);}};
 }

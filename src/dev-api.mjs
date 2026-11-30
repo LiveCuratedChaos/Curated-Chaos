@@ -136,6 +136,28 @@ export function createDevApi(config,fetcher=fetch,{timeoutMs=15000,includeAllDay
       return {accessToken:data.access_token,refreshToken:data.refresh_token,expiresAt:Date.now()+data.expires_in*1000};
     },
     getUser(token){return request('/auth/v1/user',{},token);},
+    unlockedSearchSections({accessToken}){
+      if(!accessToken)throw Error('Verified search session required.');
+      return request('/rest/v1/rpc/cc_unlocked_search_sections',{method:'POST',body:'{}'},accessToken);
+    },
+    lockScopedSearch({accessToken}){
+      if(!accessToken)throw Error('Verified search session required.');
+      return request('/rest/v1/rpc/cc_lock_scoped_search',{method:'POST',body:'{}'},accessToken);
+    },
+    scopedSearchHouseholds({accessToken}){
+      if(!accessToken)throw Error('Verified search session required.');
+      return request('/rest/v1/rpc/cc_scoped_search_households',{method:'POST',body:'{}'},accessToken);
+    },
+    searchScopedTitles({accessToken},{householdId,query}){
+      if(!accessToken)throw Error('Verified search session required.');
+      return request('/rest/v1/rpc/cc_search_scoped_titles',
+        {method:'POST',body:JSON.stringify({p_household:householdId,p_query:query})},accessToken);
+    },
+    openScopedSearchSource({accessToken},{householdId,recordId}){
+      if(!accessToken)throw Error('Verified search session required.');
+      return request('/rest/v1/rpc/cc_open_scoped_search_source',
+        {method:'POST',body:JSON.stringify({p_household:householdId,p_record:recordId})},accessToken);
+    },
     async isSessionActive(token){const active=await request('/rest/v1/rpc/cc_development_session_active',{method:'POST',body:'{}'},token);if(typeof active!=='boolean')throw Error('Development session status not verified.');return active;},
     signOutLocal(token){return request('/auth/v1/logout?scope=local',{method:'POST'},token);},
     ...(includeRoutineStreaks?{async listRoutineOccurrences(token,owner,series){

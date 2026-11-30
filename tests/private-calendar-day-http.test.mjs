@@ -6,7 +6,7 @@ const owner='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',other='bbbbbbbb-bbbb-4bbb-8bb
 const id=n=>'11111111-1111-4111-a111-'+String(n).padStart(12,'0');
 const row=n=>({id:id(n),owner_id:owner,household_id:null,visibility:'private',section:'Calendar',item_type:'event',version:1,created_at:'2026-11-01T12:00:00Z',updated_at:'2026-11-02T12:00:00Z',deleted_at:null,payload:{fictional:true,title:'Fictional event '+String(n).padStart(2,'0'),day:'2026-11-17',time:'10:00',description:'PRIVATE_DESCRIPTION',location:'PRIVATE_LOCATION'}});
 const controls={day:'2026-11-17',query:'',offset:0};
-async function setup(t,{enabled=true,signed=true,projectStorage=false}={}){
+async function setup(t,{enabled=true,signed=true,projectStorage=false,scopedSearch=null}={}){
  const state={active:true,reads:0,selected:0,writes:0,rows:[row(1)]};
  const api={signIn:async()=>({accessToken:'FICTIONAL_ACCESS_TOKEN',refreshToken:'FICTIONAL_REFRESH_TOKEN',expiresAt:now+3600000}),getUser:async()=>({id:owner,email:'demo@example.test'}),isSessionActive:async()=>state.active,signOutLocal:async()=>{},refreshSession:async()=>{throw Error('Unexpected refresh');},listPrivateBriefRecords:async()=>{state.reads++;return structuredClone(state.rows);},getPrivateEvent:async(_token,selected,who)=>{assert.equal(who,owner);state.selected++;return structuredClone(state.rows.filter(r=>r.id===selected));},addFictionalEvent:async()=>{state.writes++;throw Error('Unexpected insert');},updatePrivateEvent:async()=>{state.writes++;throw Error('Unexpected write');}};
  if(projectStorage){
@@ -26,7 +26,7 @@ async function setup(t,{enabled=true,signed=true,projectStorage=false}={}){
   },{includeAllDay:true});
   api.listPrivateBriefRecords=storage.listPrivateBriefRecords;
  }
- const router=createPrivateSessionHttp({origin,api,now:()=>now,allowBriefRead:true,allowSearch:true,allowSearchDates:true,allowEventCreate:true,allowEventEdit:true,allowEventDetails:true,allowCalendarWorkspace:true,allowCalendarDayRead:enabled});t.after(()=>router.dispose());let cookie='',csrf='';
+ const router=createPrivateSessionHttp({origin,api,scopedSearch,now:()=>now,allowBriefRead:true,allowSearch:true,allowSearchDates:true,allowEventCreate:true,allowEventEdit:true,allowEventDetails:true,allowCalendarWorkspace:true,allowCalendarDayRead:enabled});t.after(()=>router.dispose());let cookie='',csrf='';
  async function call(path,body,extra={},method=body===undefined?'GET':'POST'){
   const req={url:'/auth/workspace/'+path,method,headers:{host:'127.0.0.1:5312',origin,cookie,'content-type':'application/json','x-cc-request':'workspace-session','x-cc-csrf':csrf,...extra},async *[Symbol.asyncIterator](){yield JSON.stringify(body);}},res={writeHead(status,headers){this.status=status;this.headers=headers;return this;},end(body){this.body=body;}};
   assert.equal(await router.handle(req,res),true);const data=JSON.parse(res.body);if(res.headers['Set-Cookie'])cookie=res.headers['Set-Cookie'].split(';')[0];if(data.csrf)csrf=data.csrf;return{status:res.status,data,text:res.body};
@@ -101,4 +101,20 @@ test('filtered month and day agree across pages with manual, saved and all-day e
  const selected=await s.read(next.data.events[0].eventReadToken);
  assert.equal(selected.data.title,'Fictional event 51');assert.equal(s.state.writes,0);
  for(const change of [{eventSource:'unknown'},{eventCategory:' '},{eventKind:null}])assert.equal((await s.list({...filters,...change})).status,409);
+});
+
+test('Calendar day inventory and previously issued event details respect the current lock',async t=>{
+ let sections=['Calendar'];
+ const s=await setup(t,{scopedSearch:{searchTitles:async()=>[],openSource:async()=>[],unlockedSections:async()=>sections}});
+ const first=await s.list();
+ assert.equal(first.status,200);
+ const {eventReadToken}=first.data.events[0];
+ assert.equal((await s.read(eventReadToken)).status,200);
+ sections=[];
+ const detail=await s.read(eventReadToken),list=await s.list();
+ assert.equal(detail.status,409);
+ assert.equal(list.status,409);
+ assert.doesNotMatch(detail.text+list.text,/PRIVATE_DESCRIPTION|Fictional event/);
+ assert.equal(s.state.reads,1);
+ assert.equal(s.state.selected,1);
 });

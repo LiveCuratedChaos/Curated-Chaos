@@ -51,7 +51,7 @@ test('saved School reads current program progress and preserves official versus 
  let inventories=0,details=0;page.on('request',r=>{if(r.url().endsWith('/school/overview'))inventories++;if(r.url().endsWith('/school/read'))details++;});expect(inventories).toBe(0);await page.getByRole('button',{name:'View saved School',exact:true}).click();const school=page.locator('#private-school-panel');await expect(school).toContainText('1 / 2 (50%)');await expect(school).toContainText('4 courses');expect(inventories).toBe(1);expect(details).toBe(0);await expect(school.getByLabel('Course notes',{exact:true})).toHaveCount(0);await school.getByLabel('Course order',{exact:true}).selectOption('studyOrder');const courseTitles=await school.locator('ul').last().locator('li > strong').allTextContents();expect(courseTitles[0]).toBe('Fictional Values-Based Leadership');await school.getByRole('button',{name:'Open School record: Fictional Values-Based Leadership',exact:true}).click();await expect(school.getByLabel('Course notes',{exact:true})).toHaveText('Exact fictional course notes\n<literal> detail.');await expect(school).toContainText('Fictional objective assessment');await expect(school).toContainText('Fictional study block');expect(details).toBe(1);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await school.getByRole('button',{name:'Hide saved School',exact:true}).click();await expect(school).toHaveCount(0);
 });
 test('interpreted title search previews explicit filters and keeps ordinary searches literal',async({page})=>{
- let reads=0;page.on('request',r=>{if(r.url().endsWith('/auth/workspace/search'))reads++;});await page.getByRole('textbox',{name:'Search titles',exact:true}).fill('open work tasks due today');await page.getByRole('button',{name:'Interpret search',exact:true}).click();await expect(page.getByRole('heading',{name:'Interpreted search filters',exact:true})).toBeVisible();await expect(page.locator('#private-search-intent-panel')).toContainText('These proposed filters have not been searched');expect(reads).toBe(0);await page.getByRole('button',{name:'Search interpreted filters',exact:true}).click();await expect(page.locator('[aria-labelledby="private-search-results-title"]')).toContainText('Fictional plan for today');expect(reads).toBe(1);await expect(page.getByRole('combobox',{name:'Record type',exact:true})).toHaveValue('task');await expect(page.getByRole('combobox',{name:'Task status',exact:true})).toHaveValue('open');
+ let reads=0;page.on('request',r=>{if(r.url().endsWith('/auth/workspace/search'))reads++;});await page.getByRole('textbox',{name:'Search titles',exact:true}).fill('tasks due today in Work with status open');await page.getByRole('button',{name:'Interpret search',exact:true}).click();await expect(page.getByRole('heading',{name:'Interpreted search filters',exact:true})).toBeVisible();await expect(page.locator('#private-search-intent-panel')).toContainText('These proposed filters have not been searched');expect(reads).toBe(0);await page.getByRole('button',{name:'Search interpreted filters',exact:true}).click();await expect(page.locator('[aria-labelledby="private-search-results-title"]')).toContainText('Fictional plan for today');expect(reads).toBe(1);await expect(page.getByRole('combobox',{name:'Record type',exact:true})).toHaveValue('task');await expect(page.getByRole('combobox',{name:'Task status',exact:true})).toHaveValue('open');
  await page.getByRole('button',{name:'Clear search',exact:true}).click();await page.getByRole('textbox',{name:'Search titles',exact:true}).fill('open work tasks due today');await page.getByRole('button',{name:'Search saved titles',exact:true}).click();await expect(page.getByText('No matching saved titles. Try another word or filter.',{exact:true})).toBeVisible();expect(reads).toBe(2);
  await page.getByRole('textbox',{name:'Search titles',exact:true}).fill('find everything except private records');await page.getByRole('button',{name:'Interpret search',exact:true}).click();await expect(page.locator('#private-search-intent-status')).toContainText('could not be interpreted');expect(reads).toBe(2);await page.getByRole('button',{name:'Cancel interpreted search',exact:true}).click();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
@@ -59,6 +59,7 @@ test('Calendar day schedule preserves its month and opens protected details only
  await page.goto('/dev-calendar.html');await page.getByRole('button',{name:'Add a workspace event',exact:true}).click();await page.getByLabel('Event title',{exact:true}).fill('Fictional drawer detail category: Work');await page.getByRole('button',{name:'Interpret title details',exact:true}).click();await expect(page.getByLabel('Event title',{exact:true})).toHaveValue('Fictional drawer detail');await expect(page.getByLabel('Calendar category (optional)',{exact:true})).toHaveValue('Work');await page.getByLabel('Event location (optional)',{exact:true}).fill('Fictional room');await page.getByLabel('Event details (optional)',{exact:true}).fill('Exact fictional detail\n<literal> second line');const day=await page.getByLabel('Event date',{exact:true}).inputValue();await page.getByRole('button',{name:'Review event creation',exact:true}).click();await page.getByRole('button',{name:'Approve event creation',exact:true}).click();const from=await page.locator('[name="search-dateFrom"]').inputValue(),through=await page.locator('[name="search-dateTo"]').inputValue();let reads=0,details=0;page.on('request',r=>{if(r.url().endsWith('/calendar-day/list'))reads++;if(r.url().endsWith('/calendar-day/read'))details++;});await page.locator('[data-private-calendar-day="'+day+'"]').click();const drawer=page.locator('#private-calendar-day-panel');await expect(drawer.getByText('Fictional drawer detail',{exact:true})).toBeVisible();await expect(drawer.getByText('Manual calendar · Work',{exact:true})).toBeVisible();await expect(drawer.getByText('Exact fictional detail\n<literal> second line',{exact:true})).toHaveCount(0);expect(reads).toBe(1);expect(details).toBe(0);await expect(page.locator('[name="search-dateFrom"]')).toHaveValue(from);await expect(page.locator('[name="search-dateTo"]')).toHaveValue(through);await drawer.getByRole('button',{name:'Open schedule event: Fictional drawer detail',exact:true}).click();await expect(drawer.locator('#private-calendar-day-details').getByText('Manual calendar · Work',{exact:true})).toBeVisible();await expect(drawer.getByLabel('Schedule event details',{exact:true})).toHaveText('Exact fictional detail\n<literal> second line');expect(details).toBe(1);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await drawer.getByRole('button',{name:'Close event details',exact:true}).click();await expect(drawer.getByRole('button',{name:'Open schedule event: Fictional drawer detail',exact:true})).toBeFocused();await drawer.getByRole('button',{name:'Close day schedule',exact:true}).click();await expect(drawer).toHaveCount(0);await expect(page.locator('[name="search-dateFrom"]')).toHaveValue(from);await page.locator('.private-month-grid').getByRole('button',{name:/, 0 matching events$/}).first().click();await expect(drawer).toContainText('No matching saved events were verified for this date.');await drawer.getByRole('button',{name:'Close day schedule',exact:true}).click();
 });
 test('calendar favorite hands off a filtered day to one original and returns focus to its date',async({page})=>{
+ page.setDefaultTimeout(7000);
  await page.goto('/dev-calendar.html');
  const grid=page.locator('.private-month-grid');
  const search=page.locator('#private-title-search');
@@ -69,13 +70,13 @@ test('calendar favorite hands off a filtered day to one original and returns foc
  const date=grid.getByRole('button',{name:/Fictional check-in/}).first();
  const range=await search.locator('[name="search-dateFrom"],[name="search-dateTo"]').evaluateAll(fields=>fields.map(field=>field.value));
  const selectedDate=await date.getAttribute('data-private-calendar-day');
- await date.click();
+ await test.step('Open the filtered Calendar day',async()=>{await date.click();});
  const drawer=page.locator('#private-calendar-day-panel');
  await drawer.getByRole('button',{name:'Open schedule event: Fictional check-in',exact:true}).click();
- await drawer.getByRole('button',{name:'Manage event favorite'}).click();
+ await test.step('Open the selected event’s Favorites editor',async()=>{await drawer.getByRole('button',{name:'Manage event favorite'}).click();});
  await page.getByLabel('Save this event in Favorites').check();
  await page.getByRole('button',{name:'Review favorite event change'}).click();
- await page.getByRole('button',{name:'Approve favorite event change'}).click();
+ await test.step('Save the event favorite',async()=>{await page.getByRole('button',{name:'Approve favorite event change'}).click();});
  const list=page.getByRole('region',{name:'Favorite events'});
  const title='Fictional check-in',original=page.locator('[aria-labelledby="private-event-details-title"]');
  await page.route('**/favorites/events-open',route=>route.fulfill({json:{readOnly:true,title:'Unverified'}}),{times:1});
@@ -98,7 +99,7 @@ test('calendar favorite hands off a filtered day to one original and returns foc
  await expect(original.getByRole('heading',{name:title,exact:true})).toBeFocused();
  await expect(drawer).toHaveCount(0);
  await expect(original.getByRole('button',{name:/edit this event|change event color/i})).toHaveCount(0);
- await original.getByRole('button',{name:'Close event',exact:true}).click();
+ await test.step('Close the original event',async()=>{await original.getByRole('button',{name:'Close event',exact:true}).click();});
  await expect(grid.locator('[data-private-calendar-day="'+selectedDate+'"]')).toBeFocused();
  await expect(search.locator('[name="search-query"]')).toHaveValue(title);
  await expect(search.locator('[name="search-eventKind"]')).toHaveValue('timed');
@@ -1999,4 +2000,237 @@ test('R24 loads a local email excerpt and saves only after approval without read
  expect(requests.filter(path=>/saved-mail|\/gmail/.test(path))).toEqual([]);
  await page.goto('/dev-tasks.html');
  await expect(page.locator('li').filter({has:page.getByText(title,{exact:true})})).toHaveCount(1);
+});
+
+test('device activity opts in locally and clears without retaining search text',async({page})=>{
+ const panel=page.locator('#private-device-activity');
+ const activity=panel.locator('[data-private-device-activity="searches"]');
+ const timestamps=activity.locator('li');
+ await panel.getByText('Device search and viewing activity',{exact:true}).click();
+ await expect(activity.getByRole('checkbox',{name:'Record activity'})).not.toBeChecked();
+ await activity.getByRole('checkbox',{name:'Record activity'}).check();
+ await activity.getByLabel('Keep for').selectOption('1');
+ await activity.getByRole('button',{name:'Save search activity settings'}).click();
+ await page.getByRole('textbox',{name:'Search titles',exact:true}).fill('Fictional planning note');
+ await page.getByRole('button',{name:'Search saved titles',exact:true}).click();
+ await expect(timestamps).toHaveCount(1);
+ const stored=await page.evaluate(()=>Object.keys(localStorage)
+  .filter(key=>key.startsWith('cc.private-device-activity.v1.'))
+  .map(key=>JSON.parse(localStorage.getItem(key))));
+ expect(stored).toHaveLength(1);
+ expect(JSON.stringify(stored)).not.toContain('Fictional planning note');
+ expect(stored[0].searches.days).toBe(1);
+ expect(stored[0].views.enabled).toBe(false);
+ await page.reload();
+ await panel.getByText('Device search and viewing activity',{exact:true}).click();
+ await expect(timestamps).toHaveCount(1);
+ await page.getByRole('combobox',{name:'Record type',exact:true}).selectOption('task');
+ await page.getByRole('button',{name:'Search saved titles',exact:true}).click();
+ const replay=activity.getByRole('button',{name:/All task titles/});
+ await expect(replay).toBeVisible();
+ await page.reload();
+ await panel.getByText('Device search and viewing activity',{exact:true}).click();
+ const requested=page.waitForRequest(request=>request.method()==='POST'&&new URL(request.url()).pathname.endsWith('/search'));
+ await replay.click();
+ expect((await requested).postDataJSON()).toMatchObject({query:'',type:'task',section:'all',status:'all'});
+ await expect(page.locator('#private-search-results-title')).toBeFocused();
+ await activity.getByRole('button',{name:'Clear search activity',exact:true}).click();
+ await expect(replay).toHaveCount(0);
+ await expect(timestamps).toHaveCount(0);
+ await page.getByRole('button',{name:'Sign out',exact:true}).click();
+ await expect(panel).toHaveCount(0);
+});
+
+test('device viewing activity reopens an eligible note through a fresh protected read',async({page})=>{
+ const panel=page.locator('#private-device-activity');
+ const activity=panel.locator('[data-private-device-activity="views"]');
+ await panel.locator('summary').click();
+ await activity.getByRole('checkbox',{name:'Record activity'}).check();
+ await activity.getByRole('button',{name:'Save viewing activity settings'}).click();
+ const title='Fictional planning note';
+ await page.getByRole('textbox',{name:'Search titles',exact:true}).fill(title);
+ await page.getByRole('button',{name:'Search saved titles',exact:true}).click();
+ const results=page.locator('#private-search-results-title').locator('..');
+ await results.getByRole('listitem').filter({hasText:title}).getByRole('button',{name:'Open note',exact:true}).click();
+ await expect(page.locator('#private-note-title')).toHaveText(title);
+ await page.getByRole('button',{name:'Close note',exact:true}).click();
+ const reopen=activity.getByRole('button',{name:'Reopen note',exact:true});
+ const read=page.waitForResponse(response=>new URL(response.url()).pathname.endsWith('/notes/read'));
+ await reopen.click();
+ expect((await read).status()).toBe(200);
+ await expect(page.locator('#private-note-title')).toHaveText(title);
+ await page.getByRole('button',{name:'Close note',exact:true}).click();
+
+ await page.route('**/auth/workspace/notes/read',route=>route.fulfill({status:404,json:{error:'Note unavailable.'}}));
+ await reopen.click();
+ await expect(page.getByRole('alert').filter({hasText:'Note unavailable.'})).toBeVisible();
+ await expect(page.locator('#private-note-title')).toHaveCount(0);
+ await expect(reopen).toHaveCount(0);
+});
+
+test('category search opens the original grocery task',async({page})=>{
+ const menu=page.locator('#private-quick-add');
+ await menu.locator('summary').click();
+ await menu.getByRole('button',{name:'Grocery item',exact:true}).click();
+ await page.locator('[name="create-title"]').fill('Fictional category oats');
+ await page.getByRole('button',{name:'Review new task',exact:true}).click();
+ await page.getByRole('button',{name:'Approve task creation',exact:true}).click();
+ await expect(page.locator('#private-task-create-form')).toHaveCount(0);
+ await page.getByRole('combobox',{name:'Record type',exact:true}).selectOption('home-grocery');
+ await page.getByRole('button',{name:'Search saved titles',exact:true}).click();
+ const results=page.locator('[aria-labelledby="private-search-results-title"]');
+ await expect(results).toContainText('Fictional category oats');
+ await expect(results).not.toContainText('Fictional plan for today');
+ await results.getByRole('button',{name:'Open task',exact:true}).click();
+ await expect(page.locator('#private-task-details-title')).toHaveText('Fictional category oats');
+});
+
+test('interpreted task categories preview and apply all four protected filters',async({page})=>{
+ const path='/auth/workspace/search';
+ const calls=[];
+ page.on('request',request=>{
+  if(request.method()==='POST'&&new URL(request.url()).pathname===path)calls.push(request.postDataJSON());
+ });
+ const panel=page.locator('#private-search-intent-panel');
+ const cases=[
+  ['routines in Work','Routines',{type:'routine',section:'Work',status:'all',priority:'all'}],
+  ['open groceries','Groceries',{type:'home-grocery',section:'Home',status:'open',priority:'all'}],
+  ['find cleaning tasks in Home with high priority','Cleaning tasks',{type:'home-cleaning',section:'Home',status:'all',priority:'High'}],
+  ['completed deliveries','Deliveries',{type:'home-delivery',section:'Home',status:'completed',priority:'all'}],
+ ];
+ for(const [index,[phrase,label,filters]] of cases.entries()){
+  await page.getByRole('textbox',{name:'Search titles',exact:true}).fill(phrase);
+  await page.getByRole('button',{name:'Interpret search',exact:true}).click();
+  await expect(panel).toContainText(label);
+  await expect(panel).toContainText('These proposed filters have not been searched');
+  expect(calls).toHaveLength(index);
+  const response=page.waitForResponse(reply=>reply.request().method()==='POST'&&new URL(reply.url()).pathname===path);
+  await page.getByRole('button',{name:'Search interpreted filters',exact:true}).click();
+  const applied=await response;
+  expect(applied.status()).toBe(200);
+  expect(await applied.json()).toMatchObject({...filters,query:'',readOnly:true,providerRead:false});
+  await expect(page.locator('#private-search-results-title')).toBeVisible();
+  await expect(page.getByRole('combobox',{name:'Record type',exact:true})).toHaveValue(filters.type);
+  expect(calls).toHaveLength(index+1);
+  expect(calls[index]).toMatchObject({...filters,query:''});
+ }
+});
+
+test('scoped search browser controls clear protected details and deny an old result after revoke',async({page})=>{
+ const householdId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+ const token='s'.repeat(43);
+ let unlocked=false,opens=0,delayUnlock=false,releaseUnlock,markUnlock;
+ const unlockStarted=new Promise(resolve=>{markUnlock=resolve;});
+ await page.route('**/dev-config.json',async route=>{
+  const response=await route.fetch();
+  await route.fulfill({response,json:{...await response.json(),privateScopedSearch:true,privateScopedUnlock:true}});
+ });
+ await page.route('**/auth/workspace/search/scoped*',async route=>{
+  const action=new URL(route.request().url()).pathname.split('/').at(-1);
+  const body=route.request().postDataJSON();
+  if(action==='scoped-households')return route.fulfill({json:{choices:[{id:householdId,name:'Fictional household'}]}});
+  if(action==='scoped-unlock'){
+   expect(body).toEqual({section:'Home',code:'123456'});
+   if(delayUnlock){
+    await new Promise(resolve=>{releaseUnlock=resolve;markUnlock();});
+    return route.fulfill({json:{unlocked:true}});
+   }
+   unlocked=true;
+   return route.fulfill({json:{unlocked:true}});
+  }
+  if(action==='scoped-lock'){
+   unlocked=false;
+   return route.fulfill({json:{locked:true}});
+  }
+  if(action==='scoped'){
+   expect(body).toEqual({householdId,query:'Shared note'});
+   return route.fulfill({json:{results:unlocked?[{token,type:'note',section:'Home',title:'Shared note fixture'}]:[]}});
+  }
+  expect(action).toBe('scoped-open');
+  expect(body).toEqual({token});
+  opens++;
+  return unlocked?route.fulfill({json:{source:{type:'note',section:'Home',title:'Shared note fixture',detailText:'Fictional original <body>'}}}):
+   route.fulfill({status:409,json:{error:'Source unavailable.'}});
+ });
+ await page.reload();
+ const panel=page.getByRole('region',{name:'Profile and Household search'});
+ await panel.getByLabel('Authenticator code').fill('123456');
+ await panel.getByRole('button',{name:'Unlock search section'}).click();
+ await expect(panel.getByRole('status')).toHaveText('Search unlocked for Home.');
+ await expect(panel.getByLabel('Authenticator code')).toHaveValue('');
+ await panel.getByRole('button',{name:'Search profile or Household'}).click();
+ await panel.getByLabel('Search scope').selectOption(householdId);
+ await panel.getByLabel('Title',{exact:true}).fill('Shared note');
+ await panel.getByRole('button',{name:'Search selected scope'}).click();
+ const result=panel.getByRole('button',{name:'Shared note fixture'});
+ await result.click();
+ await expect(panel.getByText('Fictional original <body>',{exact:true})).toBeVisible();
+ unlocked=false;
+ await result.click();
+ await expect(panel.getByRole('alert')).toHaveText('Search or record access is unavailable.');
+ await expect(panel.getByText('Fictional original <body>',{exact:true})).toHaveCount(0);
+ await expect(result).toHaveCount(0);
+ expect(opens).toBe(2);
+ await panel.getByRole('button',{name:'Lock scoped search'}).click();
+ await expect(panel.getByRole('button',{name:'Search profile or Household'})).toBeEnabled();
+ delayUnlock=true;
+ await panel.getByLabel('Authenticator code').fill('123456');
+ await panel.getByRole('button',{name:'Unlock search section'}).click();
+ await unlockStarted;
+ const lateUnlock=page.waitForResponse(response=>response.url().endsWith('/search/scoped-unlock'));
+ try{
+  const lock=page.waitForResponse(response=>response.url().endsWith('/search/scoped-lock'));
+  await panel.getByRole('button',{name:'Lock scoped search'}).click();
+  expect((await lock).status()).toBe(200);
+ }finally{releaseUnlock();}
+ expect((await lateUnlock).status()).toBe(200);
+ await expect(panel.getByRole('button',{name:'Search profile or Household'})).toBeEnabled();
+ await expect(panel.getByText('Search unlocked for Home.',{exact:true})).toHaveCount(0);
+});
+
+test('scoped relock clears an open view, an edit draft and interpreted filters across tabs',async({context,page})=>{
+ await context.route('**/dev-config.json',async route=>{
+  const response=await route.fetch();
+  await route.fulfill({response,json:{...await response.json(),privateScopedSearch:true}});
+ });
+ let locked=false;
+ const token='m'.repeat(43),title='Fictional cross-tab note',detail='Fictional cross-tab detail';
+ await context.route('**/auth/workspace/search/scoped*',route=>{
+  const action=new URL(route.request().url()).pathname.split('/').at(-1);
+  if(action==='scoped-lock'){locked=true;return route.fulfill({json:{locked:true}});}
+  if(action==='scoped-households')return route.fulfill({json:{choices:[]}});
+  if(action==='scoped')return route.fulfill({json:{results:locked?[]:[{token,title,type:'note',section:'Personal Life'}]}});
+  expect(action).toBe('scoped-open');
+  return locked?route.fulfill({status:409,json:{error:'Source unavailable.'}}):
+   route.fulfill({json:{source:{title,type:'note',section:'Personal Life',detailText:detail}}});
+ });
+ await page.reload();
+ const other=await context.newPage();
+ try{
+  await other.goto('/dev-dashboard.html');
+  const scoped=other.getByRole('region',{name:'Profile and Household search'});
+  await scoped.getByRole('button',{name:'Search profile or Household'}).click();
+  await scoped.getByLabel('Title',{exact:true}).fill(title);
+  await scoped.getByRole('button',{name:'Search selected scope'}).click();
+  await scoped.getByRole('button',{name:title}).click();
+  await expect(scoped.getByText(detail,{exact:true})).toBeVisible();
+  await other.getByRole('textbox',{name:'Search titles',exact:true}).fill('tasks due today in Work with status open');
+  await other.getByRole('button',{name:'Interpret search',exact:true}).click();
+  await expect(other.getByRole('heading',{name:'Interpreted search filters'})).toBeVisible();
+  await other.locator('li').filter({has:other.getByText('Fictional planning note',{exact:true})}).getByRole('button',{name:'Open note',exact:true}).click();
+  await other.getByRole('button',{name:'Edit note',exact:true}).click();
+  const draft=other.getByRole('textbox',{name:'Note text',exact:true});
+  await draft.fill('Fictional unsaved draft');
+  const response=page.waitForResponse(r=>r.url().endsWith('/search/scoped-lock'));
+  await page.getByRole('button',{name:'Lock scoped search'}).click();
+  expect((await response).status()).toBe(200);
+  await expect(draft).toHaveCount(0);
+  await expect(scoped.getByText(detail,{exact:true})).toHaveCount(0);
+  await expect(scoped.getByRole('button',{name:title})).toHaveCount(0);
+  await expect(other.getByRole('heading',{name:'Interpreted search filters'})).toHaveCount(0);
+  await scoped.getByRole('button',{name:'Search profile or Household'}).click();
+  await scoped.getByLabel('Title',{exact:true}).fill(title);
+  await scoped.getByRole('button',{name:'Search selected scope'}).click();
+  await expect(scoped.getByText('No matching records.',{exact:true})).toBeVisible();
+ }finally{await other.close();}
 });

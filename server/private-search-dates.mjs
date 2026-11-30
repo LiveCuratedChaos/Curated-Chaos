@@ -1,9 +1,10 @@
+import {isTaskSearchType} from '../src/private-task-search-types.mjs';
 import {validDay} from '../src/dev-brief-model.mjs';
 import {privateEventRange,eventLastDisplayDay} from './private-event-range.mjs';
 export function privateSearchDates(values){
  const dateFrom=values.dateFrom===undefined?'':values.dateFrom,dateTo=values.dateTo===undefined?'':values.dateTo;
  if([dateFrom,dateTo].some(day=>typeof day!=='string'||day!==''&&!validDay(day))||dateFrom&&dateTo&&dateFrom>dateTo)throw Error('Choose valid search dates in order between 2000 and 2100.');
- if((dateFrom||dateTo)&&!['task','event'].includes(values.type))throw Error('Date filters apply to tasks or workspace events.');
+ if((dateFrom||dateTo)&&!isTaskSearchType(values.type)&&values.type!=='event')throw Error('Date filters apply to tasks or workspace events.');
  return{dateFrom,dateTo};
 }
 export function searchRecordInterval(row){

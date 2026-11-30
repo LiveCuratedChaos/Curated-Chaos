@@ -207,3 +207,20 @@ test('isolated R12 HTTPS candidate lists and reviews a note before authenticator
  assert.equal((await call('/auth/workspace/notes/erasure-approve',approval)).status,409);
  assert.equal((await call('/auth/workspace/records/deleted',{offset:0})).data.matchCount,0);
 });
+
+test('a pending read cannot return the previous owner’s data after a durable identity replacement',async()=>{
+ const f=fixture(),sessions=f.make();
+ const signed=await sessions.signIn('synthetic@example.invalid','synthetic');
+ const [key]=f.rows.keys();
+ const replacement='22222222-2222-4222-8222-222222222222';
+ const sealer=createTokenSealer(Buffer.alloc(32,4));
+ await assert.rejects(sessions.readWithAccess(signed.sessionId,async actor=>{
+  assert.equal(actor.ownerId,owner);
+  const row=f.rows.get(key);
+  const bundle=sealer.unseal(row.encrypted,`workspace-session:${owner}:${key}:${row.keyVersion}`);
+  row.ownerId=replacement;
+  row.encrypted=sealer.seal(bundle,`workspace-session:${replacement}:${key}:${row.keyVersion}`);
+  f.api.getUser=async()=>({id:replacement,email:'replacement@example.invalid'});
+  return 'previous owner result';
+ }),error=>error.code==='SESSION_ENDED');
+});
