@@ -2041,3 +2041,18 @@ existing brokerage connection only when the provider required reconnect.
 The earlier disposable Sandbox revocation and Item cleanup evidence
 carries forward. End-to-end Sandbox Hosted Link acceptance and Chase
 reconnect UI remain open.
+
+### R24 local plain-text email exports
+
+Integrated `08cdd48` and `efa343d`. The local review form now accepts
+small UTF-8 plain-text .eml exports alongside .txt excerpts. It rejects
+HTML, multipart messages, attachments and unsupported transfer encodings.
+The existing approval flow still controls saving. All 350 focused
+saved-mail and dashboard tests passed. Native browser verification of
+the updated export cases remains open on this branch.
+
+The worker recorded a full 3,754-test pass on `f0d9e63`, before the
+email export change. The Gmail run in `d890939` verified transport
+recovery but included non-fictional mailbox metadata. The preview was
+cleared without reviewing or saving an item. Fictional-only acceptance
+still needs an isolated mailbox or source window containing only test data.

@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {privateSavedMail} from '../server/private-saved-mail.mjs';import {savedMailTaskDraft,pastedMailTaskDraft,verifySavedMailView,createSavedMailPanel} from '../src/private-saved-mail-panel.mjs';import {createDevApi} from '../src/dev-api.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {privateSavedMail} from '../server/private-saved-mail.mjs';import {savedMailTaskDraft,pastedMailTaskDraft,localMailExcerpt,verifySavedMailView,createSavedMailPanel} from '../src/private-saved-mail-panel.mjs';import {createDevApi} from '../src/dev-api.mjs';
 const owner='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',now=Date.parse('2026-11-12T18:00:00Z');
 export const mailRow=()=>({id,owner_id:owner,household_id:null,visibility:'private',section:'Personal Life',item_type:'provider_email',origin:'google_readonly',deleted_at:null,created_at:'2026-11-07T18:00:00Z',provider:'gmail',fictional:false,subject:'Fictional <script> subject',sender:'Fictional sender <sender@example.test>',received_at:'2026-11-06T15:00:00Z'});
 const view=()=>privateSavedMail([mailRow()],owner,{now});
@@ -64,4 +64,23 @@ test('manual excerpts create bounded undated drafts with reviewable clues and li
  assert.match(draft.description,/Possible categories: Bill/);
  assert.throws(()=>pastedMailTaskDraft(' ',' '),/plain-text excerpt/);
  assert.throws(()=>pastedMailTaskDraft('Subject','x'.repeat(751)),/plain-text excerpt/);
+});
+
+
+test('local email import reads a folded plain-text subject and rejects unsupported mail structures',()=>{
+ const parse=(headers,body='Fictional body')=>localMailExcerpt('fixture.eml',Buffer.from(headers+'\r\n\r\n'+body));
+ assert.deepEqual(parse('Subject: Fictional\r\n follow-up\r\nContent-Type: text/plain; charset="UTF-8"','Fictional café\r\n'),
+  {subject:'Fictional follow-up',excerpt:'Fictional café'});
+ for(const headers of [
+  'Content-Type: text/html',
+  'Content-Type: multipart/alternative; boundary=example',
+  'Content-Type: message/rfc822',
+  'Content-Type: text/plain\r\nContent-Disposition: attachment',
+  'Content-Type: text/plain\r\nContent-Transfer-Encoding: base64',
+  'Content-Type: text/plain\r\nContent-Transfer-Encoding: quoted-printable',
+  'Subject: Fictional first\r\nSubject: Fictional second',
+  'Subject: =?utf-8?B?Zm9v?='
+ ])assert.throws(()=>parse(headers),headers);
+ assert.throws(()=>parse('Subject: Fictional','x'.repeat(751)));
+ assert.throws(()=>localMailExcerpt('fixture.eml',Buffer.alloc(16385)));
 });

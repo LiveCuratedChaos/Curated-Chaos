@@ -1954,7 +1954,8 @@ test('R24 loads a local email excerpt and saves only after approval without read
  await expect(excerpt).toHaveValue('Keep this until a supported file loads.');
  for(const rejected of [
   {name:'invalid-utf8.txt',buffer:Buffer.from([0xc3,0x28])},
-  {name:'oversized-excerpt.txt',buffer:Buffer.from('x'.repeat(751))}
+  {name:'oversized-excerpt.txt',buffer:Buffer.from('x'.repeat(751))},
+  {name:'multipart.eml',buffer:Buffer.from('Content-Type: multipart/mixed; boundary=example\r\n\r\nUnsupported')}
  ]){
   await picker.setInputFiles({...rejected,mimeType:'text/plain'});
   await expect(picker).toHaveValue('');
@@ -1978,12 +1979,17 @@ test('R24 loads a local email excerpt and saves only after approval without read
  await expect(excerpt).toHaveValue('Typed while the file was loading.');
  await picker.setInputFiles({name:'fictional.txt',mimeType:'text/plain',buffer:Buffer.from('Your fictional order has shipped.')});
  await expect(excerpt).toHaveValue('Your fictional order has shipped.');
+ await picker.setInputFiles({name:'fictional.eml',mimeType:'message/rfc822',buffer:Buffer.from(
+  'Subject: Fictional file-import follow-up\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nYour fictional order has shipped.\r\n'
+ )});
+ await expect(mail.getByLabel('Subject',{exact:true})).toHaveValue('Fictional file-import follow-up');
+ await expect(excerpt).toHaveValue('Your fictional order has shipped.');
  await expect(page.locator('#private-task-create-form')).toHaveCount(0);
  await mail.getByRole('button',{name:'Prepare task draft',exact:true}).click();
  const form=page.locator('#private-task-create-form');
  const title='Fictional file-import follow-up';
  await expect(form.locator('[name="create-description"]')).toHaveValue(/Your fictional order has shipped/);
- await form.locator('[name="create-title"]').fill(title);
+ await expect(form.locator('[name="create-title"]')).toHaveValue(title);
  await form.getByRole('button',{name:'Review new task',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Create this private task?',exact:true})).toBeVisible();
  expect(requests.filter(path=>/saved-mail|\/gmail|create-save/.test(path))).toEqual([]);
