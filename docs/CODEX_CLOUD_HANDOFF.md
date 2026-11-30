@@ -2010,3 +2010,18 @@ The full handler-mode suite on application revision `9981edf` passed
 3,751 of 3,754 tests. All three failures stopped at loopback binding
 with EPERM. They cover the shared-host cookie jar and two native HTTPS
 flows. Repository privacy path checks and staged whitespace checks passed.
+
+### R24 excerpt file approval
+
+Integrated the browser coverage from `94036f4`. The worker recorded
+desktop and mobile Chromium passes on application base `a32b9d9`.
+Loading and reviewing the fictional file made no Gmail request or
+save. Approval saved exactly one task, and one copy appeared in Tasks.
+The combined branch still needs its own native browser run.
+
+The R24 worker compared the live Gmail gateway at `4841996` against
+the R24 candidate at `ef7989f`. The Gmail reader, source preview
+adapter, encrypted connection store and connection flow matched.
+The gateway handler and one-message launcher differed. The live
+reconnect evidence applies to the shared code. The R24-specific
+routes and deliberate Gmail revocation remain open.

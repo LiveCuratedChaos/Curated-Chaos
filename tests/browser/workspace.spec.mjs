@@ -1941,7 +1941,7 @@ test('R24 pasted email can become a reviewed job application',async({page,isMobi
  expect(saves).toBe(1);
 });
 
-test('R24 loads a local email excerpt for review without reading Gmail or saving',async({page})=>{
+test('R24 loads a local email excerpt and saves only after approval without reading Gmail',async({page})=>{
  const requests=[];
  page.on('request',request=>requests.push(new URL(request.url()).pathname));
  const mail=page.locator('#private-saved-mail-panel');
@@ -1971,6 +1971,17 @@ test('R24 loads a local email excerpt for review without reading Gmail or saving
  await expect(excerpt).toHaveValue('Your fictional order has shipped.');
  await expect(page.locator('#private-task-create-form')).toHaveCount(0);
  await mail.getByRole('button',{name:'Prepare task draft',exact:true}).click();
- await expect(page.locator('[name="create-description"]')).toHaveValue(/Your fictional order has shipped/);
+ const form=page.locator('#private-task-create-form');
+ const title='Fictional file-import follow-up';
+ await expect(form.locator('[name="create-description"]')).toHaveValue(/Your fictional order has shipped/);
+ await form.locator('[name="create-title"]').fill(title);
+ await form.getByRole('button',{name:'Review new task',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Create this private task?',exact:true})).toBeVisible();
  expect(requests.filter(path=>/saved-mail|\/gmail|create-save/.test(path))).toEqual([]);
+ await page.getByRole('button',{name:'Approve task creation',exact:true}).click();
+ await expect(form).toHaveCount(0);
+ expect(requests.filter(path=>path.endsWith('/tasks/create-save'))).toHaveLength(1);
+ expect(requests.filter(path=>/saved-mail|\/gmail/.test(path))).toEqual([]);
+ await page.goto('/dev-tasks.html');
+ await expect(page.locator('li').filter({has:page.getByText(title,{exact:true})})).toHaveCount(1);
 });
