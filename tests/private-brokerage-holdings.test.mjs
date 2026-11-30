@@ -143,6 +143,10 @@ test('Finance clears revealed holdings when the connection becomes disconnected'
  await click('amounts');
  assert.doesNotMatch(panel.render(),/Reported price|Reported value|270\.00/);
  await click('amounts');
+ panel.concealAmounts();
+ assert.match(panel.render(),/Fictional fund/);
+ assert.doesNotMatch(panel.render(),/Reported price|Reported value|270\.00/);
+ await click('amounts');
 
  connected=false;
  await click('open');

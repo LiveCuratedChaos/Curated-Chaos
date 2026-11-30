@@ -92,7 +92,7 @@ export function createBrokeragePanel({client,clock=Date.now,canOpen=()=>true,onC
   }
   return html+button('open','Choose investment accounts again')+button('close','Close brokerage accounts');
  }
- return {render,reset,input(event){
+ return {render,reset,concealAmounts(){shown=false;},input(event){
   const choice=event.target.dataset?.brokerageAccount;
   if(!choice)return false;
   if(event.type==='input'||!view||result||busy||!view.accounts.some(a=>a.choice===choice))return true;

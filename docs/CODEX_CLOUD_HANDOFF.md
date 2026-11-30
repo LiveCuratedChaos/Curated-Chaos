@@ -1831,3 +1831,10 @@ response that arrives after disconnect is rejected instead of leaving the
 UI waiting for authorization. All 59 focused fictional brokerage, Chase,
 privacy and Sandbox verifier tests passed. Chase reconnect UI and real
 Sandbox Hosted Link completion remain open.
+
+The Finance-wide concealment control now clears the brokerage amount
+reveal state. Resuming Finance preserves the current holdings selection
+while keeping amounts hidden until explicitly revealed again. The mocked
+brokerage regression covers this transition and subsequent disconnect.
+All 380 focused tests passed on rerun. The first run reproduced the
+previously recorded intermittent Daily Brief refresh assertion.

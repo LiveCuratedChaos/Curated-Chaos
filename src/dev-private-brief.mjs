@@ -101,6 +101,7 @@ export function mountPrivateBrief(root,{client=createPrivateWorkspaceClient(),cl
  let sessionChannel=null;try{sessionChannel=channelFactory();}catch{}
  const financePrivacy=(allowManualFinance||allowSavedFinanceRead||allowBrokerage)?createFinancePrivacy(window,()=>{
   financeWidgets?.reset();briefBills?.reset();
+  if(financePrivacy.hidden)brokeragePanel?.concealAmounts();
   if(user&&!disposed){focusTarget='#private-finance-privacy';render();}
  }):null;
  const briefBills=allowManualBills&&allowManualFinance&&allowBriefLayout&&!curationWorkspace&&!recordWorkspace?createBriefBills({client,clock,
