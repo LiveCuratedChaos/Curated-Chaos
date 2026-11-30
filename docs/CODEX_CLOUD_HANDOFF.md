@@ -1803,3 +1803,16 @@ The combined focused rerun passed all 450 tests after resolving a duplicate
 test import. The first run also hit the intermittent Daily Brief refresh
 test. Playwright discovered 290 cases in the tracked browser specs. The
 combined Chromium run and live provider acceptance remain pending.
+
+### R25 brokerage privacy and disconnect verification
+
+The latest accessible R25 worker checkpoint is `ad12a56`, integrated in
+`1b057c5`. The brokerage revocation verifier is unchanged from the recorded
+fictional Sandbox acceptance at `bdb078b` (`86f0267` evidence). Reused its
+investment read, denial after revocation, and disposable Item cleanup.
+
+The local regression reveals and hides brokerage amounts, then simulates a
+disconnected account response while amounts are visible. Reopening clears
+account choices and holdings, and a stale read action sends no request.
+All 34 focused local tests passed with mocked or in-process fixtures.
+Live Hosted Link reauthorization remains unverified.

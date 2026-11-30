@@ -114,3 +114,40 @@ test('Finance offers existing brokerage reauthorization only after a reconnect o
  await click('finish');
  assert.match(panel.render(),/Choose accounts for a read-only holdings check/);
 });
+
+test('Finance clears revealed holdings when the connection becomes disconnected',async t=>{
+ const key='a'.repeat(43),expiresAt=now+300000;
+ let connected=true,reads=0;
+ const panel=createBrokeragePanel({clock:()=>now,client:{
+  brokerageOpen:async()=>connected?{connected:true,institution:'Fictional Brokerage',
+   accounts:[{name:'Fictional investment account',choice:key}],expiresAt}:{connected:false},
+  brokerageRead:async()=>{
+   reads++;
+   return {institution:'Fictional Brokerage',checkedAt:new Date(now).toISOString(),expiresAt,
+    positions:[{name:'Fictional fund',account:'Fictional investment account',asOf:'2026-11-18',
+     currency:'USD',quantity:3,price:90,value:270}]};
+  },
+ }});
+ t.after(()=>panel.reset());
+ async function click(action){
+  panel.click({target:{closest:()=>({dataset:{brokerageAction:action}})}});
+  await new Promise(resolve=>setImmediate(resolve));
+ }
+ await click('open');
+ panel.input({type:'change',target:{dataset:{brokerageAccount:key},checked:true}});
+ await click('read');
+ assert.match(panel.render(),/Fictional fund/);
+ assert.doesNotMatch(panel.render(),/Reported price|Reported value|270\.00/);
+ await click('amounts');
+ assert.match(panel.render(),/270\.00/);
+ await click('amounts');
+ assert.doesNotMatch(panel.render(),/Reported price|Reported value|270\.00/);
+ await click('amounts');
+
+ connected=false;
+ await click('open');
+ assert.match(panel.render(),/No authorized brokerage account is available/);
+ assert.doesNotMatch(panel.render(),/Fictional Brokerage|Fictional investment account|Fictional fund|270\.00|data-brokerage-account|Start read-only|Reconnect read-only/);
+ await click('read');
+ assert.equal(reads,1);
+});
