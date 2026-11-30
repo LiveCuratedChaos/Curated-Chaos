@@ -2025,3 +2025,19 @@ adapter, encrypted connection store and connection flow matched.
 The gateway handler and one-message launcher differed. The live
 reconnect evidence applies to the shared code. The R24-specific
 routes and deliberate Gmail revocation remain open.
+
+### Integrated Calendar revocation evidence and brokerage privacy retest
+
+R22 worker checkpoint `cbe7d24`, summarized in `3e2c4c8`, records
+that revoking the disposable Google grant during a Calendar review
+cleared the preview and review controls. Import writes were disabled.
+Fresh consent and source selection restored the fictional preview.
+Hosted OAuth and the combined Gmail launcher remain open.
+
+On `c01b057`, all 360 focused fictional brokerage, Plaid, Chase and
+dashboard checks passed. Signed-in Finance hid amounts on reopen,
+handled a disconnected source, and offered reauthorization for the
+existing brokerage connection only when the provider required reconnect.
+The earlier disposable Sandbox revocation and Item cleanup evidence
+carries forward. End-to-end Sandbox Hosted Link acceptance and Chase
+reconnect UI remain open.
