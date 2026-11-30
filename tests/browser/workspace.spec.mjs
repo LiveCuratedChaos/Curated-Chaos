@@ -1952,6 +1952,21 @@ test('R24 loads a local email excerpt for review without reading Gmail or saving
  await picker.setInputFiles({name:'unsupported.html',mimeType:'text/html',buffer:Buffer.from('<p>Unsupported</p>')});
  await expect(mail.getByText(/Choose a UTF-8/)).toBeVisible();
  await expect(excerpt).toHaveValue('Keep this until a supported file loads.');
+ await page.evaluate(()=>{
+  const read=File.prototype.arrayBuffer;
+  File.prototype.arrayBuffer=function(){
+   if(this.name!=='delayed.txt')return read.call(this);
+   return new Promise(resolve=>{window.releaseFictionalExcerpt=()=>resolve(read.call(this));});
+  };
+ });
+ await picker.setInputFiles({name:'delayed.txt',mimeType:'text/plain',buffer:Buffer.from('Delayed content')});
+ await mail.getByRole('button',{name:'Prepare task draft',exact:true}).click();
+ await expect(mail.getByText('Wait for the excerpt file to finish loading.')).toBeVisible();
+ await expect(page.locator('#private-task-create-form')).toHaveCount(0);
+ await excerpt.fill('Typed while the file was loading.');
+ await page.evaluate(()=>window.releaseFictionalExcerpt());
+ await expect(mail.getByText(/excerpt changed while the file was loading/)).toBeVisible();
+ await expect(excerpt).toHaveValue('Typed while the file was loading.');
  await picker.setInputFiles({name:'fictional.txt',mimeType:'text/plain',buffer:Buffer.from('Your fictional order has shipped.')});
  await expect(excerpt).toHaveValue('Your fictional order has shipped.');
  await expect(page.locator('#private-task-create-form')).toHaveCount(0);

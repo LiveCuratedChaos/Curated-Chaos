@@ -608,6 +608,10 @@ dayNoticeVisible=Boolean(user&&data&&!notesWorkspace&&dayChanged());let content=
   if(event.target.id==='private-pasted-mail-form'){
    event.preventDefault();
    if(!canMailTask||!mailPanel||!user||disposed||dateBlocked()||smartTaskText)return;
+   if(event.target.elements?.['mail-excerpt-file']?.files?.length){
+    event.target.querySelector('[data-mail-file-status]').textContent='Wait for the excerpt file to finish loading.';
+    return;
+   }
    const fields=new FormData(event.target);
    try{
     const draft=pastedMailTaskDraft(fields.get('mail-subject'),fields.get('mail-excerpt'));

@@ -1926,3 +1926,8 @@ a draft and follows its existing approval flow. Desktop and mobile Chromium
 both verified that an unsupported file preserves the typed excerpt, a valid
 file fills the field, and loading a file or preparing a draft does not read
 Gmail or save a task. Forwarding and broader import remain open.
+
+The R24 file picker now waits for a pending local read before preparing a
+draft and keeps edits typed during the read. The delayed-read case passed
+in desktop and mobile Chromium. The dashboard and saved-mail suites
+passed 349 checks.
