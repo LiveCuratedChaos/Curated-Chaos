@@ -1899,3 +1899,12 @@ Fresh consent required explicit source and dates and produced a new two-item
 preview. No source items were saved. The run did not verify live typed
 reauthorization, pending-review invalidation, Gmail reconnect or hosted OAuth.
 All 100 focused Google and provider regression tests passed on integration.
+
+### R24 combined browser verification
+
+The integrated candidate at `aaa42e4` passed all 16 R24 browser cases
+in desktop and mobile Chromium, using fictional fixtures and individual
+workflow batches. Coverage included reviewed task, Home delivery, Calendar
+appointment, bill, receipt expense and job application drafts, plus bill
+cancellation and interrupted saves before and after commit. The focused
+budget and bill workflow suites passed 21 checks on the same revision.
