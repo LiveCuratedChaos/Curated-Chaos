@@ -390,3 +390,46 @@ test('canceling a pasted receipt leaves the saved budget unchanged and permits a
  await settle();
  assert.match(panel.render(),/Fictional grocery receipt/);
 });
+
+test('a lost receipt save response leaves zero or one complete expense and cannot replay approval',async t=>{
+ for(const commit of [false,true]){
+  const tab=privateWorkspaceFixture(t,enabled).tab();
+  await tab.login();
+  const day=newYorkTaskDay(Date.now()),month=manualBudgetMonth(day);
+  const label='Fictional interrupted receipt';
+  let approval,saves=0;
+  const panel=createManualBudgetPanel({client:{...tab.client,
+   manualBudgetSave:async reviewId=>{
+    approval=reviewId;saves++;
+    if(commit)await tab.client.manualBudgetSave(reviewId);
+    throw Error('Fictional lost save response');
+   },
+  }});
+  t.after(()=>panel.reset());
+  const turn=()=>new Promise(resolve=>setImmediate(resolve));
+  const click=budgetAction=>panel.click({target:{closest:()=>({dataset:{budgetAction}})}});
+  assert.equal(panel.startReceiptDraft(label),true);
+  await turn();
+  for(const [name,value] of [['day',day],['amount','12.50'],['category','Books']])
+   panel.input({target:{form:{id:'budget-edit'},name:'expense-0-'+name,value,type:'text'}});
+  panel.submit({target:{id:'budget-edit'},preventDefault(){}});
+  await turn();
+  assert.match(panel.render(),/Approve transaction save/);
+  assert.equal(saves,0);
+  click('approve');
+  await turn();
+  assert.match(panel.render(),/Save could not be confirmed/);
+  assert.doesNotMatch(panel.render(),/Approve transaction save/);
+  assert.equal(saves,1);
+  const saved=await tab.client.manualBudgetOpen(month);
+  assert.equal(saved.version,commit?1:0);
+  const expenses=saved.budget?.transactions??[];
+  assert.equal(expenses.length,commit?1:0);
+  if(commit)assert.deepEqual(
+   {label:expenses[0].label,day:expenses[0].day,category:expenses[0].category,amountMinor:expenses[0].amountMinor},
+   {label,day,category:'Books',amountMinor:1250},
+  );
+  assert.equal(typeof approval,'string');
+  await assert.rejects(tab.client.manualBudgetSave(approval));
+ }
+});

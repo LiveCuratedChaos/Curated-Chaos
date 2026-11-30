@@ -1873,3 +1873,9 @@ tests. Combined browser execution is pending. The R22 worker reported
 98 local Google and development authentication passes at `8829b69`;
 hosted OAuth verification still needs the approved HTTPS target and
 registered callback.
+
+Integrated R24 receipt cancellation and interrupted-save regression coverage
+from `74ba424` and `5df96db`. All 39 focused bill, budget and saved-email
+tests passed. Playwright discovered eight bill and receipt cases across
+desktop and mobile Chromium. The combined run stopped at Chromium startup
+with macOS Mach port permission error 1100, before any assertions.

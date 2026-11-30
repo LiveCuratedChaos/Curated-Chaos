@@ -1882,23 +1882,31 @@ test('R24 pasted email can become a reviewed receipt expense',async({page})=>{
  for(const name of ['Date','Total amount','Category']){
   await expect(panel.getByLabel(name,{exact:true})).toHaveValue('');
  }
+ const receipt=panel.getByRole('row').filter({hasText:subject});
+ const approve=panel.getByRole('button',{name:'Approve transaction save',exact:true});
+ async function reviewReceipt(){
+  await panel.getByLabel('Date',{exact:true}).fill(day);
+  await panel.getByLabel('Total amount',{exact:true}).fill('12.50');
+  await panel.getByLabel('Category',{exact:true}).fill('Books');
+  await panel.getByRole('button',{name:'Review transaction',exact:true}).click();
+  await expect(approve).toBeVisible();
+  expect(saves).toBe(0);
+ }
+ await reviewReceipt();
+ await panel.getByRole('button',{name:'Back to edit',exact:true}).click();
  await panel.getByRole('button',{name:'Cancel edit',exact:true}).click();
+ await expect(panel.getByRole('button',{name:'Add transaction',exact:true})).toBeVisible();
+ await expect(receipt).toHaveCount(0);
  expect(saves).toBe(0);
  await mail.getByText('Paste email excerpt',{exact:true}).click();
  await mail.getByLabel('Subject',{exact:true}).fill(subject);
  await mail.getByLabel('Plain-text excerpt',{exact:true}).fill('Thank you for your order.');
  await mail.getByRole('button',{name:'Prepare receipt expense draft',exact:true}).click();
  await expect(panel.getByLabel('Description (optional)',{exact:true})).toHaveValue(subject);
- await panel.getByLabel('Date',{exact:true}).fill(day);
- await panel.getByLabel('Total amount',{exact:true}).fill('12.50');
- await panel.getByLabel('Category',{exact:true}).fill('Books');
- await panel.getByRole('button',{name:'Review transaction',exact:true}).click();
- const approve=panel.getByRole('button',{name:'Approve transaction save',exact:true});
- await expect(approve).toBeVisible();
- expect(saves).toBe(0);
+ await reviewReceipt();
  await approve.click();
  await expect(panel.getByRole('button',{name:'Add transaction',exact:true})).toBeVisible();
- await expect(panel.getByRole('row').filter({hasText:subject})).toHaveCount(1);
+ await expect(receipt).toHaveCount(1);
  expect(saves).toBe(1);
 });
 
