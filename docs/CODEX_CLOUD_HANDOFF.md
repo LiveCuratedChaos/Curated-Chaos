@@ -1891,3 +1891,11 @@ The original event reader displays the verified source and category,
 while the new-event copy draft remains independent. Kept the existing
 Calendar import correction when resolving the overlapping patch.
 All 367 focused Calendar and controller tests passed.
+
+R22 worker checkpoint `437e32d` records the approved isolated Calendar
+grant removal and reconnect through the local gateway with import writes
+disabled. The old preview cleared when the provider returned unavailable.
+Fresh consent required explicit source and dates and produced a new two-item
+preview. No source items were saved. The run did not verify live typed
+reauthorization, pending-review invalidation, Gmail reconnect or hosted OAuth.
+All 100 focused Google and provider regression tests passed on integration.
