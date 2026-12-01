@@ -2179,8 +2179,8 @@ No deployment was performed.
   304 Chromium passes with four expected opt-in skips on code-identical
   `47618d6`. The pinned hosted sign-off does not extend to newer SHAs.
 - R02 private HTTPS acceptance is complete on `e9c4478`, including the
-  physical iPhone and iPad Safari checks. Combined native HTTPS
-  verification remains open.
+  physical iPhone and iPad Safari checks. The native Mac HTTPS check
+  also passed on combined application commit `618dd29`. See below.
 - R03 passed the fictional hosted restore rehearsal at `b4491db`.
   The database, private Storage bytes and decryption, and fresh managed
   Auth were verified. Historical Auth state was excluded.
@@ -2199,3 +2199,15 @@ No deployment was performed.
 The accepted results apply to the revisions and environments listed
 above. No final hosted acceptance is claimed for the latest combined
 checkpoint.
+
+### R02 combined Mac HTTPS acceptance
+
+Combined commit `618dd29d76c4ab9594c40e8a5f5d28d2454e2d1a` passed
+67 focused native Mac tests. Live private HTTPS sign-in succeeded, and
+Sam confirmed the same browser session survived reload and server
+restart. Sign-out rejected the previous session. The live recovery
+check verified a successful new sign-in, rejection of the old password
+and session, rejection of recovery-flow reuse, and the 48-hour
+protection. Chromium launch was unavailable in that automated run.
+Physical iPhone and iPad Safari results apply to `e9c4478`.
+Final hosted verification of the combined commit remains open.
