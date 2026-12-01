@@ -2170,3 +2170,32 @@ inactive. After committing two fictional task links, the hosted recovery
 drill restored and matched all 209 baseline records and verified zero
 retained memberships. The in-app refresh issue was recorded separately.
 No deployment was performed.
+
+### Reconciled release acceptance
+
+- R01 owner sign-off applies to application revision `1c8c779`, including
+  the approved self-hosted Mac Calendar substitution for that revision.
+  The combined local evidence is 3,795 offline checks on `ca3821b` and
+  304 Chromium passes with four expected opt-in skips on code-identical
+  `47618d6`. The pinned hosted sign-off does not extend to newer SHAs.
+- R02 private HTTPS acceptance is complete on `e9c4478`, including the
+  physical iPhone and iPad Safari checks. Combined native HTTPS
+  verification remains open.
+- R03 passed the fictional hosted restore rehearsal at `b4491db`.
+  The database, private Storage bytes and decryption, and fresh managed
+  Auth were verified. Historical Auth state was excluded.
+- R04 passed isolated release acceptance at `7f486f2`. The 223 combined
+  route and policy checks passed, as did the hosted rollback matrix and
+  the combined signed-in handler with real hosted Auth. Cleanup was
+  verified. This supersedes the earlier 172-check partial handoff.
+- R13 integration on `codex/nov30-r13-combined` merged at `7ea2609` and
+  passed 16 targeted desktop/mobile Chromium cases. Focused HTTP and
+  SQL checks and the later combined native offline gate also passed.
+  The original integration worktree showed no unmerged entries at
+  checkpoint `618dd29`. The earlier conflict count is historical.
+- R14 remains complete for the approved private-project scope on
+  `f5818ef`. PR #23 recorded the scope and hosted recovery evidence.
+
+The accepted results apply to the revisions and environments listed
+above. No final hosted acceptance is claimed for the latest combined
+checkpoint.
