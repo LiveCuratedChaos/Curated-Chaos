@@ -2159,3 +2159,14 @@ destination, or verified managed restore evidence. No hosted mutation ran.
 The R13 integration branch starts at `7bb0de1` and merges the acceptance
 reference `854f85f`. See `docs/R13_SEARCH_LOCK_HANDOFF.md` for focused
 results, Chromium availability, and outstanding native/device scenarios.
+
+### R14 private-project acceptance
+
+Candidate `f5818ef` passed acceptance for the approved private-project
+scope. Both signed-in accounts passed project and template privacy.
+Manual and School task linking, unlinking, relinking, and stale-request
+rejection passed. The browser QA records were retired and verified
+inactive. After committing two fictional task links, the hosted recovery
+drill restored and matched all 209 baseline records and verified zero
+retained memberships. The in-app refresh issue was recorded separately.
+No deployment was performed.
